@@ -3,7 +3,7 @@
 Juego de zombies en 3D y tercera persona ambientado en Villeta, Cundinamarca.
 
 ## Ejecutar
-Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js, GeoTIFF.js y el relieve Copernicus DEM GLO-30 de Villeta. Si el DEM no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
+Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
 
 ## Publicar con GitHub Pages
 En el repositorio: Settings → Pages → Deploy from a branch → `main` / `(root)`.
@@ -24,4 +24,4 @@ WASD mover, M abrir/cerrar el mapa, Shift correr, Espacio saltar, mouse mirar, c
 Los archivos son scripts clásicos que comparten variables globales. El siguiente paso es pasarlos a módulos ES.
 
 ## Créditos
-Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Motor gráfico: three.js (licencia MIT). Lector GeoTIFF: GeoTIFF.js (licencia MIT).
+Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Motor gráfico: three.js (licencia MIT).
