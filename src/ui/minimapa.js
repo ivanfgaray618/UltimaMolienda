@@ -5,6 +5,51 @@ const mini=nodo('canvas','position:absolute;left:8px;bottom:8px;width:140px;heig
 const base=document.createElement('canvas');base.width=base.height=1400;
 {const g=base.getContext('2d');g.scale(.2,.2);g.fillStyle='#3c5a30';g.fillRect(0,0,W,W);g.lineCap=g.lineJoin='round';
  for(const [lista,col] of [[MAPA.agua,'#4aa3d0'],[MAPA.calles,'#cfc8ba']])for(const [a,q] of lista){g.strokeStyle=col;g.lineWidth=a;g.beginPath();q.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}}
+const panelMapa=nodo('div','');panelMapa.className='mapa-overlay';panelMapa.hidden=true;
+const tarjetaMapa=document.createElement('section');tarjetaMapa.className='mapa-tarjeta';panelMapa.append(tarjetaMapa);
+const encabezadoMapa=document.createElement('header');encabezadoMapa.className='mapa-encabezado';
+const tituloMapa=document.createElement('div');tituloMapa.innerHTML='<strong>Mapa de Villeta</strong><small>N arriba · Pulsa M o Esc para cerrar</small>';
+const cerrarMapaBtn=document.createElement('button');cerrarMapaBtn.type='button';cerrarMapaBtn.textContent='Cerrar mapa';cerrarMapaBtn.onclick=()=>cerrarMapa();
+encabezadoMapa.append(tituloMapa,cerrarMapaBtn);tarjetaMapa.append(encabezadoMapa);
+const mapaGrande=document.createElement('canvas');mapaGrande.className='mapa-lienzo';mapaGrande.width=base.width;mapaGrande.height=base.height;
+mapaGrande.setAttribute('aria-label','Mapa con tu ubicación, la iglesia y la estación de policía');tarjetaMapa.append(mapaGrande);
+const leyendaMapa=document.createElement('div');leyendaMapa.className='mapa-leyenda';
+leyendaMapa.innerHTML='<span><i class="marca-jugador"></i>Tu ubicación</span><span><i class="marca-objetivo"></i>Objetivo actual</span><span><i class="marca-flota"></i>Flota Águila</span><span><i class="marca-iglesia"></i>Iglesia de San Miguel Arcángel</span><span><i class="marca-policia"></i>Estación de Policía · Carrera 7</span>';
+tarjetaMapa.append(leyendaMapa);
+// Google Maps pin projected relative to the church's in-game anchor.
+const estacionPolicia=[iglesia[0]-733,iglesia[1]+325];
+let mapaVisible=false;
+function puntoMapa(g,x,z,color,texto,forma='circle',etiquetaIzquierda=false){
+ const px=x*.2,py=z*.2;
+ if(px<0||py<0||px>mapaGrande.width||py>mapaGrande.height)return;
+ g.save();g.translate(px,py);g.fillStyle=color;g.strokeStyle='#172018';g.lineWidth=4;
+ if(forma=='jugador'){g.rotate(Math.PI-th);g.beginPath();g.moveTo(0,-14);g.lineTo(10,11);g.lineTo(0,6);g.lineTo(-10,11);g.closePath();g.fill();g.stroke()}
+ else if(forma=='square'){g.fillRect(-10,-10,20,20);g.strokeRect(-10,-10,20,20)}
+ else{g.beginPath();g.arc(0,0,10,0,Math.PI*2);g.fill();g.stroke()}
+ const tx=etiquetaIzquierda?-16:16;g.font='bold 21px Georgia';g.textAlign=etiquetaIzquierda?'right':'left';g.lineWidth=5;g.strokeStyle='#172018';g.strokeText(texto,tx,-8);g.fillStyle='#fff';g.fillText(texto,tx,-8);g.restore()
+}
+function dibujarMapaGrande(){
+ const g=mapaGrande.getContext('2d');g.clearRect(0,0,mapaGrande.width,mapaGrande.height);g.drawImage(base,0,0);
+ g.fillStyle='#fff';g.font='bold 24px Georgia';g.textAlign='center';g.fillText('N',42,42);g.beginPath();g.moveTo(42,49);g.lineTo(34,65);g.lineTo(50,65);g.closePath();g.fill();
+ const mision=lugares[capitulos[cap]?capitulos[cap][0]:5];
+ puntoMapa(g,iglesia[0],iglesia[1],'#d895ff','Iglesia','circle');
+ puntoMapa(g,estacionPolicia[0],estacionPolicia[1],'#40b9ff','Policía','square');
+ puntoMapa(g,lugares[0][1],lugares[0][2],'#ff9e46','Flota Águila','square');
+ puntoMapa(g,p.x,p.y,'#ff6048','Tú','jugador',true);
+ if(mision)puntoMapa(g,mision[1],mision[2],'#ffcf4a','Objetivo','square')
+}
+function abrirMapa(){
+ if(pausa)return;
+ mapaVisible=true;pausa=true;panelMapa.hidden=false;dibujarMapaGrande();
+ for(const i in k)delete k[i];
+ fuego=derecho=tiro=false;
+ if(document.exitPointerLock)document.exitPointerLock();
+}
+function cerrarMapa(){
+ if(!mapaVisible)return;
+ mapaVisible=false;panelMapa.hidden=true;pausa=false;
+}
+function alternarMapa(){if(mapaVisible)cerrarMapa();else abrirMapa()}
 function minimapa(){const g=mini.getContext('2d'),R_=600,k_=140/R_,aqui=(x,y)=>[140+(x-p.x)*k_,140+(y-p.y)*k_];
  g.fillStyle='#3c5a30';g.fillRect(0,0,280,280);g.drawImage(base,(p.x-R_)*.2,(p.y-R_)*.2,R_*.4,R_*.4,0,0,280,280);
  const punto2=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};

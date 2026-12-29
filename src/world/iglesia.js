@@ -1,5 +1,5 @@
 /* iglesia según la foto */
-const ig=new THREE.Group();ig.position.set(iglesia[0],0,iglesia[1]);ig.rotation.y=-2.68;S.add(ig);
+const ig=new THREE.Group();ig.position.set(iglesia[0],0,iglesia[1]);ig.rotation.y=-2.68;S.add(ig);apoyarEnTerreno(ig,iglesia[0],iglesia[1]);
 const blanco='#f7f2e8',oro='#d29a1f',osc='#2a1b14';
 const alto=new THREE.Group();ig.add(alto);
 function arco(x,y,z,a,h,lado){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=lado||0;alto.add(g);

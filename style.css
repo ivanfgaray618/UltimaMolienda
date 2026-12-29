@@ -7,3 +7,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--fondo);color:var
 #hud{top:8px;font-size:14px}#caja{bottom:8px;max-width:560px;margin:auto}
 button{font:inherit;background:var(--acento);color:var(--fondo);border:0;border-radius:4px;padding:8px 16px;margin:6px 6px 0 0}
 #credito{position:fixed;right:6px;bottom:2px;font-size:11px;pointer-events:none}
+.mapa-overlay{position:absolute;z-index:20;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:#101710e8}
+.mapa-overlay[hidden]{display:none}
+.mapa-tarjeta{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:96vw;max-height:96vh;padding:12px;background:var(--fondo);border:2px solid var(--acento);border-radius:8px;box-shadow:0 8px 32px #0009}
+.mapa-encabezado{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%}
+.mapa-encabezado strong,.mapa-encabezado small{display:block}
+.mapa-encabezado small{font-size:12px;opacity:.8}
+.mapa-lienzo{width:min(78vw,68vh);height:min(78vw,68vh);max-width:100%;border:1px solid var(--acento);background:#3c5a30}
+.mapa-leyenda{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:13px}
+.mapa-leyenda span{display:flex;align-items:center;gap:6px}
+.mapa-leyenda i{display:inline-block;width:12px;height:12px;border:1px solid #172018;border-radius:50%}
+.marca-jugador{background:#ff6048}
+.marca-objetivo{background:#ffcf4a;border-radius:2px!important}
+.marca-flota{background:#ff9e46;border-radius:2px!important}
+.marca-iglesia{background:#d895ff}
+.marca-policia{background:#40b9ff;border-radius:2px!important}
+@media(max-width:600px){.mapa-tarjeta{gap:6px;padding:8px}.mapa-lienzo{width:min(88vw,65vh);height:min(88vw,65vh)}.mapa-leyenda{font-size:11px;gap:4px 10px}}

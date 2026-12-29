@@ -1,8 +1,10 @@
 /* lugares de la historia */
 const pm=(x,y)=>[(x+700)*5,(y+700)*5];
-const lugares=[['Terminal de buses',-330,90],['Parque La Molienda',-35,-55],['Iglesia de San Miguel Arcángel',-13,-7],['Trapiche panelero',-420,330],['Compuerta del Río Dulce',327,172],['Camino al Salto de los Micos',-600,-480]].map(([n,x,y])=>[n,...pm(x,y)]);
+// Flota Águila, Calle 7, projected from the church anchor into map coordinates.
+const lugares=[['Flota Águila',-78.2,-208.6],['Parque La Molienda',-35,-55],['Iglesia de San Miguel Arcángel',-13,-7],['Trapiche panelero',-420,330],['Compuerta del Río Dulce',327,172],['Camino al Salto de los Micos',-600,-480]].map(([n,x,y])=>[n,...pm(x,y)]);
+const inicioFlota=[lugares[0][1]-17,lugares[0][2]+92];
 lugares[2][1]=CI[0]+31;lugares[2][2]=CI[1]+63;
-lugares.forEach(l=>marcar(l[1],l[2],60,2));
+lugares.forEach((l,i)=>marcar(l[1],l[2],i===0?175:60,2));
 /* edificios reales */
 for(let x=-125;x<=125;x+=20)for(let z=130;z<=360;z+=20)marcar(CI[0]+x*cs+z*sn,CI[1]-x*sn+z*cs,18,2);
 marcar(AL.x,AL.z,125,2);
@@ -10,7 +12,7 @@ for(let x=60;x<=190;x+=20)for(let z=0;z<=140;z+=20)marcar(CI[0]+x*cs+z*sn,CI[1]-
 lugares[1][1]=CI[0]+240*sn;lugares[1][2]=CI[1]+240*cs;
 const iglesia=pm(0,18);for(let s=-120;s<=80;s+=20)marcar(iglesia[0]+s*.45,iglesia[1]+s*.89,60,2);
 for(const q of reales){const f=new THREE.Shape(q.map(([x,y])=>new THREE.Vector2(x,-y))),m=new THREE.Mesh(new THREE.ExtrudeGeometry(f,{depth:45,bevelEnabled:false}),M('#e3cfa8'));m.rotation.x=-Math.PI/2;S.add(m);
- const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);for(let x=Math.min(...xs);x<Math.max(...xs);x+=15)for(let y=Math.min(...ys);y<Math.max(...ys);y+=15){
+ const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);apoyarEnTerreno(m,xs.reduce((a,b)=>a+b,0)/xs.length,ys.reduce((a,b)=>a+b,0)/ys.length);for(let x=Math.min(...xs);x<Math.max(...xs);x+=15)for(let y=Math.min(...ys);y<Math.max(...ys);y+=15){
   let d=false;q.forEach((a,i)=>{const b=q[(i+q.length-1)%q.length];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d});if(d&&dentro(x,y))grid[idx(x,y)]=1}}
 /* casas de relleno a lo largo de las calles */
 const casas=[];

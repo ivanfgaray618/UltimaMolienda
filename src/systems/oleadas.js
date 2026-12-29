@@ -5,14 +5,14 @@ const ruta=[[-44,70,0],[-44,96,36],[-32,96,36],[-32,72,72],[-33,84,130]];
 const alPie=()=>{const [x,y]=mundo(-44,66);return Math.hypot(p.x-x,p.y-y)<14};
 function accion(){if(pausa)return;
  if(modo==0&&alPie()){modo=1;sube=0;return}
- if(modo==2){modo=0;civ=[];z=[];[p.x,p.y]=mundo(-38,42);incl=-.07;th=.47+Math.PI}}
+ if(modo==2){modo=0;civ=[];z=[];[p.x,p.y]=mundo(-38,42);p.alt=0;incl=-.07;th=.47+Math.PI}}
 function oleada(){civ=[];z=[];salvados=0;balasR=30;
  for(let i=0;i<6;i++){const [x,y]=mundo(-90+i*30,260+Math.random()*60);civ.push({x,y,r:0,civil:true,sin:[],h:1})}
  for(let i=0;i<9;i++){const [x,y]=mundo((i%2?1:-1)*(120+Math.random()*90),170+Math.random()*190);z.push({x,y,v:.8+Math.random()*.4,h:6,sin:[false,false,false,false]})}}
 function campanario(){apunta=!!(derecho||k.f||boton);recarga--;cadera--;avisoT--;for(const b of balas)b.n--;balas=balas.filter(b=>b.n>0);
  if(fuego||tiro){tiro=false;if(recarga<=0&&balasR>0){balasR--;recarga=45;const r=impacto(apunta?0:.05),e=r.e;aviso='¡Descachado!';avisoT=50;
   if(e&&e.civil){civ=civ.filter(q=>q!==e);aviso='¡Le diste a un civil!'}else if(e){herir(e);e.h-=r.parte=='cabeza'?6:3;if(r.limbo!==undefined)e.sin[r.limbo]=true;aviso=e.h<=0?'Zombi abatido':'Herido'}
-  balas.push({x:r.punto.x,y:r.punto.z,alt:r.punto.y,n:14,de:modo==2?C.position.clone().add(new THREE.Vector3(0,-1.5,0)):new THREE.Vector3(p.x-Math.cos(th)*2.4,salto+9,p.y+Math.sin(th)*2.4)})}}
+  balas.push({x:r.punto.x,y:r.punto.z,alt:r.punto.y,n:14,de:modo==2?C.position.clone().add(new THREE.Vector3(0,-1.5,0)):new THREE.Vector3(p.x-Math.cos(th)*2.4,alturaTerreno(p.x,p.y)+salto+6.5,p.y+Math.sin(th)*2.4)})}}
  z=z.filter(e=>e.h>0);const [mx,my]=mundo(0,115);
  for(const q of civ){const d=Math.hypot(mx-q.x,my-q.y),dx=(mx-q.x)/d,dy=(my-q.y)/d;q.x+=dx*.2;q.y+=dy*.2;q.r=Math.atan2(dx,dy);if(d<6){q.fuera=true;salvados++}}
  for(const e of z){let o,d=1e9;for(const q of civ){const a=Math.hypot(q.x-e.x,q.y-e.y);if(a<d){d=a;o=q}}if(!o)break;
@@ -21,11 +21,11 @@ function campanario(){apunta=!!(derecho||k.f||boton);recarga--;cadera--;avisoT--
  if(!civ.length){const n=salvados;p.m+=n*5;modo=2;z=[];decir('Fin de la oleada','Salvaste a '+n+' de 6 civiles. Ganas '+n*5+' balas para tu pistola.',[['Bajar',accion],['Otra oleada',oleada]])}}
 let dolor=0;
 function paso(){t++;if(dolor>0)dolor--;
- if(modo==1){sube+=1/45;const i=Math.min(3,sube|0),f=Math.min(1,sube-i),a=ruta[i],b=ruta[i+1];[p.x,p.y]=mundo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);p.alt=a[2]+(b[2]-a[2])*f;anda+=.8;
+ if(modo==1){sube+=1/45;const i=Math.min(3,sube|0),f=Math.min(1,sube-i),a=ruta[i],b=ruta[i+1];[p.x,p.y]=mundo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);p.alt=alturaTerreno(p.x,p.y)+a[2]+(b[2]-a[2])*f;anda+=.8;
   if(sube>=4){modo=2;p.alt=0;th=CR;incl=-.75;oleada();decir('El campanario','Hay un rifle apoyado en la baranda. Seis civiles corren hacia la puerta: protégelos. Clic derecho para la mira telescópica, clic para disparar, E para bajar.')}return}
  if(modo==2)return campanario();
- const [ex,ez]=local(p.x,p.y);if(ex>-52&&ex<-24&&ez>56&&ez<76){modo=1;sube=0;salto=vy=0;return}
- if(vy||salto){vy-=.06;salto+=vy;const piso=libre(p.x,p.y,4)?0:6;if(vy<0&&salto<=piso){salto=piso;vy=0}}
+ const [ex,ez]=local(p.x,p.y);if(ex>-52&&ex<-24&&ez>56&&ez<76){modo=1;sube=0;p.alt=alturaTerreno(p.x,p.y);salto=vy=0;return}
+ if(vy||salto){vy-=.06;salto+=vy;const piso=libre(p.x,p.y,RADIO_JUGADOR)?0:6; if(vy<0&&salto<=piso){salto=piso;vy=0}}
  recarga--;
  apunta=!!(k.f||boton||derecho);
  let av=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0),lat=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0);

@@ -1,5 +1,6 @@
 function pieza(geo,col,x,y,z,padre,sx,sy,sz){const m=new THREE.Mesh(geo,M(col));m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);padre.add(m);return m}
 const bola=new THREE.SphereGeometry(1,14,10),tubo=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,10);
+const ESCALA_PERSONA=.17;
 const muslo=tubo(4,3.2,12),pierna=tubo(3.2,2.3,11),torso=tubo(8,6,17),brazo=tubo(2.8,2.2,9),antebrazo=tubo(2.2,1.6,9),cuello=tubo(2.4,2.6,4);
 function persona(camisa,piel,zombie){const o=new THREE.Group(),jean=zombie?'#3c3a34':'#2f4a73',ext=[];
  for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*4,23,0);o.add(g);ext.push(g);
@@ -17,7 +18,7 @@ function persona(camisa,piel,zombie){const o=new THREE.Group(),jean=zombie?'#3c3
   caj('#8a5a2b',11,13,5,0,32,-7,o);caj('#e8d9ae',1.5,16,1,-4,32,5.4,o);caj('#e8d9ae',1.5,16,1,4,32,5.4,o)}
  else pieza(bola,'#2b2a1c',0,51,-1,o,5.2,4,5.2);
  o.userData.ext=ext;o.traverse(n=>{if(n.isMesh)n.castShadow=n.receiveShadow=true});for(const n of o.children)n.userData.parte=n.position.y>=44?'cabeza':'torso';
- ext.forEach((g,i)=>{g.userData.parte=i%2?'brazo':'pierna';g.userData.limbo=i});o.rotation.order='YXZ';o.scale.setScalar(.25);S.add(o);return o}
+ ext.forEach((g,i)=>{g.userData.parte=i%2?'brazo':'pierna';g.userData.limbo=i});o.rotation.order='YXZ';o.scale.setScalar(ESCALA_PERSONA);S.add(o);return o}
 function andar(o,f){const [pi,bi,pd,bd]=o.userData.ext,v=Math.sin(f)*.6;pi.rotation.x=v;pd.rotation.x=-v;bi.rotation.x=-v;bd.rotation.x=v;
  const c=f?Math.cos(f):0;pi.userData.art.rotation.x=.08+Math.max(0,-c)*1.15;pd.userData.art.rotation.x=.08+Math.max(0,c)*1.15;
  bi.userData.art.rotation.x=-.2-Math.max(0,v)*.9;bd.userData.art.rotation.x=-.2-Math.max(0,-v)*.9}
@@ -26,5 +27,5 @@ const vivos=new Map();
 function sincronizar(lista,crear,poner){for(const o of lista){if(!vivos.has(o)){const m=crear(o);m.userData.lista=lista===z?'z':lista===balas?'b':'c';vivos.set(o,m)}poner(o,vivos.get(o))}}
 const rayo=new THREE.Raycaster(),suelo=new THREE.Plane(new THREE.Vector3(0,1,0),-6),punto=new THREE.Vector3();
 function angulo(){rayo.setFromCamera({x:mira.x/c.clientWidth*2-1,y:1-mira.y/c.clientHeight*2},C);
- return rayo.ray.intersectPlane(suelo,punto)?Math.atan2(punto.z-p.y,punto.x-p.x):-Math.PI/2}
+ suelo.constant=-(alturaTerreno(p.x,p.y)+6);return rayo.ray.intersectPlane(suelo,punto)?Math.atan2(punto.z-p.y,punto.x-p.x):-Math.PI/2}
 let ax=0,ay=0;

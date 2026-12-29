@@ -1,7 +1,9 @@
 var fuego=false,derecho=false,tiro=false;
 c.onmousedown=e=>{e.preventDefault();if(e.button==2)derecho=true;if(e.button==0){fuego=tiro=true}};
 onmouseup=e=>{if(e.button==2)derecho=false;if(e.button==0)fuego=false};
-onkeydown=e=>{const n=e.key.toLowerCase();if(!pausa){k[n]=1;if(n=='e')accion();if(n==' '&&!e.repeat)saltar();if(n==' '||n.startsWith('arrow'))e.preventDefault()}};
+onkeydown=e=>{const n=e.key.toLowerCase();if(n=='m'&&!e.repeat&&!pausa){e.preventDefault();abrirMapa();return}
+ if(mapaVisible&&(n=='m'||n=='escape')){e.preventDefault();e.mapaHandled=true;e.stopImmediatePropagation();cerrarMapa();return}
+ if(!pausa){k[n]=1;if(n=='e')accion();if(n==' '&&!e.repeat)saltar();if(n==' '||n.startsWith('arrow'))e.preventDefault()}};
 onkeyup=e=>delete k[e.key.toLowerCase()];onblur=()=>{for(const i in k)delete k[i];fuego=derecho=false};
 c.oncontextmenu=e=>e.preventDefault();
 let giraId=null,gx=0,gy=0;
