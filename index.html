@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Villeta: la última molienda</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="j"><canvas id="c"></canvas><div id="hud"></div><div id="caja"></div></div>
+  <div id="credito">Mapa © colaboradores de OpenStreetMap</div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- El orden importa: los archivos comparten el ámbito global -->
+  <script src="src/core/mapa.js"></script>
+  <script src="src/systems/colisiones.js"></script>
+  <script src="src/core/escena.js"></script>
+  <script src="src/world/pueblo.js"></script>
+  <script src="src/world/iglesia.js"></script>
+  <script src="src/world/plaza.js"></script>
+  <script src="src/systems/historia.js"></script>
+  <script src="src/systems/estado.js"></script>
+  <script src="src/entities/armas.js"></script>
+  <script src="src/systems/fisica.js"></script>
+  <script src="src/systems/oleadas.js"></script>
+  <script src="src/entities/personajes.js"></script>
+  <script src="src/core/render.js"></script>
+  <script src="src/ui/controles.js"></script>
+  <script src="src/ui/menu.js"></script>
+  <script src="src/entities/rifle.js"></script>
+  <script src="src/core/cielo.js"></script>
+  <script src="src/ui/minimapa.js"></script>
+  <script src="src/core/efectos.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

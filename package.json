@@ -1,0 +1,7 @@
+{
+  "name": "villeta-zombie",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Juego de zombies en 3D ambientado en Villeta, Cundinamarca",
+  "scripts": { "start": "npx serve@14 ." }
+}
