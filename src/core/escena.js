@@ -2,7 +2,7 @@ const R=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-p
 /* Cámara isométrica verdadera: ortográfica, 45° de giro y 35,26° de inclinación. */
 const CIso=new THREE.OrthographicCamera(-100,100,60,-60,1,1500);
 let vista=AJ.vista;
-const enIso=()=>vista=='iso'&&modo!=2&&modo!=1,camara=()=>enIso()?CIso:C;
+const enIso=()=>(vista=='iso'||vista=='cenital')&&modo!=2&&modo!=1&&!plano,camara=()=>enIso()?CIso:C;
 let escalaPixel=Math.min(devicePixelRatio,1.75);R.setPixelRatio(escalaPixel);R.info.autoReset=false;S.background=null;S.fog=new THREE.Fog('#d9906e',650,2100);
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const cubo=cuboBase;

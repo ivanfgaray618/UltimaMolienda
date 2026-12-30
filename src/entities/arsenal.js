@@ -1,0 +1,107 @@
+/* Taller: accesorios por ranura, lo que cambian y la pieza que se ve en el arma. ef: multiplicadores (o sumas en ads, mov, pasa). */
+const RANURAS_A={mira:'Mira',boca:'Boca',canon:'Cañón',agarre:'Bajo el cañón',cargador:'Cargador',culata:'Culata',municion:'Munición',camu:'Camuflaje'};
+const AUTOM=['subfusil','fusil'],FUEGO=['pistola','escopeta','subfusil','fusil','cerrojo'],LARGAS=['escopeta','fusil','cerrojo'];
+const ACC={
+ mira:{punto:{n:'Punto rojo',d:'Mira limpia y rápida.',precio:180,ar:['pistola','escopeta',...AUTOM],ef:{zoom:1.2,disp:.9}},holo:{n:'Holográfica',d:'Ventana amplia con retícula.',precio:260,ar:['escopeta',...AUTOM],ef:{zoom:1.35,disp:.85,ads:.02}},lupa:{n:'Lupa 3×',d:'Media distancia.',precio:420,ar:[...AUTOM,'cerrojo'],ef:{zoom:2.4,disp:.72,ads:.06,tele:true}},larga:{n:'Telescópica 8×',d:'Para tirar de techo a techo.',precio:600,ar:['fusil','cerrojo'],ef:{zoom:5.5,disp:.5,ads:.1,tele:true}}},
+ boca:{silenciador:{n:'Silenciador',d:'Los infectados casi no te oyen.',precio:350,ar:['pistola',...AUTOM,'cerrojo'],ef:{ruido:.26,dano:.93,alcance:.9,sil:true}},compensador:{n:'Compensador',d:'La mira sube menos.',precio:200,ar:['pistola',...AUTOM],ef:{retro:.72}},freno:{n:'Freno de boca',d:'Doma el culatazo, pero suena más.',precio:240,ar:['escopeta','fusil','cerrojo'],ef:{retro:.62,ruido:1.2}},choke:{n:'Choke',d:'Perdigones más juntos.',precio:180,ar:['escopeta'],ef:{disp:.6}}},
+ canon:{largo:{n:'Cañón largo',d:'Más alcance y más golpe.',precio:300,ar:FUEGO,ef:{alcance:1.35,dano:1.1,ads:.03,mov:.02}},pesado:{n:'Cañón pesado',d:'No se calienta ni cabecea.',precio:260,ar:['subfusil','fusil','cerrojo'],ef:{retro:.78,disp:.85,mov:.04}}},
+ agarre:{vertical:{n:'Empuñadura vertical',d:'Más control en ráfaga.',precio:150,ar:['escopeta',...AUTOM],ef:{retro:.8}},laser:{n:'Láser verde',d:'Precisión sin apuntar.',precio:140,ar:['pistola','escopeta',...AUTOM],ef:{cadera:.55,verde:true}},linterna:{n:'Linterna táctica',d:'Alumbra más lejos de noche.',precio:90,ar:FUEGO,ef:{luz:2.2}},bipode:{n:'Bípode',d:'Firme como una mesa.',precio:180,ar:['fusil','cerrojo'],ef:{disp:.7,retro:.72,mov:.03,vaiven:.4}}},
+ cargador:{rapido:{n:'Cargadores con cinta',d:'Dos cargadores pegados: recarga más rápida.',precio:180,ar:['pistola',...AUTOM],ef:{recarga:.62}},ampliado:{n:'Cargador ampliado',d:'La mitad más de balas.',precio:220,ar:['pistola',...AUTOM,'cerrojo'],ef:{carga:1.5,recarga:1.1}},tambor:{n:'Tambor',d:'Muchísimas balas, mucho peso.',precio:480,ar:AUTOM,ef:{carga:2.5,recarga:1.45,mov:.05,ads:.04}},tubo:{n:'Tubo extendido',d:'Tres cartuchos más.',precio:200,ar:['escopeta'],ef:{carga:1.5,mov:.01}}},
+ culata:{tactica:{n:'Culata táctica',d:'Se asienta en el hombro.',precio:220,ar:['escopeta',...AUTOM,'cerrojo'],ef:{retro:.8,disp:.9}},ligera:{n:'Culata esqueleto',d:'Apuntas y corres más rápido.',precio:170,ar:['escopeta',...AUTOM,'cerrojo'],ef:{ads:-.07,mov:-.03,retro:1.12}}},
+ municion:{hueca:{n:'Punta hueca',d:'Más daño, no atraviesa.',precio:250,ar:['pistola',...AUTOM,'cerrojo'],ef:{dano:1.28,pasa:-9}},perforante:{n:'Perforante',d:'Atraviesa varios cuerpos y latas.',precio:280,ar:['pistola',...AUTOM,'cerrojo'],ef:{pasa:2,dano:.95}},posta:{n:'Bala única',d:'Un solo proyectil pesado.',precio:300,ar:['escopeta'],ef:{perd:.125,dano:6,disp:.18,alcance:1.9}},dragon:{n:'Aliento de dragón',d:'Prende a los que estén cerca.',precio:420,ar:['escopeta'],ef:{dano:.8,fuego:true}}},
+ camu:{selva:{n:'Selva del Gualivá',precio:120},panela:{n:'Panela',precio:120},guadua:{n:'Guadua',precio:150},bandera:{n:'Tricolor',precio:150},noche:{n:'Nocturno',precio:150},oro:{n:'Oro del trapiche',precio:1500}}};
+for(const k_ in ACC.camu)Object.assign(ACC.camu[k_],{ar:['machete',...FUEGO],ef:{},d:'Solo cambia cómo se ve.'});
+/* Manejo de fábrica: rapidez para apuntar (fracción por tick), zoom, vaivén de la mira y altura de la línea de mira */
+const MANEJO={machete:{ads:.2,zoom:1,vaiven:0},pistola:{ads:.24,zoom:1.15,vaiven:.8,ojo:2.95},escopeta:{ads:.15,zoom:1.12,vaiven:1.1,ojo:2.55},subfusil:{ads:.19,zoom:1.2,vaiven:.9,ojo:3.25},fusil:{ads:.14,zoom:1.35,vaiven:1,ojo:3.75},cerrojo:{ads:.1,zoom:3.4,vaiven:1.7,ojo:3.9,tele:true},molotov:{ads:.2,zoom:1.1,vaiven:0},granada:{ads:.2,zoom:1.1,vaiven:0}};
+const ANCLA={pistola:{mira:[0,2.5,.6],bajo:[0,-.1,5],canon:[0,1.75,.42]},escopeta:{mira:[0,2.3,2],bajo:[0,-.6,12],canon:[0,1.7,.56]},subfusil:{mira:[0,2.45,2.4],bajo:[0,.1,6.4],canon:[0,1.5,.5]},fusil:{mira:[0,2.35,3],bajo:[0,-.1,11],canon:[0,1.7,.45]},cerrojo:{mira:[0,2.3,1],bajo:[0,-.5,10],canon:[0,1.6,.46]}};
+const _stat={};
+function statArma(id){const conf=p&&p.acc&&p.acc[id]||0,k_=id+(conf?JSON.stringify(conf):'');if(_stat[k_])return _stat[k_];const m=MANEJO[id],a={...ARMAS[id],zoom:m.zoom,rapidez:m.ads,vaiven:m.vaiven,tele:m.tele,ruido:1,cadera:1,luz:1};
+ for(const r in conf){const q=ACC[r]&&ACC[r][conf[r]];if(!q)continue;const e=q.ef;for(const n in e){if(n=='ads')a.rapidez=Math.max(.05,a.rapidez-e.ads);else if(n=='mov')a.peso=(a.peso||0)+e.mov;else if(n=='pasa')a.pasa=Math.max(0,(a.pasa||0)+e.pasa);else if(n=='zoom'){a.zoom=e.zoom;a.tele=!!e.tele}else if(n=='retro'){a.retro*=e.retro;a.pat=a.pat&&a.pat.map(v=>v*e.retro)}else if(n=='perd')a.perd=1;else if(n=='carga')a.carga=Math.round(a.carga*e.carga);else if(n=='recarga'){a.recarga=Math.round(a.recarga*e.recarga)}else if(typeof e[n]=='number')a[n]=(a[n]===undefined?1:a[n])*e[n];else a[n]=e[n]}}
+ return _stat[k_]=a}
+/* --- Camuflajes: textura dibujada y proyectada de lado sobre las piezas de madera o polímero y el armazón --- */
+const matsCamu={};
+function matCamu(id){if(matsCamu[id])return matsCamu[id];const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),N=ruidoTeselado(31),fill=c_=>{g.fillStyle=c_;g.fillRect(0,0,256,256)},manchas=(cols,esc_)=>{const im=g.getImageData(0,0,256,256),C_=cols.map(q=>{const c_=new THREE.Color(q);return[c_.r*255,c_.g*255,c_.b*255]});for(let y=0;y<256;y++)for(let x=0;x<256;x++){const v=N(x/256,y/256,esc_)*.7+N(x/256+.4,y/256+.2,esc_*2)*.3,i=(y*256+x)*4,q=C_[Math.max(0,Math.min(C_.length-1,Math.floor((v-.22)*1.8*C_.length)))];im.data[i]=q[0];im.data[i+1]=q[1];im.data[i+2]=q[2]}g.putImageData(im,0,0)};
+ fill('#333');let metal=.25,rug=.55;
+ if(id=='selva')manchas(['#1d2a16','#3f5a2a','#6d7a3a','#2c1f12','#8a8450'],6);
+ else if(id=='noche')manchas(['#0c0f14','#1a2230','#2a3446','#11161e'],6);
+ else if(id=='panela'){fill('#7a4216');for(let i=0;i<8;i++)for(let j=0;j<8;j++){g.fillStyle=['#a86424','#8f5019','#b97a34'][(i*3+j*5)%3];g.fillRect(i*32+2,j*32+2,28,28);g.fillStyle='#ffffff22';g.fillRect(i*32+4,j*32+4,24,4)}rug=.35}
+ else if(id=='guadua'){fill('#6f8a34');for(let i=0;i<8;i++){const x=i*32,q=g.createLinearGradient(x,0,x+32,0);q.addColorStop(0,'#3f5420');q.addColorStop(.4,'#a3b95a');q.addColorStop(1,'#4c6426');g.fillStyle=q;g.fillRect(x,0,31,256);g.fillStyle='#d8d6a0';g.fillRect(x,(i*77)%256,31,5);g.fillStyle='#2f3d16';g.fillRect(x,(i*77)%256+5,31,2)}rug=.4}
+ else if(id=='bandera'){fill('#e9b90c');g.fillStyle='#123a8a';g.fillRect(0,128,256,64);g.fillStyle='#b8141c';g.fillRect(0,192,256,64);g.globalAlpha=.18;manchasSuaves(g);g.globalAlpha=1}
+ else if(id=='oro'){fill('#d9a02a');metal=1;rug=.2}
+ const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=4;return matsCamu[id]=new THREE.MeshStandardMaterial({map:tx,metalness:metal,roughness:rug,envMap:matMetal.envMap,envMapIntensity:.9})}
+function manchasSuaves(g){g.fillStyle='#000';for(let i=0;i<40;i++){g.beginPath();g.arc(Math.random()*256,Math.random()*256,2+Math.random()*7,0,7);g.fill()}}
+function ponerUV(g){if(g.attributes.uv)return g;const P=g.attributes.position,N=g.attributes.normal,U=new Float32Array(P.count*2);for(let i=0;i<P.count;i++){const arriba=Math.abs(N.getY(i))>.75;U[i*2]=P.getZ(i)*.085;U[i*2+1]=(arriba?P.getX(i):P.getY(i))*.11+.25}g.setAttribute('uv',new THREE.BufferAttribute(U,2));return g}
+/* --- Piezas --- */
+const geosAcc={};
+function geoAcc(clave,f){if(!geosAcc[clave]){const m=new Molde();f(m);geosAcc[clave]=m.geo()}return geosAcc[clave]}
+const EJ_Z={rx:Math.PI/2},NEG='#1c1e21',GRIS='#2f3439';
+const piezas={
+ punto:m=>m.caja(NEG,1.1,.4,2.2,0,.2,0,{b:.1}).torno(NEG,[[.62,-.9],[.78,-.9],[.78,.9],[.62,.9]],0,1.15,0,{...EJ_Z,s:18}).cil('#ff2a1a',.055,.055,.03,0,1.15,0,{...EJ_Z,luz:3,s:8}).cil(NEG,.2,.2,.4,.85,1.15,0,{rz:Math.PI/2,s:10}),
+ holo:m=>m.caja(NEG,1.5,.6,3,0,.3,0,{b:.14}).caja(NEG,.14,1.5,1.3,-.75,1.3,.5,{b:.05}).caja(NEG,.14,1.5,1.3,.75,1.3,.5,{b:.05}).caja(NEG,1.62,.16,1.3,0,2.05,.5,{b:.05}).toro('#ff3a22',.3,.022,0,1.3,.55,{s:22,luz:3}).esf('#ff3a22',.045,.045,.03,0,1.3,.55,{luz:3,s:6}),
+ lupa:m=>{m.cil(NEG,.68,.68,4.6,0,1.45,0,{...EJ_Z,s:18}).torno(NEG,[[.68,0],[.95,.5],[.98,1.4],[.86,1.4]],0,1.45,2,{...EJ_Z,s:18}).cil('#5a86c8',.84,.84,.06,0,1.45,3.25,{...EJ_Z,s:18}).cil(NEG,.36,.36,.5,0,2.3,.2).cil(NEG,.36,.36,.5,.9,1.45,.2,{rz:Math.PI/2});for(const z_ of[-1.2,1.2])m.caja(GRIS,1.1,.9,.6,0,.45,z_,{b:.12})},
+ larga:m=>{m.cil(NEG,.75,.75,10.5,0,1.7,.6,{...EJ_Z,s:18}).torno(NEG,[[.75,0],[1.4,1.5],[1.45,3.8],[1.3,3.8]],0,1.7,5,{...EJ_Z,s:18}).torno(NEG,[[1.15,0],[1.15,1.7],[.75,2.6]],0,1.7,-6.2,{...EJ_Z,s:18}).cil('#7a5ac8',1.28,1.28,.08,0,1.7,8.6,{...EJ_Z,s:18}).cil(NEG,.5,.5,1.1,0,2.8,.6).cil(NEG,.5,.5,1.1,1.05,1.7,.6,{rz:Math.PI/2});for(const z_ of[-2,3])m.caja(GRIS,1.1,1.2,.9,0,.6,z_,{b:.16})},
+ silenciador:m=>{m.cil('#17191b',.92,.92,7.6,0,0,3.8,{...EJ_Z,s:18}).cil('#0c0d0e',.42,.42,.1,0,0,7.62,{...EJ_Z});for(let i=0;i<3;i++)m.toro('#2c3034',.93,.05,0,0,.8+i*.5,{s:18})},
+ compensador:m=>{m.cil('#24272b',.8,.72,2.6,0,0,1.3,{...EJ_Z,s:14});for(let i=0;i<3;i++)m.caja('#0c0d0e',1.3,.5,.3,0,.42,.7+i*.62,{b:.04})},
+ freno:m=>{m.caja('#24272b',1.7,1.15,2.8,0,0,1.4,{b:.25});for(let i=0;i<2;i++)m.caja('#0c0d0e',1.8,.6,.55,0,0,.9+i*1.05,{b:.05})},
+ choke:m=>{m.torno('#3a3f44',[[.62,0],[.78,.3],[.72,2.2],[.6,2.4]],0,0,0,{...EJ_Z,s:16});for(let i=0;i<8;i++){const a=i*.785;m.caja('#1a1c1f',.12,.12,1.3,Math.cos(a)*.74,Math.sin(a)*.74,1.2,{b:.03})}},
+ vertical:m=>{m.caja(NEG,1.2,.5,2,0,-.1,0,{b:.12}).torno(NEG,[[.55,-4],[.68,-3.7],[.6,-2.4],[.66,-1.2],[.6,0]],0,0,0,{s:12});for(let i=0;i<5;i++)m.toro('#0e0f11',.63,.06,0,-.9-i*.55,0,{rx:Math.PI/2,s:12})},
+ laser:m=>m.caja(NEG,1,.95,2.4,0,-.45,0,{b:.18}).cil('#0a0a0a',.24,.24,.2,0,-.45,1.25,EJ_Z).esf('#4dff6a',.13,.13,.1,0,-.45,1.33,{luz:4,s:8}),
+ linterna:m=>m.cil(NEG,.52,.52,3,0,-.6,0,{...EJ_Z,s:14}).torno(NEG,[[.52,0],[.76,.6],[.76,1.2],[.62,1.2]],0,-.6,1.4,{...EJ_Z,s:14}).cil('#f4f0d8',.62,.62,.06,0,-.6,2.55,{...EJ_Z,luz:1.6,s:14}).caja(GRIS,.7,.5,1.2,0,-.1,0,{b:.1}),
+ bipode:m=>{m.caja(NEG,1.5,.6,1.4,0,-.1,0,{b:.14});for(const s of[-1,1])m.barra('#2c3034',.2,[s*.6,-.2,0],[s*1.1,-.5,6.6]).esf('#0e0f11',.3,.3,.4,s*1.1,-.5,6.8,{s:8})}};
+/* Culatas y cañones se dibujan sobre las coordenadas de cada arma */
+const culataZ={escopeta:[-12.2,-2.1],subfusil:[-8.4,.5],fusil:[-12.4,-.4],cerrojo:[-13.5,-2]};
+const piezaCulata={tactica:(m,z_,y)=>m.caja('#141517',2,4.4,1.1,0,y,z_-.3,{b:.4}).caja('#1d1f22',1.9,1,5,0,y+2.1,z_+3.4,{b:.35}).caja('#26292d',2.05,1.2,1.6,0,y-.9,z_+2.6,{b:.2}),ligera:(m,z_,y)=>m.barra('#3a4046',.28,[0,y+1.8,z_],[0,y+2.4,z_+6.5]).barra('#3a4046',.28,[0,y-1.6,z_],[0,y+.6,z_+6.5]).caja('#141517',1.3,4.2,.7,0,y,z_-.3,{b:.25}).toro('#ff8a1a',.4,.09,0,y-1.9,z_+.4,{ry:Math.PI/2,s:12})};
+function armarAccesorios(g,id,conf){const A=ANCLA[id],P=g.userData.partes,b=g.userData.boca,pone=(geo,x,y,z_)=>{const m=new THREE.Mesh(geo,matMetal);m.position.set(x,y,z_);m.castShadow=true;g.add(m);return m};g.userData.conf=conf;
+ if(A){if(conf.mira){if(P.mira)P.mira.visible=false;pone(geoAcc(conf.mira,piezas[conf.mira]),...A.mira);g.userData.ojo=A.mira[1]+{punto:1.15,holo:1.3,lupa:1.45,larga:1.7}[conf.mira]}
+  const r=A.canon[2];if(conf.canon=='largo'){pone(geoAcc('largo'+r,m=>m.cil('#2a2e32',r,r,4.4,0,0,2.2,{...EJ_Z,s:14}).toro('#454b51',r,.1,0,0,4.3,{s:14})),A.canon[0],A.canon[1],b.position.z-.2);b.position.z+=4}
+  if(conf.canon=='pesado'){const L=b.position.z-(id=='subfusil'?6.5:id=='fusil'?13:9);pone(geoAcc('pes'+id,m=>{m.cil('#25282c',r*1.75,r*1.75,L-1,0,0,L/2,{...EJ_Z,s:16});for(let i=0;i<L-2;i+=1.1)m.toro('#121416',r*1.76,.09,0,0,1+i,{s:16})}),A.canon[0],A.canon[1],b.position.z-L)}
+  if(conf.boca){pone(geoAcc(conf.boca,piezas[conf.boca]),A.canon[0],A.canon[1],b.position.z-.2);b.position.z+={silenciador:7.4,compensador:2.4,freno:2.6,choke:2.2}[conf.boca]}
+  if(conf.agarre)pone(geoAcc(conf.agarre,piezas[conf.agarre]),...A.bajo);
+  if(conf.culata&&culataZ[id]){pone(geoAcc('cul'+conf.culata+id,m=>piezaCulata[conf.culata](m,...culataZ[id])),0,0,0)}
+  if(conf.cargador&&P.cargador){const c_=P.cargador;if(conf.cargador=='ampliado'){c_.scale.y=1.45;c_.position.y=id=='pistola'?.35:id=='cerrojo'?.2:.4}
+   else if(conf.cargador=='rapido'){const m=new THREE.Mesh(c_.geometry,matMetal);m.position.set(id=='pistola'?0:1.35,id=='pistola'?-1.2:-1.4,0);m.scale.setScalar(.98);const f=new THREE.Mesh(geoAcc('cinta'+id,q=>q.caja('#b8a070',id=='pistola'?1.2:2.8,1,2.1,id=='pistola'?0:.65,id=='pistola'?-3.4:-3,id=='fusil'?3.9:id=='pistola'?-.95:3.5,{b:.1})),matMate);c_.add(m,f)}
+   else if(conf.cargador=='tambor'){const f=id=='fusil',m=new THREE.Mesh(geoAcc('tambor',q=>{q.cil('#24282c',3.2,3.2,2.3,0,0,0,{rz:Math.PI/2,s:28}).cil('#1a1d20',2.1,2.1,2.5,0,0,0,{rz:Math.PI/2,s:24}).cil('#8d949a',.5,.5,2.7,0,0,0,{rz:Math.PI/2,s:12});for(let i=0;i<10;i++){const a=i*.628;q.caja('#3a4046',2.4,.3,.3,0,Math.cos(a)*2.7,Math.sin(a)*2.7,{b:.05})}}),matMetal);m.position.set(0,f?-3.7:-5,f?3.6:3.7);m.castShadow=true;if(f)c_.scale.y=.5;else c_.scale.y=.6;const caja_=new THREE.Group();g.remove(c_);caja_.add(c_,m);g.add(caja_);P.cargador=caja_}}
+  if(conf.cargador=='tubo')pone(geoAcc('tubo',q=>q.cil('#2b2f33',.5,.5,4.6,0,.55,17.6,{...EJ_Z,s:14}).toro('#6d747a',.75,.16,0,1.1,19.6,{s:12})),0,0,0)}
+ if(conf.camu){const m=matCamu(conf.camu);for(const n of conf.camu=='oro'?['mate','fijo','movil']:id=='pistola'?['mate','movil']:id=='machete'?['mate']:['mate','movil'])if(P[n]&&P[n].isMesh){ponerUV(P[n].geometry);P[n].material=m}}}
+/* Reconstruye el arma en la mano, la de primera persona y su ícono */
+function rearmar(id){const v=enMano[id],m=mallaArma(id,p.acc&&p.acc[id]);m.scale.copy(v.scale);m.position.copy(v.position);m.visible=v.visible;mano.remove(v);mano.add(m);enMano[id]=m;if(armasVista[id]){manosV.remove(armasVista[id]);delete armasVista[id]}fotografiarArmas([id]);const i=ORDEN_ARMAS.indexOf(id);if(typeof gajos!='undefined'&&gajos[i])gajos[i].querySelector('img').src=iconos[id];ultHUD=''}
+function rearmarTodo(){for(const id of ORDEN_ARMAS){const c_=JSON.stringify(p.acc&&p.acc[id]||0);if(c_!=JSON.stringify(enMano[id].userData.conf||0))rearmar(id)}}
+function equiparAcc(id,ranura,acc){p.acc=p.acc||{};const c_={...(p.acc[id]||{})};if(acc)c_[ranura]=acc;else delete c_[ranura];if(Object.keys(c_).length)p.acc[id]=c_;else delete p.acc[id];const a=statArma(id);if(a.carga&&p.carg[id]>a.carga){p.mun[id]+=p.carg[id]-a.carga;p.carg[id]=a.carga}rearmar(id)}
+/* --- Animación de piezas: corredera, cerrojo, bombeo y cambio de cargador --- */
+let ciclo=999,ads=0;
+const _pi=new THREE.Vector3(),tramo=(r,a,b)=>suave01(a,b,r);
+/* Dónde va la mano izquierda (en coordenadas del arma) */
+const APOYO={pistola:[.5,-1.6,-.2],escopeta:[0,-.3,8.6],subfusil:[0,.2,6.6],fusil:[0,.1,9.4],cerrojo:[0,-.4,9]};
+function animarArma(m,id){const u=m.userData,P=u.partes,a=statArma(id),act=id==p.arma,r=act&&recargando>0&&!a.unoAuno?1-recargando/a.recarga:-1,tf=ciclo;let atras=0,gira=0,cy=0,cx=0,ver=true,rx=0,rz=0,rap=APOYO[id];const izq=u.izq||(u.izq=new THREE.Vector3());if(!rap)return;
+ izq.set(...rap);if(u.conf&&u.conf.agarre=='vertical')izq.set(0,-2.2,ANCLA[id].bajo[2]);if(!act)return;
+ if(id=='pistola'){atras=Math.exp(-tf*.42)*2.2;if(p.carg.pistola<1&&!(r>.86))atras=2.1}
+ else if(AUTOM.includes(id)){atras=tf<8?Math.sin(Math.min(1,tf/4)*Math.PI)*2.4:0;if(p.carg[id]<1&&r<.8)atras=2.2}
+ else if(id=='escopeta'){atras=Math.sin(Math.max(0,Math.min(1,(tf-9)/20))*Math.PI)*3.6;izq.z-=atras}
+ else if(id=='cerrojo'){const s=tf<56?tf:0;gira=tramo(s,8,15)*(1-tramo(s,42,50));atras=(tramo(s,15,25)-tramo(s,29,41))*3.8}
+ if(r>=0){/* fuera el vacío, mano al cinto, entra el lleno, se monta */rz=Math.sin(Math.min(1,r*1.15)*Math.PI)*.42;rx=-Math.sin(Math.min(1,r*1.2)*Math.PI)*.22;const base_=id=='pistola'?[0,-3.4,-1]:id=='cerrojo'?[0,-1.8,3]:id=='fusil'?[0,-4.6,4.4]:[0,-4.6,3.6],bolsa=[3.4,-10,-5],sale=tramo(r,.1,.24),entra=tramo(r,.44,.62);
+  if(r<.24){cy=-sale*7;ver=sale<.96}else if(r<.44)ver=false;else{cy=-(1-entra)*8;cx=(1-entra)*1.5}
+  const L=(A,B,f)=>izq.set(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f),mag=[base_[0]+cx,base_[1]+cy,base_[2]];
+  if(r<.1)L(rap,base_,tramo(r,0,.1));else if(r<.24)L(mag,mag,0);else if(r<.44)L([base_[0],base_[1]-7,base_[2]],bolsa,Math.sin(Math.min(1,(r-.24)/.12)*Math.PI/2)*(1-tramo(r,.4,.44)*.4));else if(r<.64)L(mag,mag,0);
+  else{const jala=tramo(r,.72,.8)-tramo(r,.84,.88),pm=id=='pistola'?[0,2.6,-.8]:id=='cerrojo'?[-2,1.2,-3]:id=='fusil'?[1.6,1.8,2.4]:[.4,3,.8];if(id=='cerrojo'){gira=tramo(r,.68,.72)*(1-tramo(r,.88,.92));atras=jala*3.8}else atras=Math.max(r>.86?0:atras,jala*2.6);if(r<.72)L(base_,pm,tramo(r,.64,.72));else if(r<.88)L([pm[0],pm[1],pm[2]-jala*2.6],pm,0);else L(pm,rap,tramo(r,.88,1));}}
+ else if(act&&recargando>0){/* cartucho por cartucho */const f=1-recargando/a.unoAuno,k_=Math.sin(f*Math.PI);izq.set(2.6*k_+.2,-1.2-k_*6,1.6-k_*5);rz=.5;rx=-.12;atras=0}
+ if(P.movil){P.movil.position.z=-atras;P.movil.rotation.z=0;if(gira){P.movil.rotation.z=-gira*1.05;P.movil.position.y=1.7*(1-Math.cos(gira*1.05));P.movil.position.x=-1.7*Math.sin(gira*1.05)}else P.movil.position.x=P.movil.position.y=0}
+ if(P.cargador){const b=P.cargador.userData.y===undefined?(P.cargador.userData.y=P.cargador.position.y):P.cargador.userData.y;P.cargador.position.y=b+cy;P.cargador.position.x=cx;P.cargador.visible=ver}
+ u.rx=rx;u.rz=rz}
+/* --- Arma en primera persona, colgada de la cámara con los antebrazos del personaje --- */
+const manosV=new THREE.Group(),armasVista={};let brazosV=null,claveBr='';manosV.visible=false;C.add(manosV);
+const enPrimera=()=>modo==0&&!plano&&vista=='primera';
+function armaVista(id){if(armasVista[id])return armasVista[id];const m=mallaArma(id,p.acc&&p.acc[id]);m.scale.setScalar(.2);m.traverse(q=>q.castShadow=false);m.visible=false;manosV.add(m);return armasVista[id]=m}
+function brazosVista(){const u=heroe.userData,k_=JSON.stringify(u.op);if(brazosV&&k_==claveBr)return brazosV;if(brazosV)for(const b of brazosV)manosV.remove(b);claveBr=k_;const pal=paletaDe(u.op);return brazosV=[1,-1,0,0].map(s=>{const m=new THREE.Mesh(colorear(formaDe(s?'ant':'bra',u.op,s||undefined)[1],pal),matCuerpoSuelto);m.scale.setScalar(.185);manosV.add(m);return m})}
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_v3=new THREE.Vector3(),_vq=new THREE.Quaternion(),_vq2=new THREE.Quaternion();let balX=0,balY=0,thV=0,inV=0;
+/* codo → mano: el antebrazo mide 9.6 hasta la palma */
+function ponerBrazo(b,mano_,codo,gira){_v3.copy(mano_).sub(codo).normalize();_vq.setFromUnitVectors(_abajo,_v3);b.quaternion.copy(_vq).multiply(_vq2.setFromAxisAngle(_arriba,gira));b.position.copy(mano_).addScaledVector(_v3,-9.2*.185)}
+/* brazo: del hombro (fuera de cuadro) al codo */
+function ponerHombro(b,ant,x,y,z_){_v1.set(x,y,z_);_v3.copy(ant.position).sub(_v1);const l=_v3.length();b.quaternion.setFromUnitVectors(_abajo,_v3.normalize());b.position.copy(_v1);b.scale.set(.185,Math.max(.185,l/9.2),.185)}
+function dibujarVista(dt){const id=p.arma,a=statArma(id),si=enPrimera()&&!p.moto&&!(a.tele&&ads>.9);manosV.visible=si;if(!si)return;const m=armaVista(id);for(const i in armasVista)armasVista[i].visible=i==id;const br=brazosVista(),v=Math.hypot(p.vx,p.vy),e=ads*ads*(3-2*ads),f=anda*.35,cor=k.shift&&v>.8&&!apunta?1:0;
+ /* la mano se retrasa un poco cuando giras */let dg=lerpAng(0,th-thV,1);thV=th;const di=incl-inV;inV=incl;balX+=(Math.max(-.5,Math.min(.5,dg*3))-balX)*(1-Math.exp(-dt*9));balY+=(Math.max(-.4,Math.min(.4,di*3))-balY)*(1-Math.exp(-dt*9));
+ const bam=v>.05?1-e*.85:0,ojo=(m.userData.ojo||MANEJO[id].ojo||2.5)*.2,cl=a.cuerpo||a.lanza,ret=retroceso,T=performance.now()/1000,cambia=recarga>0&&ciclo>200?Math.min(1,recarga/9):0;
+ let X=1.5*(1-e)+Math.cos(f)*.07*bam+balX*.7*(1-e*.7),Y=-1.55*(1-e)-ojo*e+Math.abs(Math.sin(f))*.09*bam+Math.sin(T*1.4)*.012-balY*.5-salto*.02-cambia*1.6,Z=-(a.larga?3.2:3.6)*(1-e)-(a.larga?4.3:id=='subfusil'?4.4:3.9)*e+ret*(.38+.12*e);
+ if(cl){X=1.7;Y=-1.5-cambia;Z=-3.4}if(cor&&!recargando){X-=.3;Y-=.35}
+ animarArma(m,id);const u=m.userData;m.position.set(X,Y+(recargando>0?.25:0),Z);m.rotation.set(-(ret*.05*(1-e*.5))+(cor&&!recargando?-.35:0)-(u.rx||0),Math.PI+balX*.25+(cor&&!recargando&&a.larga?.75:0),-(u.rz||0)*.9+balX*.12,'YXZ');
+ if(cl&&golpeM>0){const g=1-golpeM/18,w=a.lanza?0:comboM;m.position.x+=(w==1?-1:1)*(1.2-g*3.6);m.position.y+=1.2-g*1.6;m.rotation.x-=.9-g*1.8;m.rotation.z+=(w==1?-1:1)*(.9-g)}else if(id=='machete'){m.rotation.x-=1.05;m.rotation.z+=.35;m.rotation.y+=.35}
+ m.updateMatrix();br[0].visible=true;br[1].visible=!cl;ponerBrazo(br[0],_v1.set(0,id=='machete'?0:-1.1,id=='machete'?-.2:-.8).applyMatrix4(m.matrix),_v2.set(X*.8+1.1,Y-1.4,Z+3.1),-1.2);if(!cl)ponerBrazo(br[1],_v1.copy(u.izq||_v3.set(0,0,5)).applyMatrix4(m.matrix),_v2.set(X*.4-2.3,Y-2.1,Z+1.4),1.2);ponerHombro(br[2],br[0],X*.6+1.6,-2.6,.9);br[3].visible=!cl;if(!cl)ponerHombro(br[3],br[1],-1.5,-2.8,.7)}

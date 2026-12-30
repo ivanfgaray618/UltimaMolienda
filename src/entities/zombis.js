@@ -19,7 +19,7 @@ function deambular(e){const c_=cadaveres.find(q=>q.civil&&q.x!==undefined&&Math.
 function avanzarInfectados(){if(p.sinAgarre>0)p.sinAgarre--;avanzarAgarre();if(t%30==0)avanzarVictimas();
  for(const e of z){const T_=TIPOS_Z[e.tipo],dx=p.x-e.x,dy=p.y-e.y,q=Math.hypot(dx,dy)||1;if(e.r===undefined)e.r=e.fase*2;
   if(e.kx||e.ky){mover(e,e.kx,e.ky);e.kx*=.82;e.ky*=.82;if(Math.abs(e.kx)+Math.abs(e.ky)<.02)e.kx=e.ky=0}
-  if(e.golpe>0)e.golpe--;if(e.susto>0)e.susto--;if(e.levanta>0)e.levanta--;if(e.muerde>0)e.muerde--;if(e.ataca>0)e.ataca-=.5;if(e.grito>0)e.grito--;e.mv=(e.mv||0)*.9;
+  if(e.golpe>0)e.golpe--;if(e.arde>0){e.arde--;if(t%4==0)llama(e.x+azarE(-1,1),pisoEn(e.x,e.y)+azarE(3,8),e.y+azarE(-1,1),.9);if(t%20==0){e.h-=.5;e.golpe=4;e.dx=e.dz=0}}if(e.susto>0)e.susto--;if(e.levanta>0)e.levanta--;if(e.muerde>0)e.muerde--;if(e.ataca>0)e.ataca-=.5;if(e.grito>0)e.grito--;e.mv=(e.mv||0)*.9;
   if(e.caido>0){e.caido--;continue}if(p.agarre&&p.agarre.e===e)continue;
   if(q>620&&!e.alerta&&(t+(e.fase*50|0))%4)continue;
   if(e.alerta&&e.est!='persigue')alertar(e,p.x,p.y);

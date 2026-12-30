@@ -1,0 +1,34 @@
+/* Cámaras: isométrica, cenital, tres distancias en tercera persona, primera persona, y en vehículo capó y cine. */
+let plano=null;
+const VISTAS=['iso','tercera','hombro','primera','lejana','cenital'],VISTAS_V=['iso','tercera','lejana','capo','cine','cenital'],NOMBRE_V={iso:'Isométrica',cenital:'Cenital',tercera:'Tercera persona',hombro:'Sobre el hombro',lejana:'Tercera persona lejana',primera:'Primera persona',capo:'Capó',cine:'Cine'};
+const PARAM_V={tercera:{a:30,l:8,h:14,aA:16,lA:6,hA:11},hombro:{a:17,l:5.6,h:11.4,aA:10.5,lA:4.3,hA:9.9},lejana:{a:52,l:3,h:19,aA:26,lA:7,hA:12.5}};
+let ladoHombro=1,inclIso=Math.atan(1/Math.SQRT2);const camP={a:30,l:8,h:14,libre:1,lista:false},_cm=new THREE.Vector3();
+/* La vista que de verdad se usa según si vas a pie o en vehículo */
+const vistaReal=()=>p.moto?(vista=='hombro'||vista=='primera'?'tercera':vista):vista=='capo'||vista=='cine'?'tercera':vista;
+function ponerVista(v){const antes=enIso();vista=v;AJ.vista=v;guardarAjustes();focoListo=false;camP.lista=false;cineT=0;if(enIso()){if(document.exitPointerLock)document.exitPointerLock();borde=0;zoomMeta=Math.max(38,zoomMeta)}else if(antes){incl=-.07;capturar()}aviso='Cámara: '+NOMBRE_V[v];avisoT=90}
+function cambiarVista(d=1){if(plano)return;const l=p.moto?VISTAS_V:VISTAS,i=Math.max(0,l.indexOf(vistaReal()));ponerVista(l[(i+d+l.length)%l.length])}
+function cambiarHombro(){ladoHombro*=-1}
+/* Avance libre de una cámara desde la cabeza hacia atrás */
+function tramoLibre(hx,hz,dx,dz,l){for(let s=4;s<=l;s+=2)if(!libre(hx+dx*s,hz+dz*s,1.6,s>8))return Math.max(3,s-3);return l}
+function camaraTercera(hx,hy,hz,dt=1/60){const v=vistaReal(),sq=sacudida*sacudida,a=armaActual(),vm=a.vaiven*(k.shift&&aliento>0?.18:1)*.005*ads,i2=incl+Math.sin(t/23)*vm+Math.sin(t/57)*vm*.7+temblor(3)*sq*.05+culata.v,t2=th+Math.cos(t/31)*vm+temblor(4)*sq*.05-culata.h,fx=Math.sin(th),fz=Math.cos(th),rx=-fz,rz=fx;
+ if(v=='primera'){const paso_=anda*.35,m=Math.min(1,Math.hypot(p.vx,p.vy))*(1-ads*.8),tum=p.tumbado>0?5:voltereta>0?3:0,e=heroe.userData.escala/ESCALA_PERSONA;C.position.set(hx+fx*.7,hy+8.1*e-tum+Math.abs(Math.sin(paso_))*.16*m-aplasta*3,hz+fz*.7);C.up.set(0,1,0);if(p.agarre){C.position.y-=.4}
+  C.lookAt(C.position.x+Math.sin(t2)*Math.cos(i2),C.position.y+Math.sin(i2),C.position.z+Math.cos(t2)*Math.cos(i2));C.rotateZ(temblor(5)*sq*.045+culata.h*.5+Math.cos(paso_)*.006*m);return}
+ const m=p.moto;if(m&&v=='capo'){const c_=m.mo.carro;_cm.set(0,c_?(m.mo.h*.82):6.6,c_?m.mo.l*.12:1.2).applyEuler(new THREE.Euler(m.cab,m.g.rotation.y,m.incl,'YXZ'));C.position.set(hx+_cm.x,hy+_cm.y,hz+_cm.z);C.up.set(0,1,0);C.lookAt(C.position.x+Math.sin(t2)*Math.cos(i2*.6),C.position.y+Math.sin(i2*.6)-.05,C.position.z+Math.cos(t2)*Math.cos(i2*.6));C.rotateZ(-m.incl*.5+temblor(5)*sq*.05);return}
+ if(m&&v=='cine')return camaraCine(hx,hy,hz,dt);
+ const q=PARAM_V[v]||PARAM_V.tercera,le=v=='lejana'?1.5:1,at=m?(m.mo.carro?50:36)*le:p.agarre?14:q.a+(q.aA-q.a)*ads,la=m?0:(q.l+(q.lA-q.l)*ads)*ladoHombro,al_=m?(m.mo.carro?20:15)*(v=='lejana'?1.3:1):p.agarre?11:q.h+(q.hA-q.h)*ads,k1=camP.lista?1-Math.exp(-dt*9):1;camP.lista=true;camP.a+=(at-camP.a)*k1;camP.l+=(la-camP.l)*k1;camP.h+=(al_-camP.h)*k1;
+ /* primero el hombro, luego hacia atrás: así no se mete en los muros */const ll=Math.abs(camP.l),sl=Math.sign(camP.l)||1,L=m?0:tramoLibre(hx,hz,rx*sl,rz*sl,ll+1.6)-1.6,X=hx+rx*sl*Math.min(ll,Math.max(0,L)),Z=hz+rz*sl*Math.min(ll,Math.max(0,L)),d=tramoLibre(X,Z,-fx,-fz,camP.a)/camP.a;camP.libre+=(d-camP.libre)*(1-Math.exp(-dt*(d<camP.libre?26:4)));
+ const D=camP.a*camP.libre,x=X-fx*D,z_=Z-fz*D;C.position.set(x,Math.max(alturaTerreno(x,z_)+3,hy+camP.h-Math.sin(i2)*D),z_);C.up.set(0,1,0);C.lookAt(C.position.x+Math.sin(t2)*Math.cos(i2),C.position.y+Math.sin(i2),C.position.z+Math.cos(t2)*Math.cos(i2));C.rotateZ(temblor(5)*sq*.045+culata.h*.6)}
+/* Cámara de cine para vehículos: planos fijos junto a la vía que siguen el carro y cambian solos */
+let cineT=0;const cineP=new THREE.Vector3();
+function camaraCine(hx,hy,hz,dt){const m=p.moto,v=Math.hypot(m.vx,m.vy),[fx,fz]=adelante(m.r);cineT-=dt;const lejos=Math.hypot(cineP.x-hx,cineP.z-hz);if(cineT<=0||lejos>130||(cineT<4&&!lineaLibre(cineP.x,cineP.z,hx,hz))){cineT=6;for(let i=0;i<14;i++){const d=azarE(24,62)*(v>.4?1:.5),l=azarE(9,22)*(Math.random()<.5?-1:1),x=hx+fx*d+fz*l,z_=hz+fz*d-fx*l;if(i==13||libre(x,z_,2,true)&&lineaLibre(x,z_,hx,hz)){cineP.set(x,pisoEn(x,z_)+azarE(2.5,11),z_);break}}}
+ C.position.copy(cineP);C.up.set(0,1,0);C.lookAt(hx+m.vx*4,hy+4,hz+m.vy*4);C.rotateZ(Math.sin(cineT*.7)*.03)}
+/* Aumento de la mira: abre o cierra el campo visual con suavidad */
+function campoVisual(){if(plano)return plano.fov||42;const m=p.moto;if(m)return 55+Math.min(16,Math.hypot(p.vx,p.vy)*6)+(vistaReal()=='capo'?8:0)-(vistaReal()=='cine'?18:0);const v=vistaReal(),b=v=='primera'?68:v=='hombro'?52:55,z_=1+(armaActual().zoom-1)*ads*ads*(3-2*ads);return Math.atan(Math.tan(b*Math.PI/360)/z_)*360/Math.PI+(k.shift&&!apunta&&Math.hypot(p.vx,p.vy)>.8?3:0)}
+let aliento=200;
+/* Cuánto apunta (0..1) y cuánto aire queda para sostener la mira */
+function avanzarMira(){const a=armaActual(),pide=apunta&&!a.cuerpo&&!(recargando>0&&!a.unoAuno)&&!voltereta;ads+=((pide?1:0)-ads)*a.rapidez;if(ads<.004)ads=0;if(ads>.996)ads=1;ciclo++;if(ads>.5&&k.shift)aliento=Math.max(-90,aliento-1);else aliento=Math.min(200,aliento+(aliento<0?.5:1))}
+/* Retícula: cuatro trazos que se abren con la dispersión real, punto central y aspa al acertar */
+let cruzR=0,cruzK='';
+function dibujarCruz(iso,a){const oculta=ruedaAbierta||plano||p.moto&&!iso&&!apunta&&!fuego||modo==2&&alzar>.1||!iso&&modo==0&&(a.tele&&ads>.6||enPrimera()&&ads>.55&&!a.cuerpo)||iso&&tactil,mv=Math.hypot(p.vx,p.vy),err=a.cuerpo||a.lanza?0:(a.disp*(1.35*a.cadera-(1.35*a.cadera-.55)*ads)*(1+mv*.8)*(1+culata.calor*.5));cruzR+=((iso?6:5+Math.min(60,err*c.clientHeight/(2*Math.tan(C.fov*Math.PI/360))))-cruzR)*.35;
+ const enemigo=iso?!!(miraIso&&miraIso.e):false,k_=[oculta,Math.round(cruzR),marca>0,enemigo,a.cuerpo||a.lanza].join();if(k_==cruzK)return;cruzK=k_;cruz.style.display=oculta?'none':'';cruz.style.setProperty('--r',Math.round(cruzR)+'px');cruz.classList.toggle('acierto',marca>0);cruz.classList.toggle('enemigo',enemigo);cruz.classList.toggle('sola',!!(a.cuerpo||a.lanza))}
+function camaraPlano(){}

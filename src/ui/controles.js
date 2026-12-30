@@ -1,6 +1,6 @@
 var fuego=false,derecho=false,tiro=false,tactil=matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('tactil',tactil);
-const conCaptura=()=>vista!='iso'||modo==2;
+const conCaptura=()=>!enIso()||modo==2;
 c.onmousedown=e=>{e.preventDefault();if(pausa||ruedaAbierta)return;if(e.button==2)derecho=true;if(e.button==0){fuego=tiro=true}};
 onmouseup=e=>{if(e.button==2)derecho=false;if(e.button==0)fuego=false};
 onkeydown=e=>{const n=traducir(e);usarMando(false);if(n=='tab'&&!pausa){e.preventDefault();if(!e.repeat)abrirRueda();return}
@@ -8,13 +8,13 @@ onkeydown=e=>{const n=traducir(e);usarMando(false);if(n=='tab'&&!pausa){e.preven
  if(n=='m'&&!e.repeat&&!pausa){e.preventDefault();abrirMapa();return}
  if(mapaVisible&&(n=='m'||n=='escape')){e.preventDefault();e.mapaHandled=true;e.stopImmediatePropagation();cerrarMapa();return}
  if(pausa||e.ctrlKey||e.metaKey)return;k[n]=1;if(n==' '||n.startsWith('arrow'))e.preventDefault();if(e.repeat)return;
- if(n=='e')accion();else if(n==' ')saltar();else if(n=='c')esquivar();else if(n=='r')recargarArma();else if(n=='q')girarIso(e.shiftKey?-1:1);else if(n=='v'&&modo==0)cambiarVista();else if(n=='l'){linterna=!linterna}else if(n=='+'||n=='=')zoomMeta=Math.max(38,zoomMeta-8);else if(n=='-')zoomMeta=Math.min(115,zoomMeta+8);
+ if(n=='e')accion();else if(n==' ')saltar();else if(n=='c')esquivar();else if(n=='r')recargarArma();else if(n=='q')girarIso(e.shiftKey?-1:1);else if(n=='v'&&modo==0)cambiarVista();else if(n=='x')cambiarHombro();else if(n=='l'){linterna=!linterna}else if(n=='+'||n=='=')zoomMeta=Math.max(38,zoomMeta-8);else if(n=='-')zoomMeta=Math.min(115,zoomMeta+8);
  else if(n>='1'&&n<='8')elegirArma(ORDEN_ARMAS[n-1])};
 onkeyup=e=>{const n=traducir(e);if(n=='tab')cerrarRueda();delete k[n]};onblur=()=>{for(const i in k)delete k[i];fuego=derecho=false;cerrarRueda()};
 c.oncontextmenu=e=>e.preventDefault();
 c.addEventListener('wheel',e=>{e.preventDefault();if(pausa||modo!=0)return;if(e.shiftKey)zoomMeta=Math.max(38,Math.min(115,zoomMeta+Math.sign(e.deltaY||e.deltaX)*8));else if(Math.abs(e.deltaY)>3&&performance.now()-ultRueda>90){ultRueda=performance.now();cambiarArma(Math.sign(e.deltaY))}},{passive:false});let ultRueda=0;
 let giraId=null,gx=0,gy=0;
-function mirar(dx,dy){dx*=AJ.sensMouse;dy*=AJ.sensMouse*(AJ.invertirY?-1:1);if(modo==2){const f=apunta?.0007:.003;th-=dx*f;incl=Math.max(-1.2,Math.min(.2,incl-dy*f));return}if(vista=='iso')return;th-=dx*(apunta?.0018:.0035);incl=Math.max(-.6,Math.min(.35,incl-dy*(apunta?.0015:.003)))}
+function mirar(dx,dy){dx*=AJ.sensMouse;dy*=AJ.sensMouse*(AJ.invertirY?-1:1);if(modo==2){const f=apunta?.0007:.003;th-=dx*f;incl=Math.max(-1.2,Math.min(.2,incl-dy*f));return}if(enIso()||plano)return;const s_=Math.min(1,C.fov/52);th-=dx*.0035*s_;incl=Math.max(vista=='primera'?-1.2:-.6,Math.min(vista=='primera'?1:.35,incl-dy*.003*s_))}
 c.onpointerdown=e=>{if(e.pointerType=='mouse'){if(!conCaptura()||pausa)return;try{const r=c.requestPointerLock&&c.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}return}
  if(!tactil){tactil=true;document.body.classList.add('tactil')}
  c.setPointerCapture(e.pointerId);if(e.clientX>c.clientWidth/2){giraId=e.pointerId;gx=e.clientX;gy=e.clientY}else toque={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY}};

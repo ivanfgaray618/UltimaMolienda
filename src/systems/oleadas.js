@@ -24,7 +24,7 @@ function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}p.psalto=sa
  if(modo==2)return campanario();
  const [ex,ez]=local(p.x,p.y);if(!p.moto&&ex>-52&&ex<-24&&ez>56&&ez<76){modo=1;sube=0;p.alt=alturaTerreno(p.x,p.y);salto=vy=0;return}
  recarga--;if(recargando>0&&--recargando==0)terminarRecarga();apunta=!!(k.f||boton||derecho)&&!ruedaAbierta;th+=borde*.025;
- const [,,av,lat]=direccionPedida();avanzarMotos();
+ avanzarMira();const [,,av,lat]=direccionPedida();avanzarMotos();
  if(p.moto){const ti=toque&&enIso();conducir(av,lat,!!k[' ']);if(p.moto&&!enIso()&&!apunta){let d=((p.moto.r-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;th+=d*.09}}else caminar();
  avanzarRobo();avanzarInfectados();avanzarHuidos();avanzarMascotas();cadera--;avisoT--;
  const a=armaActual();if((fuego&&(a.auto||a.cuerpo||tactil))||tiro){if(p.agarre){if(tiro){tiro=false;forcejear()}}else if(recarga<=0&&!voltereta&&!ruedaAbierta&&!p.tumbado){if(a.cuerpo&&p.moto){tiro=false}else{tiro=false;if(!apunta)cadera=30;if(enIso()&&tactil)apuntarSolo();disparar()}}}
