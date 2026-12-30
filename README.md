@@ -25,7 +25,10 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | --- | --- |
 | Mover / correr | WASD / Shift |
 | Apuntar / disparar | Mouse, clic derecho para afinar / clic izquierdo |
-| Saltar / esquivar | Espacio / C |
+| Saltar, pasar por encima de obstáculos y trepar a los techos | Espacio, de frente al obstáculo |
+| Esquivar (en el aire, amortigua la caída) | C |
+| Agacharse; corriendo, barrerse | Z |
+| Acostarse | B |
 | Recargar | R |
 | Elegir arma | 1 a 8, rueda del mouse, o mantener Tab para la rueda de armas |
 | Hablar, robar o subir a una moto o carro, bajarse, tiendas, campanario, consentir a la mascota | E |
@@ -47,13 +50,17 @@ Funciona con los mandos que reconoce el navegador. Los de perfil estándar (Xbox
 | Saltar / esquivar / recargar / interactuar | A / B / X / Y | ✕ / ○ / □ / △ |
 | Rueda de armas / siguiente arma | LB / RB | L1 / R1 |
 | Correr / cambiar vista | L3 / R3 | Igual |
-| Linterna / zoom / girar cámara | ↑ / ↓ / ← → | Igual |
+| Agacharse / acostarse | ↓ / mantener ↓ | Igual |
+| Linterna / zoom / girar cámara | ↑ / mantener ↑ / ← → | Igual |
 | Mapa / pausa | Vista / Menú | Share / Options |
 
 En moto o carro, RT acelera, LT frena, A es el freno de mano y RB dispara.
 
+### Resistencia
+La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar rápido, y se recupera al bajar el ritmo; agachado o quieto, más rápido. Si se vacía, el personaje queda agotado un momento: no corre ni trepa, y si estaba colgado de un muro se cae. Agachado y acostado se dispara con mejor puntería y los infectados tardan más en notarte. Se puede subir a las casas, pero no a la iglesia, la alcaldía ni los locales del parque.
+
 ### Vehículos y celular
-En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, apuntar, disparar y cambiar de arma.
+En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, agacharse (mantenido, acostarse), apuntar, disparar y cambiar de arma.
 
 ## Historia y personajes
 Cada capítulo se divide en etapas: hablar con alguien, buscar algo o resistir una oleada. La gente del pueblo está siempre en su sitio: Valentina (enfermera, cura), Julián (expolicía, reparte munición), Tobías (sacristán), don Efraín (panelero), Sebastián (mecánico, repara vehículos), doña Carmenza (encargo del álbum en el río) y la abuela Rosa. Lo que decides cambia la confianza de cada quien, las pruebas que reúnes y los finales, que son tres.

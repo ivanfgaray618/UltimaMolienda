@@ -8,7 +8,7 @@ const sePuedeGuardar=()=>enPartida&&modo==0&&!plano&&p.h>0&&cap<6&&!finCap;
 function miniatura(){try{dibujar(0);const cv=document.createElement('canvas');cv.width=256;cv.height=144;const a=c.width/c.height,q=16/9,w=a>q?c.height*q:c.width,h=a>q?c.height:c.width/q;cv.getContext('2d').drawImage(c,(c.width-w)/2,(c.height-h)/2,w,h,0,0,256,144);return cv.toDataURL('image/jpeg',.7)}catch(_){return''}}
 function guardarPartida(ranura,conFoto=true){if(!sePuedeGuardar())return false;const r=q=>Math.round(q*100)/100,ant=ALMACEN.leer('partida.'+ranura,null);
  const d={v:1,fecha:Date.now(),jugado:Math.round(tJugado),personaje,cap,hora:r(hora),th:r(th),foto:conFoto?miniatura():ant&&ant.foto||'',
-  p:{x:r(p.x),y:r(p.y),h:r(p.h),plata:p.plata,bajas:p.bajas,arma:p.arma,armas:p.armas,carg:p.carg,mun:p.mun,fama:p.fama||0,acc:p.acc||{},accT:p.accT||{},mis:p.mis},
+  p:{x:r(p.x),y:r(p.y),h:r(p.h),plata:p.plata,bajas:p.bajas,arma:p.arma,armas:p.armas,carg:p.carg,mun:p.mun,fama:p.fama||0,est:Math.round(p.est===undefined?100:p.est),acc:p.acc||{},accT:p.accT||{},mis:p.mis},
   motos:motos.filter(m=>m.mia||m.usada).slice(-8).map(m=>({id:m.id,x:r(m.x),y:r(m.y),r:r(m.r),salud:r(m.salud),mia:m.mia,rosa:m.rosa,color:m.color||m.mo.color,monta:p.moto===m})),
   z:z.filter(e=>Math.hypot(e.x-p.x,e.y-p.y)>45).map(e=>({x:r(e.x),y:r(e.y),tipo:e.tipo,h:r(e.h),sin:e.sin})),cajas:cajas.map(q=>({x:r(q.x),y:r(q.y),tipo:q.tipo}))};
  return ALMACEN.poner('partida.'+ranura,d)}

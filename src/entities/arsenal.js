@@ -66,7 +66,7 @@ function armarAccesorios(g,id,conf){const A=ANCLA[id],P=g.userData.partes,b=g.us
 /* Reconstruye el arma en la mano, la de primera persona y su ícono */
 function rearmar(id){const v=enMano[id],m=mallaArma(id,p.acc&&p.acc[id]);m.scale.copy(v.scale);m.position.copy(v.position);m.visible=v.visible;mano.remove(v);mano.add(m);enMano[id]=m;if(armasVista[id]){manosV.remove(armasVista[id]);delete armasVista[id]}fotografiarArmas([id]);const i=ORDEN_ARMAS.indexOf(id);if(typeof gajos!='undefined'&&gajos[i])gajos[i].querySelector('img').src=iconos[id];ultHUD=''}
 function rearmarTodo(){for(const id of ORDEN_ARMAS){const c_=JSON.stringify(p.acc&&p.acc[id]||0);if(c_!=JSON.stringify(enMano[id].userData.conf||0))rearmar(id)}}
-function equiparAcc(id,ranura,acc){p.acc=p.acc||{};const c_={...(p.acc[id]||{})};if(acc)c_[ranura]=acc;else delete c_[ranura];if(Object.keys(c_).length)p.acc[id]=c_;else delete p.acc[id];const a=statArma(id);if(a.carga&&p.carg[id]>a.carga){p.mun[id]+=p.carg[id]-a.carga;p.carg[id]=a.carga}rearmar(id)}
+function equiparAcc(id,ranura,acc){p.acc=p.acc||{};const c_={...(p.acc[id]||{})};if(acc)c_[ranura]=acc;else delete c_[ranura];if(Object.keys(c_).length)p.acc[id]=c_;else delete p.acc[id];const a=statArma(id);if(a.carga&&p.carg[id]>a.carga){p.mun[id]+=p.carg[id]-a.carga;p.carg[id]=a.carga}else if(a.carga&&ranura=='cargador'){/* el cargador nuevo entra lleno, con balas de la reserva */const n=Math.min(a.carga-p.carg[id],p.mun[id]);if(n>0){p.carg[id]+=n;p.mun[id]-=n}}rearmar(id)}
 /* --- Animación de piezas: corredera, cerrojo, bombeo y cambio de cargador --- */
 let ciclo=999,ads=0;
 const _pi=new THREE.Vector3(),tramo=(r,a,b)=>suave01(a,b,r);

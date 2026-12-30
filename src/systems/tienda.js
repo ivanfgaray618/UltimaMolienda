@@ -29,6 +29,7 @@ function fotoVehiculo(id){if(fotosMoto[id])return fotosMoto[id];const mo=MODELOS
 /* Qué haría la tecla E ahora mismo. */
 function interaccion(){if(pausa||p.entra||plano)return null;if(modo==2)return{txt:'Bajar (E)',f:bajarCampanario};if(modo!=0)return null;
  if(p.agarre)return{txt:'¡Sacúdetelo! Pulsa rápido (E)',f:forcejear};
+ if(p.trepa||p.salva||salto>9&&!p.nada)return null;
  if(p.moto)return Math.hypot(p.moto.vx,p.moto.vy)<1.1?{txt:'Bajarte (E)',f:()=>bajarMoto()}:null;
  
  {const q=interaccionMision();if(q)return q}

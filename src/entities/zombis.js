@@ -10,8 +10,8 @@ function alertar(e,x,y){if(!e.alerta){e.alerta=true;const T_=TIPOS_Z[e.tipo];e.s
 /* Golpes fuertes tumban; una pierna destrozada puede dejarlos arrastrándose. */
 function derribar(e,emp,r){if(e.sin[0]&&e.sin[2])e.repta=true;else if((e.sin[0]||e.sin[2])&&e.repta===undefined)e.repta=Math.random()<.6;if(e.repta||e.caido>0||e.tipo=='terminal'&&emp<2.4)return;
  if(emp>=1.9||r.parte=='pierna'&&Math.random()<.4){const a=Math.atan2(e.kx||.01,e.ky||.01)-(e.r||0);e.caido=e.caidoT=120+Math.random()*50|0;e.caeA=Math.cos(a)>0?1:-1;if(p.agarre&&p.agarre.e===e)p.agarre=null}}
-function percibir(e,T_,dx,dy,q){if(plano)return false;const cerca=q<(T_.quieto?40:26),vel=Math.hypot(p.vx,p.vy);if(cerca||(!p.moto&&vel>.3&&q<46))return true;
- const lim=(T_.quieto?70:luzNoche>.5?linterna||p.moto?230:150:250)*(e.alerta?1.35:1);if(q>lim)return false;let a=Math.atan2(dx,dy)-(e.r||0);a=Math.abs(((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);return a<(e.alerta?1.9:1.05)&&lineaLibre(e.x,e.y,p.x,p.y)}
+function percibir(e,T_,dx,dy,q){if(plano)return false;const sg=sigilo(),cerca=q<(T_.quieto?40:26)*sg&&salto<16,vel=Math.hypot(p.vx,p.vy);if(cerca||(!p.moto&&vel>.3&&q<46*sg&&salto<16))return true;
+ const lim=(T_.quieto?70:luzNoche>.5?linterna||p.moto?230:150:250)*(e.alerta?1.35:1)*(p.moto?1:sg);if(q>lim)return false;let a=Math.atan2(dx,dy)-(e.r||0);a=Math.abs(((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);return a<(e.alerta?1.9:1.05)&&lineaLibre(e.x,e.y,p.x,p.y)}
 /* A dónde va cuando nadie lo molesta: tras un cuerpo, con la manada o a la deriva */
 function deambular(e){const c_=cadaveres.find(q=>q.civil&&q.x!==undefined&&Math.hypot(q.x-e.x,q.z-e.y)<150);if(c_&&Math.random()<.5){e.tx=c_.x+azarE(-4,4);e.ty=c_.z+azarE(-4,4);e.presa=c_;return}e.presa=null;
  if(Math.random()<.45){const o=z.find(o=>o!==e&&!o.alerta&&o.tx!==undefined&&Math.hypot(o.x-e.x,o.y-e.y)<95);if(o){e.tx=o.tx+azarE(-14,14);e.ty=o.ty+azarE(-14,14);return}}
@@ -25,13 +25,13 @@ function avanzarInfectados(){if(p.sinAgarre>0)p.sinAgarre--;avanzarAgarre();if(t
   if(e.alerta&&e.est!='persigue')alertar(e,p.x,p.y);
   if((t+(e.fase*97|0))%12==0){if(percibir(e,T_,dx,dy,q)){alertar(e,p.x,p.y);e.visto=26}}if(e.visto>0)e.visto--;
   /* abalanzarse: corre a ciegas en línea recta; si falla, se va de bruces */
-  if(e.salta>0){e.salta--;mover(e,Math.sin(e.r)*.95,Math.cos(e.r)*.95);e.mv=1;e.anda=(e.anda||0)+.9;if(q<6.5&&!p.agarre&&voltereta<=0&&!p.moto&&salto<2&&!(p.tumbado>0)){agarrar(e);continue}if(e.salta==0&&Math.random()<.55){e.caido=e.caidoT=95;e.caeA=1;polvareda(e.x,e.y,4,.6)}continue}
+  if(e.salta>0){e.salta--;mover(e,Math.sin(e.r)*.95,Math.cos(e.r)*.95);e.mv=1;e.anda=(e.anda||0)+.9;if(q<6.5&&!p.agarre&&!esquivando()&&!p.trepa&&!p.salva&&!p.moto&&salto<2&&!(p.tumbado>0)){agarrar(e);continue}if(e.salta==0&&Math.random()<.55){e.caido=e.caidoT=95;e.caeA=1;polvareda(e.x,e.y,4,.6)}continue}
   let s=0,ux=0,uy=0;const cojo=(e.sin[0]?1:0)+(e.sin[2]?1:0),freno=[1,.55,.28][cojo]*(e.repta?.5:1),F=(e.anda||0)*(T_.rapido?.42:.62)+e.fase,tiron=T_.rapido?1:.45+.87*Math.abs(Math.sin(F));
   if(e.est=='persigue'){if(--e.memo<0||q>700){e.est='busca';e.alerta=false;e.espera2=0;e.memo=420}
    const tx=e.visto>0||q<30?p.x:e.tx,ty=e.visto>0||q<30?p.y:e.ty,X=tx-e.x,Y=ty-e.y,d=Math.hypot(X,Y)||1;if(e.visto>0){e.tx=p.x;e.ty=p.y}else if(d<9&&q>30){e.est='busca';e.alerta=false;e.espera2=60;e.memo=420}
    ux=X/d;uy=Y/d;const junto=p.moto&&p.moto.mo.carro?distVeh(p.moto,e.x,e.y)<=2.6:q<=7.5;if(!junto)s=e.v*.3*freno*tiron*(enAgua(e.x,e.y)?.45:1);
    if(T_.rapido){/* corren a lo loco y se cansan */e.aire=(e.aire===undefined?420:e.aire)-1;if(e.aire<0){s*=.42;if(e.aire<-150)e.aire=420}}
-   if(q<16&&q>8&&e.visto>0&&!cojo&&!e.repta&&!p.agarre&&!(p.sinAgarre>0)&&!p.moto&&!p.nada&&!(e.golpe>0)&&!(e.sin[1]&&e.sin[3])&&e.tipo!='terminal'&&e.v>.3&&Math.random()<.012){e.salta=15;e.r=Math.atan2(dx,dy);sonar('grunido',e.x,e.y)}}
+   if(q<16&&q>8&&e.visto>0&&!cojo&&!e.repta&&!p.agarre&&!(p.sinAgarre>0)&&salto<4&&!p.moto&&!p.nada&&!(e.golpe>0)&&!(e.sin[1]&&e.sin[3])&&e.tipo!='terminal'&&e.v>.3&&Math.random()<.012){e.salta=15;e.r=Math.atan2(dx,dy);sonar('grunido',e.x,e.y)}}
   else if(T_.quieto){/* el acechador espera inmóvil */}
   else if(e.est=='come'){if(!(e.levanta>0)&&t%50==0){sonar('carne',e.x,e.y);if(q<200)chispas(e.x+Math.sin(e.r)*3,pisoEn(e.x,e.y)+2,e.y+Math.cos(e.r)*3,0,0,3)}if(--e.memo<0){e.est='vaga';e.presa=null;e.levanta=44;e.espera2=60}}
   else{if(e.est=='investiga'||e.est=='busca'){if(--e.memo<0)e.est='vaga'}

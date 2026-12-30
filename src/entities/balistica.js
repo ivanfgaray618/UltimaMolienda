@@ -45,7 +45,7 @@ function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;
  for(let s=1.2;s<=v;s+=1.2){const x=b.x+dx*s,y=b.y+dy*s,w=b.z+dz*s;if(!dentro(x,w)){fin=s;que='fuera';break}const piso=pisoEn(x,w);
   if(y<piso){fin=s;que='suelo';break}
   let q=null;for(const m of vs)if(y<m.alt+(m.mo.carro?m.mo.h||7:5)&&distVeh(m,x,w)<(m.mo.carro?.05:.4)){q=m;break}if(q){fin=s;que='veh';obj=q;break}
-  if(y<piso+38&&choca(x,w,y>piso+7,true)){const c_=cosasCerca(x,w,.3)[0];if(c_&&y>piso+c_.T.alto)continue;fin=s;que='pared';obj=c_;break}}
+  if(tapaBala(x,y,w,piso)){const c_=cosasCerca(x,w,.3)[0];if(c_&&y>piso+c_.T.alto)continue;fin=s;que='pared';obj=c_;break}}
  /* cuerpos en el tramo */const o_=new THREE.Vector3(b.x,b.y,b.z);tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let lista=mallasCerca(o_,_db,10,fin+4).filter(m=>!b.dados.has(m.userData.dueno));
  for(let vez=0;vez<4;vez++){tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let r=lista.length?cuerpoEnRayo(lista):null;
   if(!r&&b.meta&&!b.dados.has(b.meta)&&b.meta.h>0){const e=b.meta,h=b.metaY-pisoEn(b.meta.x,b.meta.y);_pv.set(e.x,pisoEn(e.x,e.y)+h,e.y);const s=_pq.copy(_pv).sub(o_).dot(_db);if(s>0&&s<=fin&&tirador.ray.distanceToPoint(_pv)<2.4)r={e,parte:b.parte||'torso',limbo:b.limbo,punto:_pv.clone()}}

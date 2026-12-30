@@ -27,9 +27,9 @@ function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}if(plano&&m
  avanzarMira();const [,,av,lat]=direccionPedida();avanzarMotos();
  if(p.moto){const ti=toque&&enIso();conducir(av,lat,!!k[' ']);if(p.moto&&!enIso()&&!apunta){let d=((p.moto.r-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;th+=d*.09}}else caminar();
  avanzarRobo();avanzarInfectados();avanzarHuidos();avanzarMascotas();cadera--;avisoT--;
- const a=armaActual();if((fuego&&(a.auto||a.cuerpo||tactil))||tiro){if(p.agarre){if(tiro){tiro=false;forcejear()}}else if(recarga<=0&&!voltereta&&!p.entra&&!p.nada&&!ruedaAbierta&&!p.tumbado){if(a.cuerpo&&p.moto){tiro=false}else{tiro=false;if(!apunta)cadera=30;if(enIso()&&tactil)apuntarSolo();disparar()}}}
+ const a=armaActual();if((fuego&&(a.auto||a.cuerpo||tactil))||tiro){if(p.agarre){if(tiro){tiro=false;forcejear()}}else if(recarga<=0&&!ocupado()&&!p.entra&&!p.nada&&!ruedaAbierta&&!p.tumbado){if(a.cuerpo&&p.moto){tiro=false}else{tiro=false;if(!apunta)cadera=30;if(enIso()&&tactil)apuntarSolo();disparar()}}}
  for(const e of z)if(e.h<=0)matar(e);z=z.filter(e=>e.h>0&&Math.hypot(e.x-p.x,e.y-p.y)<1300);const tope=luzNoche>.5?46:34;if(t%(luzNoche>.5?25:45)==0&&z.length<tope){const e=zombi();if(e)z.push(e)}
- cajas=cajas.filter(o=>{if(Math.hypot(o.x-p.x,o.y-p.y)>9)return true;abrirCaja(o);return false});
+ cajas=cajas.filter(o=>{if(Math.hypot(o.x-p.x,o.y-p.y)>9||salto>9)return true;abrirCaja(o);return false});
  if(t%300==0&&cajas.length<44){const q=cercaDe(150,700);if(q)cajas.push({...q,tipo:cajaAzar(t/300)})}
  if(p.h<=0){sonarMotor(null);enPartida=false;anotar(e=>{e.muertes++;e.bajas+=p.bajas});return decir('Te alcanzaron','Villeta necesita que lo intentes otra vez.',[...(listaPartidas().length?[['Cargar última partida',()=>cargarPartida(listaPartidas()[0].r)]]:[]),['Volver a empezar',nuevo],['Menú principal',irAlTitulo]])}
  empujarDePersonas();vigilarMision()}
