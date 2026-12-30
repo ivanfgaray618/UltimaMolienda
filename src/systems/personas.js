@@ -21,4 +21,4 @@ function posarCharla(m,habla,fase=0){const u=m.userData,e=u.ext,T_=UNI.tiempo.va
 function dibujarPersonas(dt){for(const q of personasHistoria){const d=Math.hypot(q.x-p.x,q.y-p.y);q.visible=modo!=2&&q.g.ve()&&d<(enIso()?330:750);if(q.cuerpo)q.cuerpo.visible=q.visible;if(!q.visible)continue;q.m.visible=true;const mira=d<46||charla.activa&&charla.con===q;q.r=lerpAng(q.r,mira?Math.atan2(p.x-q.x,p.y-q.y):q.r0,1-Math.exp(-dt*3));q.m.position.set(q.x,pisoEn(q.x,q.y),q.y);q.m.rotation.y=q.r;posarCharla(q.m,charla.activa&&charla.con===q&&charla.habla!='yo'&&charla.escribe,q.fase)}}
 function personaCerca(){let m=null,d=13;for(const q of personasHistoria){if(!q.g.ve())continue;const e=Math.hypot(q.x-p.x,q.y-p.y);if(e<d){d=e;m=q}}return m}
 /* No se les atraviesa */
-function empujarDePersonas(){for(const q of personasHistoria){const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<3.4&&d>.01&&q.g.ve()){mover(p,dx/d*(3.4-d),dy/d*(3.4-d))}}}
+function empujarDePersonas(){if(!enHistoria())return;for(const q of personasHistoria){const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<3.4&&d>.01&&q.g.ve()){mover(p,dx/d*(3.4-d),dy/d*(3.4-d))}}}

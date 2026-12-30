@@ -8,19 +8,20 @@ function alertar(e,x,y){if(!e.alerta){e.alerta=true;const T_=TIPOS_Z[e.tipo];e.s
   /* el gemido contagia a los de al lado */for(const o of z)if(o!==e&&!o.alerta&&Math.hypot(o.x-e.x,o.y-e.y)<60&&o.est!='come'){o.est='investiga';o.tx=x;o.ty=y;o.memo=600}}
  e.est='persigue';e.memo=480;e.tx=x;e.ty=y}
 /* Golpes fuertes tumban; una pierna destrozada puede dejarlos arrastrándose. */
-function derribar(e,emp,r){if(e.sin[0]&&e.sin[2])e.repta=true;else if((e.sin[0]||e.sin[2])&&e.repta===undefined)e.repta=Math.random()<.6;if(e.repta||e.caido>0||e.tipo=='terminal'&&emp<2.4)return;
+function derribar(e,emp,r){if(e.sin[0]&&e.sin[2])e.repta=true;else if((e.sin[0]||e.sin[2])&&e.repta===undefined)e.repta=Math.random()<.6;if(e.repta||e.caido>0||e.tipo=='terminal'&&emp<2.4||TIPOS_Z[e.tipo].recio)return;
  if(emp>=1.9||r.parte=='pierna'&&Math.random()<.4){const a=Math.atan2(e.kx||.01,e.ky||.01)-(e.r||0);e.caido=e.caidoT=120+Math.random()*50|0;e.caeA=Math.cos(a)>0?1:-1;if(p.agarre&&p.agarre.e===e)p.agarre=null}}
-function percibir(e,T_,dx,dy,q){if(plano)return false;const sg=sigilo(),cerca=q<(T_.quieto?40:26)*sg&&salto<16,vel=Math.hypot(p.vx,p.vy);if(cerca||(!p.moto&&vel>.3&&q<46*sg&&salto<16))return true;
+function percibir(e,T_,dx,dy,q){if(plano||p.fuera)return false;const sg=sigilo(),cerca=q<(T_.quieto?40:26)*sg&&salto<16,vel=Math.hypot(p.vx,p.vy);if(cerca||(!p.moto&&vel>.3&&q<46*sg&&salto<16))return true;
  const lim=(T_.quieto?70:luzNoche>.5?linterna||p.moto?230:150:250)*(e.alerta?1.35:1)*(p.moto?1:sg);if(q>lim)return false;let a=Math.atan2(dx,dy)-(e.r||0);a=Math.abs(((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);return a<(e.alerta?1.9:1.05)&&lineaLibre(e.x,e.y,p.x,p.y)}
 /* A dónde va cuando nadie lo molesta: tras un cuerpo, con la manada o a la deriva */
 function deambular(e){const c_=cadaveres.find(q=>q.civil&&q.x!==undefined&&Math.hypot(q.x-e.x,q.z-e.y)<150);if(c_&&Math.random()<.5){e.tx=c_.x+azarE(-4,4);e.ty=c_.z+azarE(-4,4);e.presa=c_;return}e.presa=null;
  if(Math.random()<.45){const o=z.find(o=>o!==e&&!o.alerta&&o.tx!==undefined&&Math.hypot(o.x-e.x,o.y-e.y)<95);if(o){e.tx=o.tx+azarE(-14,14);e.ty=o.ty+azarE(-14,14);return}}
  const a=(e.r||0)+azarE(-1.3,1.3),d=azarE(40,130);e.tx=e.x+Math.sin(a)*d;e.ty=e.y+Math.cos(a)*d}
-function avanzarInfectados(){if(p.sinAgarre>0)p.sinAgarre--;avanzarAgarre();if(t%30==0)avanzarVictimas();
+function avanzarInfectados(){if(enRedCliente())return moverReplicas();if(p.sinAgarre>0)p.sinAgarre--;avanzarAgarre();if(t%30==0)avanzarVictimas();
  for(const e of z){const T_=TIPOS_Z[e.tipo],dx=p.x-e.x,dy=p.y-e.y,q=Math.hypot(dx,dy)||1;if(e.r===undefined)e.r=e.fase*2;
   if(e.kx||e.ky){mover(e,e.kx,e.ky);e.kx*=.82;e.ky*=.82;if(Math.abs(e.kx)+Math.abs(e.ky)<.02)e.kx=e.ky=0}
   if(e.golpe>0)e.golpe--;if(e.arde>0){e.arde--;if(t%4==0)llama(e.x+azarE(-1,1),pisoEn(e.x,e.y)+azarE(3,8),e.y+azarE(-1,1),.9);if(t%20==0){e.h-=.5;e.golpe=4;e.dx=e.dz=0}}if(e.susto>0)e.susto--;if(e.levanta>0)e.levanta--;if(e.muerde>0)e.muerde--;if(e.ataca>0)e.ataca-=.5;if(e.grito>0)e.grito--;e.mv=(e.mv||0)*.9;
   if(e.caido>0){e.caido--;continue}if(p.agarre&&p.agarre.e===e)continue;
+  {const B=blancoZ(e);if(T_.especial&&avanzarEspecial(e,T_,B||yo))continue;if(B){if(perseguirComb(e,B,T_))continue}else if(p.fuera)e.alerta=false}
   if(q>620&&!e.alerta&&(t+(e.fase*50|0))%4)continue;
   if(e.alerta&&e.est!='persigue')alertar(e,p.x,p.y);
   if((t+(e.fase*97|0))%12==0){if(percibir(e,T_,dx,dy,q)){alertar(e,p.x,p.y);e.visto=26}}if(e.visto>0)e.visto--;
@@ -46,7 +47,7 @@ function avanzarInfectados(){if(p.sinAgarre>0)p.sinAgarre--;avanzarAgarre();if(t
   if(e.alerta&&T_.rapido&&q<120&&q>10&&t%5==0&&!cojo&&s>.6){const m=vivos.get(e);if(m)estela(m,'#7a1010',9,.13)}
   if(e.alerta&&T_.grita&&q<170&&--e.espera<0){e.espera=620;e.grito=50;sonar('grito',e.x,e.y);sacudir(.25*(1-q/200));ruidoCerca(420,e.x,e.y);for(let i=0;i<26;i++){const a=i/26*6.28;brasas.echar(e.x,pisoEn(e.x,e.y)+7,e.y,{vx:Math.cos(a)*1.1,vz:Math.sin(a)*1.1,color:'#7ab8ff',luz:1.4,tam:2,vida:34,roce:.98,alfa:.4})}aviso='Un Resonante grita tu nombre…';avisoT=110}
   if(Math.random()<(e.alerta?.0016:.0005))sonar('grunido',e.x,e.y);
-  const alcanza=!plano&&(p.moto?Math.hypot(p.vx,p.vy)<.7:salto<4);if((p.moto&&p.moto.mo.carro?distVeh(p.moto,e.x,e.y)<4:q<9)&&alcanza&&!(e.golpe>0)&&!(e.susto>0)){if(!(e.muerde>0)){e.ataca=11;e.muerde=34;const da=(e.sin[1]&&e.sin[3])?2.5:(e.sin[1]||e.sin[3])?5:e.tipo=='terminal'?14:8;if(p.moto&&p.moto.mo.carro){p.moto.salud-=da*.35;sonar('metal',e.x,e.y);lastimar(p.moto.id=='willys'?da*.6:da*.18)}else lastimar(da)}}}}
+  const alcanza=!plano&&(p.moto?Math.hypot(p.vx,p.vy)<.7:salto<4);if((p.moto&&p.moto.mo.carro?distVeh(p.moto,e.x,e.y)<4:q<9)&&alcanza&&!(e.golpe>0)&&!(e.susto>0)){if(!(e.muerde>0)){e.ataca=11;e.muerde=34;const da=(e.sin[1]&&e.sin[3])?2.5:(e.sin[1]||e.sin[3])?5:e.tipo=='terminal'?14:8;if(p.moto&&p.moto.mo.carro){p.moto.salud-=da*.35;sonar('metal',e.x,e.y);lastimar(p.moto.id=='willys'?da*.6:da*.18)}else lastimar(T_.pega||da)}}}}
 /* --- Agarre: hay que sacudírselo pulsando rápido --- */
 function agarrar(e){p.agarre={e,n:0,f:0};e.salta=0;p.vx=p.vy=0;fuego=tiro=false;recargando=0;sonar('grunido');sacudir(.4);vibrar(.6)}
 function forcejear(){const a=p.agarre;if(!a)return false;a.f++;sacudir(.14);vibrar(.3);if(a.f>=6)soltarse(false);return true}
@@ -60,7 +61,7 @@ function morirCivil(q,vx=0,vz=0,dura){let m=vivos.get(q);vivos.delete(q);if(!m){
 function avanzarVictimas(){for(const q of victimas)if(!q.hecha&&Math.hypot(q.x-p.x,q.y-p.y)<300){q.hecha=true;const c_=morirCivil({x:q.x,y:q.y,r:Math.random()*6.3},azarE(-.2,.2),azarE(-.2,.2),1e9);c_.x=q.x;c_.z=q.y;mancha(q.x+azarE(-1,1),q.y+azarE(-1,1),17,'#5a0c0a');mancha(q.x+azarE(-4,4),q.y+azarE(-4,4),9,'#5a0c0a')}}
 /* --- Pose --- Cada infectado tiene su propia cojera, hombro caído, cuello torcido y espasmos. */
 const suaveZ=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
-function posarZombi(e,m){const T_=TIPOS_Z[e.tipo],u=m.userData,x=u.ext,esc=u.escala,X=ix(e),Y=iy(e),f=(e.anda||0)*(T_.rapido?.42:.62)+e.fase,mv=Math.min(1,e.mv===undefined?0:e.mv),s=Math.sin(f),c_=Math.cos(f),suelo=pisoEn(X,Y),r0=azarDe(e,1),r1=azarDe(e,2),r2=azarDe(e,3),mala=r0<.5?0:2,buena=2-mala,corre=T_.rapido&&e.alerta,dx=p.x-X,dy=p.y-Y,q=Math.hypot(dx,dy),T=t+e.fase*40;
+function posarZombi(e,m){const T_=TIPOS_Z[e.tipo],u=m.userData,x=u.ext,esc=u.escala,X=ix(e),Y=iy(e),f=(e.anda||0)*(T_.rapido?.42:.62)+e.fase,mv=Math.min(1,e.mv===undefined?0:e.mv),s=Math.sin(f),c_=Math.cos(f),suelo=pisoEn(X,Y),r0=azarDe(e,1),r1=azarDe(e,2),r2=azarDe(e,3),mala=r0<.5?0:2,buena=2-mala,corre=T_.rapido&&e.alerta,Bz=e.bl||p,dx=Bz.x-X,dy=Bz.y-Y,q=Math.hypot(dx,dy),T=t+e.fase*40;
  x.forEach((g,i)=>cortar(g,e.sin[i]));e.rv=lerpAng(e.rv===undefined?e.r||0:e.rv,e.r===undefined?e.fase:e.r,.16);m.rotation.set(0,e.rv,0);m.position.set(X,suelo,Y);
  const pi=x[mala],pb=x[buena],bi=x[1],bd=x[3],art=g=>g.userData.art.rotation,esp=Math.max(0,Math.sin(T*.027+r1*9)-.9)*10,tic=Math.sin(T*1.1)*esp,ap=q<85&&e.alerta;
  /* mirada: la cabeza busca al jugador, colgada hacia un lado */

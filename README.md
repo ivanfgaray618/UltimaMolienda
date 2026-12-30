@@ -13,6 +13,7 @@ En el repositorio: Settings → Pages → Deploy from a branch → `main` / `(ro
 ## Menú
 - **Continuar**: lista de partidas guardadas. Hay un guardado automático y tres manuales (Esc › Guardar partida).
 - **Nueva partida**: creador de personaje y comienzo de la historia.
+- **Modos**: battle royale, supervivencia y partidas en línea. No tocan la historia ni sus guardados.
 - **Configuración**: gráficos (resolución, FPS, sombras, texturas, niebla…), teclas, mando, sonido y juego.
 - **Extras**: infectados, finales y créditos.
 
@@ -30,6 +31,7 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Agacharse; corriendo, barrerse | Z |
 | Acostarse | B |
 | Recargar | R |
+| Curarse (en los modos) | G |
 | Elegir arma | 1 a 8, rueda del mouse, o mantener Tab para la rueda de armas |
 | Hablar, robar o subir a una moto o carro, bajarse, tiendas, campanario, consentir a la mascota | E |
 | Girar la cámara isométrica | Q y Shift+Q |
@@ -62,6 +64,16 @@ La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar
 ### Vehículos y celular
 En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, agacharse (mantenido, acostarse), apuntar, disparar y cambiar de arma.
 
+## Modos
+- **Battle royale**: 50 personas en solitario, dúo o trío. El bus de la Flota Águila deja a cada equipo en un punto al azar. Se buscan armas de cinco rarezas, curas y escudo en el suelo y en cofres, y una nube va cerrando el mapa. En dúo y trío quien cae puede ser levantado. No se construye. Los rivales los maneja el juego.
+- **Supervivencia**: cuatro sobrevivientes cruzan Villeta de refugio en refugio en cuatro etapas y dos dificultades. El juego aprieta o afloja según cómo va el equipo y suelta tres infectados propios del modo: el escupidor, el melcochudo y el trapichero. Al final se llama al bus por radio y hay que aguantar.
+- **En línea**: modo libre para 8 personas (encargos, armería, vehículos compartidos y modo pasivo), supervivencia para 4 y battle royale para 12 más rivales del juego. Se entra por partida rápida o con el código de una sala privada.
+
+### Cómo funciona en línea
+Las partidas van de navegador a navegador (WebRTC). Quien abre la sala es el anfitrión y su equipo mueve el mundo: si se va, la partida termina. Para encontrarse se usa el servidor público de [PeerJS](https://peerjs.com), un servicio gratuito de terceros sin garantía de disponibilidad. Solo se envían el nombre y el aspecto del personaje, además de lo que pasa en la partida. Como la conexión es directa, las demás personas podrían ver tu dirección IP. Algunas redes de empresas, colegios o celulares la bloquean.
+
+No hay cuentas ni protección seria contra trampas. Para usar un servidor de encuentro propio (`npx peer --port 9000`), cambia `servidor` en `src/systems/red.js`. La plata y las armas del modo libre se guardan en el navegador.
+
 ## Historia y personajes
 Cada capítulo se divide en etapas: hablar con alguien, buscar algo o resistir una oleada. La gente del pueblo está siempre en su sitio: Valentina (enfermera, cura), Julián (expolicía, reparte munición), Tobías (sacristán), don Efraín (panelero), Sebastián (mecánico, repara vehículos), doña Carmenza (encargo del álbum en el río) y la abuela Rosa. Lo que decides cambia la confianza de cada quien, las pruebas que reúnes y los finales, que son tres.
 
@@ -78,8 +90,8 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 ## Estructura
 - `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
 - `src/world`: pueblo, iglesia y plaza
-- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, motos y rifle del campanario
-- `src/systems`: colisiones, terreno Copernicus, física, historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes y guardado
+- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, motos, combatientes de los modos, infectados especiales, bus y rifle del campanario
+- `src/systems`: colisiones, terreno Copernicus, física, historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`) y red (`red.js`)
 - `src/ui`: controles, mando, rueda de armas, HUD, conversaciones, taller, menú, creador de personaje y minimapa
 - `src/main.js`: arranque y bucle principal (simulación fija a 60 Hz)
 - `public`: imágenes del menú y tipografía. Los modelos, el relieve de los materiales y los sonidos se generan por código
@@ -91,4 +103,4 @@ El juego elige una calidad según la tarjeta gráfica y baja la resolución por 
 Los archivos son scripts clásicos que comparten variables globales. El siguiente paso es pasarlos a módulos ES.
 
 ## Créditos
-Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Motor gráfico: three.js (licencia MIT). Tipografía: Barlow Condensed, de Jeremy Tribby (licencia SIL OFL 1.1).
+Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Motor gráfico: three.js (licencia MIT). Conexión en línea: PeerJS (licencia MIT). Tipografía: Barlow Condensed, de Jeremy Tribby (licencia SIL OFL 1.1).

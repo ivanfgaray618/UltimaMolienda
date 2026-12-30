@@ -17,7 +17,7 @@ function camaraIso(hx,hy,hz,w,h,dt){inclIso+=((vista=='cenital'?1.36:INCL_ISO)-i
  CIso.translateX(sx);CIso.translateY(sy);CIso.rotateZ(sx*.004);CIso.updateProjectionMatrix();CIso.updateMatrixWorld()}
 /* Lleva la mano izquierda al guardamanos: codo por ley de cosenos y hombro girado hacia el punto. */
 const _ap=new THREE.Vector3(),_ah=new THREE.Vector3();
-function apoyarMano(br){const art=br.userData.art,m=enMano[p.arma];_ap.copy(m.userData.izq||m.userData.boca.position);heroe.updateMatrixWorld(true);br.parent.worldToLocal(m.localToWorld(_ap)).sub(br.position);
+function apoyarMano(br,m=enMano[p.arma],de=heroe){const art=br.userData.art;_ap.copy(m.userData.izq||m.userData.boca.position);de.updateMatrixWorld(true);br.parent.worldToLocal(m.localToWorld(_ap)).sub(br.position);
  const A=Math.abs(art.position.y),B=9.4,l=Math.max(4,Math.min(A+B-.1,_ap.length())),b=Math.PI-Math.acos(Math.max(-1,Math.min(1,(A*A+B*B-l*l)/(2*A*B))));
  art.rotation.set(-b,0,0);_ah.set(0,-A-B*Math.cos(b),B*Math.sin(b)).normalize();br.quaternion.setFromUnitVectors(_ah,_ap.normalize())}
 /* Postura de cada arma: [hombro x, y, z, codo, giro del torso, inclinación del arma]. Baja al caminar, al trote y en tiro. */
@@ -31,6 +31,8 @@ function posarHeroe(hx,hy,hz,dt){const u=heroe.userData,e=u.ext,a=armaActual();f
  heroe.rotation.set(0,heroeR,0);heroe.position.set(hx,hy,hz);if(charla.activa){heroe.scale.setScalar(u.escala);enMano[p.arma].visible=false;posarCharla(heroe,charla.habla=='yo'&&charla.escribe);return}{const q=u.escala;heroe.scale.set(q*(1+aplasta*.6),q*(1-aplasta),q*(1+aplasta*.6))};
  if(p.nada){posarNado(u,e,dt);return}tendidoN=0;if(posarEntrada(u,e))return;
  if(!(p.tumbado>0)&&!p.agarre&&modo==0&&posarCuerpo(hx,hy,hz))return;const LE=p.tumbado>0||p.agarre||modo!=0?0:posarBajo(hx,hy,hz);
+ if(p.derribado&&!modoJ().tiraCaido){const s_=Math.sin(anda*.5);enMano[p.arma].visible=false;e[1].rotation.set(-2.5+s_*.35,0,.2);e[3].rotation.set(-.9,0,-.35);e[1].userData.art.rotation.x=-.8;e[3].userData.art.rotation.x=-1.6;return}
+ if(p.hace&&!p.hace.camina){u.tronco.rotation.x+=.3;e[1].rotation.set(-1,0,.3);e[3].rotation.set(-1,0,-.3);e[1].userData.art.rotation.x=e[3].userData.art.rotation.x=-1+Math.sin(t*.3)*.15;enMano[p.arma].visible=false;return}
  if(p.tumbado>0){heroe.rotation.x=1.45;heroe.position.y+=1;return}
  const alza_=enIso()?0:incl;if(p.agarre){const w=Math.sin(t*.4);e[1].rotation.set(-1.25+w*.12,0,.25);e[3].rotation.set(-1.25-w*.12,0,-.25);e[1].userData.art.rotation.x=e[3].userData.art.rotation.x=-.75;u.tronco.rotation.set(-.24+w*.05,w*.12,0);u.cabeza.rotation.set(-.2,w*.25,0);enMano[p.arma].visible=false;return}
  if(golpeM>0&&(a.cuerpo||a.lanza)){const f=1-golpeM/18,w=a.lanza?0:comboM;e[1].rotation.set(-2.9+Math.sin(f*Math.PI*.5)*2.4,0,w==1?-.7+f*1.4:.5-f*1);e[1].userData.art.rotation.x=-.5*(1-f);u.tronco.rotation.y=(w==1?-.7:.75)*(1-f*2)*.7;u.tronco.rotation.x=.1+f*.32;if(!a.lanza)mano.rotation.x=Math.PI/2-.5+f*.5;return}
@@ -48,7 +50,7 @@ let anchoP=0,altoP=0,pixelP=0;
 function ajustarLienzo(w,h){if(h!=altoP)escalaPixel=escalaDeseada();if(w!=anchoP||h!=altoP||pixelP!=escalaPixel){anchoP=w;altoP=h;pixelP=escalaPixel;R.setPixelRatio(escalaPixel);R.setSize(w,h,false)}}
 function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLienzo(w,h);C.aspect=w/h;
  const iso=enIso(),hx=ix(p),hz=iy(p),sal=p.psalto===undefined?salto:p.psalto+(salto-p.psalto)*alfa,hy=modo==1?p.alt:p.moto?p.moto.alt:pisoJugador(hx,hz)+sal;UNI.tiempo.value+=dt;sacudida=Math.max(0,sacudida-dt*1.7);
- dibujarMotos();heroe.visible=modo!=2;posarHeroe(hx,hy,hz,dt);if(enPrimera()&&!p.moto)heroe.visible=false;
+ dibujarMotos();heroe.visible=modo!=2;posarHeroe(hx,hy,hz,dt);if(enPrimera()&&!p.moto||p.fuera||p.enBus)heroe.visible=false;
  if(iso){camaraIso(hx,hy,hz,w,h,dt);if(conMando)cursorMando(hx,hy,hz);if(!tactil)miraIso=mirarIso();if(!pausa&&!ruedaAbierta){if(conMando){if(miraMando)th=Math.atan2(miraIso.punto.x-hx,miraIso.punto.z-hz);else if(Math.hypot(p.vx,p.vy)>.08&&!fuego&&!apunta)th=Math.atan2(p.vx,p.vy)}else if(tactil){if(!fuego&&Math.hypot(p.vx,p.vy)>.08)th=Math.atan2(p.vx,p.vy)}else if(miraIso)th=Math.atan2(miraIso.punto.x-hx,miraIso.punto.z-hz)}}
  else if(modo==1){const [cx,cz]=mundo(60,10);C.position.set(cx,p.alt+70,cz);C.up.set(0,1,0);C.lookAt(p.x,p.alt+8,p.y)}
  else if(modo==2){const [cx,cz]=mundo(-33,105),base_=alturaTerreno(cx,cz),sq=sacudida*sacudida*.01;C.position.set(cx,base_+148,cz);C.up.set(0,1,0);C.lookAt(cx+Math.sin(th+sq)*Math.cos(incl),base_+148+Math.sin(incl+sq),cz+Math.cos(th+sq)*Math.cos(incl))}
@@ -63,8 +65,8 @@ function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLi
  sincronizar(z,crearZombi,(e,m)=>{m.visible=Math.hypot(e.x-p.x,e.y-p.y)<(iso?330:900);if(m.visible)posarZombi(e,m)});
  sincronizar(civ,crearCivil,(q,m)=>{const X=ix(q),Y=iy(q);m.position.set(X,pisoEn(X,Y),Y);m.rotation.y=q.r;andar(m,t*.4+q.x*0,q.huye?1.3:.9)});
  sincronizar(cajas,o=>{const m=new THREE.Mesh(geosCaja[o.tipo]||(geosCaja[o.tipo]=crearCaja(o)),matMate);m.castShadow=true;S.add(m);return m},(o,m)=>{m.visible=Math.hypot(o.x-p.x,o.y-p.y)<700;const T_=performance.now()/1000;m.position.set(o.x,pisoEn(o.x,o.y)+3.6+Math.sin(T_*2+o.x)*.5,o.y);m.rotation.y=T_*.7});
- const l=objetivoActual(),obj=lugares.indexOf(l),an=Math.atan2(l[2]-hz,l[1]-hx);anillos.forEach((r,i)=>{r.visible=i==obj;r.material=matAnilloSi});
- flecha.visible=modo==0&&iso;flecha.scale.setScalar(.42);const fx=hx+Math.cos(an)*15,fz=hz+Math.sin(an)*15;flecha.position.set(fx,Math.max(hy,alturaTerreno(fx,fz))+2.6,fz);flecha.rotation.y=Math.atan2(l[1]-hx,l[2]-hz);
+ const lo=objetivoActual(),l=lo||lugares[0],obj=lugares.indexOf(l),an=Math.atan2(l[2]-hz,l[1]-hx);anillos.forEach((r,i)=>{r.visible=i==obj&&enHistoria();r.material=matAnilloSi});
+ flecha.visible=modo==0&&iso&&!!lo;flecha.scale.setScalar(.42);const fx=hx+Math.cos(an)*15,fz=hz+Math.sin(an)*15;flecha.position.set(fx,Math.max(hy,alturaTerreno(fx,fz))+2.6,fz);flecha.rotation.y=Math.atan2(l[1]-hx,l[2]-hz);
  /* rifle del campanario */
  alzar=modo==2?Math.max(0,Math.min(1,alzar+(apunta?.07:-.09)*dt*60)):0;const suave=alzar*alzar*(3-2*alzar),golpe=Math.max(0,(recarga-30)/15),cerrojo=recarga>6&&recarga<30?Math.sin((30-recarga)/24*Math.PI):0;rifle.visible=modo==2&&suave<.93;const tele=modo==0&&!iso&&!plano&&!p.moto&&a.tele&&ads>.92;mirilla.style.display=modo==2&&suave>=.93||tele?'block':'none';mirilla.style.transform='translateY('+(tele?-culata.v*500:-golpe*30)+'px)';if(tele)heroe.visible=false;
  rifle.position.set(2.4*(1-suave),-2.2+1.15*suave-golpe*.2,-6.5+1.8*suave+golpe);rifle.rotation.set(golpe*.18,.13*(1-suave),-.25*cerrojo);manija.position.z=.6+cerrojo*.9;
@@ -78,4 +80,4 @@ function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLi
  const m=p.moto,d=m?m.g.rotation.y:apunta||cadera>0||iso?th:heroeR,sx=Math.sin(d),sz=Math.cos(d);const lm=m?m.mo.carro?m.mo.l/2+.4:3.6:2;faro.position.set(hx+sx*lm,hy+(m?5:7.4),hz+sz*lm);faro.target.position.set(hx+sx*60,Math.max(pisoEn(hx+sx*60,hz+sz*60),hy-12)+2,hz+sz*60);faro.target.updateMatrixWorld();faro.intensity=modo==0?(m?1.5:linterna?.8*armaActual().luz:0)*(.12+.88*luzNoche):0;faro.angle=m?m.mo.carro?.56:.42:.5;if(plano&&(plano.charla||C.position.distanceTo(plano.foco)<60)){/* luz de relleno junto a la cámara: que se lean las caras */_pd.copy(plano.foco).sub(C.position).setY(0).normalize();faro.position.set(C.position.x-_pd.z*3,C.position.y+3.2,C.position.z+_pd.x*3);faro.target.position.copy(plano.foco);faro.target.updateMatrixWorld();faro.angle=.6;faro.intensity=(.1+.3*luzNoche)*Math.min(plano.charla?3:2,Math.max(1,faro.position.distanceTo(plano.foco)/7))}
  const br=1-luzNoche*.62;for(const x of basicos)x.color.setScalar(br);for(const r of rotulos)r.visible=modo!=2&&Math.hypot(r.position.x-hx,r.position.z-hz)<(iso?260:800);
  uHumo.niebla.value.copy(S.fog.color);humaredas.visible=!iso;cielo.visible=!iso;cielo.position.copy(C.position);uCielo.nubes.value=clima.nubes;actualizarManojos(iso?focoIso.x:hx,iso?focoIso.z:hz,iso?Math.ceil(zoomIso*Math.max(2.4,w/h*1.35)/30)*30+90:950*alcanceVista);
- if(R.setClearColor)R.setClearColor(colorNiebla,1);if(p.mis){dibujarPersonas(pausa?0:dt);dibujarObjetosM()}dibujarMascotas(pausa?0:dt);if(!pausa)moverTelas(heroe,dt);efectos(camara());renderizar(camara());marcarHUD()}
+ if(R.setClearColor)R.setClearColor(colorNiebla,1);dibujarModo(dt);if(p.mis){dibujarPersonas(pausa?0:dt);dibujarObjetosM()}dibujarMascotas(pausa?0:dt);if(!pausa)moverTelas(heroe,dt);efectos(camara());renderizar(camara());marcarHUD()}

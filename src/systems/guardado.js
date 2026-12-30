@@ -3,7 +3,7 @@ const RANURAS_G=['auto','1','2','3'],nombreRanura=r=>r=='auto'?'Guardado automá
 let finCap=false,tJugado=0;
 const estadisticas=()=>ALMACEN.leer('estadisticas',{bajas:0,finales:[],muertes:0});
 function anotar(f){const e=estadisticas();f(e);ALMACEN.poner('estadisticas',e)}
-const sePuedeGuardar=()=>enPartida&&modo==0&&!plano&&p.h>0&&cap<6&&!finCap;
+const sePuedeGuardar=()=>enPartida&&enHistoria()&&modo==0&&!plano&&p.h>0&&cap<6&&!finCap;
 /* Miniatura: se dibuja un cuadro y se copia en el mismo instante, antes de que el navegador lo descarte. */
 function miniatura(){try{dibujar(0);const cv=document.createElement('canvas');cv.width=256;cv.height=144;const a=c.width/c.height,q=16/9,w=a>q?c.height*q:c.width,h=a>q?c.height:c.width/q;cv.getContext('2d').drawImage(c,(c.width-w)/2,(c.height-h)/2,w,h,0,0,256,144);return cv.toDataURL('image/jpeg',.7)}catch(_){return''}}
 function guardarPartida(ranura,conFoto=true){if(!sePuedeGuardar())return false;const r=q=>Math.round(q*100)/100,ant=ALMACEN.leer('partida.'+ranura,null);

@@ -29,11 +29,11 @@ function puntoMapa(g,x,z,color,texto,forma='circle',etiquetaIzquierda=false){
 function dibujarMapaGrande(){
  const g=mapaGrande.getContext('2d');g.clearRect(0,0,mapaGrande.width,mapaGrande.height);g.drawImage(base,0,0);
  g.fillStyle='#fff';g.font='bold 24px Georgia';g.textAlign='center';g.fillText('N',42,42);g.beginPath();g.moveTo(42,49);g.lineTo(34,65);g.lineTo(50,65);g.closePath();g.fill();
- const mision=objetivoActual();if(ruta_.length>1){g.strokeStyle='#ffb52e';g.lineWidth=5;g.lineJoin='round';g.beginPath();ruta_.forEach(([x,y],i)=>i?g.lineTo(x*.2,y*.2):g.moveTo(x*.2,y*.2));g.stroke()}
+ const mision=objetivoActual();if(!enHistoria()){const m=modoJ();if(m.mapa)m.mapa(g,(x,y)=>[x*.2,y*.2],.2);for(const q of combs)if(q.estado!='muerto'&&(!enemigos(yo,q)||m.verTodos))puntoMapa(g,q.x,q.y,'#5fd0ff',q.n)}if(ruta_.length>1){g.strokeStyle='#ffb52e';g.lineWidth=5;g.lineJoin='round';g.beginPath();ruta_.forEach(([x,y],i)=>i?g.lineTo(x*.2,y*.2):g.moveTo(x*.2,y*.2));g.stroke()}
  puntoMapa(g,iglesia[0],iglesia[1],'#d895ff','Iglesia','circle');
  puntoMapa(g,estacionPolicia[0],estacionPolicia[1],'#40b9ff','Policía','square');
  puntoMapa(g,lugares[0][1],lugares[0][2],'#ff9e46','Flota Águila','square');
- for(const s of tiendas)puntoMapa(g,s.x,s.y,s.tipo=='armas'?'#ff5a3a':'#4ad0ff',s.tipo=='armas'?'Armería':'Motos','square');
+ for(const s of conTiendas()?tiendas:[])puntoMapa(g,s.x,s.y,s.tipo=='armas'?'#ff5a3a':'#4ad0ff',s.tipo=='armas'?'Armería':'Motos','square');
  for(const m of motos)if(m.mia||m.usada)puntoMapa(g,m.x,m.y,'#fff',m.mo.carro?'Tu carro':'Tu moto');
  if(p.mis&&p.mis.sec.foto==1)puntoMapa(g,...pozo(),'#c58bff','Álbum');
  puntoMapa(g,p.x,p.y,'#ff6048','Tú','jugador',true);

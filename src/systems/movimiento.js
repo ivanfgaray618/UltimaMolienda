@@ -11,7 +11,7 @@ const agachadoN=()=>Math.min(1,p.bajo||0),tendidoP=()=>Math.max(0,(p.bajo||0)-1)
 const firmeza=()=>1-.26*agachadoN()-.26*tendidoP();
 /* Cuánto se le ve y se le oye */
 const sigilo=()=>1-.36*agachadoN()-.26*tendidoP();
-const puedePostura=()=>!pausa&&modo==0&&!plano&&!p.moto&&!p.entra&&!p.nada&&!p.agarre&&!(p.tumbado>0)&&!p.trepa&&!p.salva&&!voltereta;
+const puedePostura=()=>!pausa&&!incapaz()&&modo==0&&!plano&&!p.moto&&!p.entra&&!p.nada&&!p.agarre&&!(p.tumbado>0)&&!p.trepa&&!p.salva&&!voltereta;
 function agachar(){if(!puedePostura())return;if(p.post==1){p.post=0;return}if(!p.post&&k.shift&&Math.hypot(p.vx,p.vy)>.8&&p.firme!==false&&gastar(9,9)){const l=Math.hypot(p.vx,p.vy);p.barre={n:0,x:p.vx/l,y:p.vy/l};sonar('machete');polvareda(p.x,p.y,8,1)}p.post=1}
 function acostar(){if(!puedePostura()||p.firme===false)return;p.post=p.post==2?0:2;p.barre=null;if(p.post==2&&Math.hypot(p.vx,p.vy)>.6)polvareda(p.x,p.y,6,.8)}
 function avanzarPostura(){if(p.nada||p.moto||p.agarre||p.trepa||p.salva||p.tumbado>0){p.post=0;p.barre=null}const m=p.post||0,b=p.bajo||0;p.bajo=b<m?Math.min(m,b+(b>=1?.055:.1)):Math.max(m,b-(b>1?.05:.09))}
@@ -53,7 +53,7 @@ function avanzarTrepa(){const g=p.trepa,[,,av,lat]=direccionPedida(),sube_=av>.1
 /* --- Esquivar --- Corriendo o caminando rueda sobre el hombro; apuntando da un paso lateral; quieto salta atrás; tendido gira sobre el suelo. */
 const T_ESQ={rueda:34,paso:20,giro:26};
 const esquivando=()=>{if(!voltereta||!p.esq)return false;const f=1-voltereta/p.esq.T;return f>.06&&f<(p.esq.tipo=='rueda'?.76:.7)};
-function esquivar(){if(!pausa&&forcejear())return;if(p.trepa){soltarPared(true);return}if(pausa||modo!=0||p.moto||p.entra||p.nada||p.salva||voltereta>0||enfriaV>0||p.firme===false||p.tumbado>0)return;
+function esquivar(){if(incapaz()||!pausa&&forcejear())return;if(p.trepa){soltarPared(true);return}if(pausa||modo!=0||p.moto||p.entra||p.nada||p.salva||voltereta>0||enfriaV>0||p.firme===false||p.tumbado>0)return;
  if(p.cansa||!gastar(p.post==2?10:16,6)){aviso='Estás sin aliento';avisoT=50;return}
  const [dx,dy]=direccionPedida(),l=Math.hypot(dx,dy),a0=enIso()?heroeR:th,quieto=l<.1,tipo=(p.bajo||0)>1.5?'giro':quieto||apunta?'paso':'rueda';p.vdx=quieto?-Math.sin(a0):dx/l;p.vdy=quieto?-Math.cos(a0):dy/l;let lado=Math.sign(p.vdx*-Math.cos(th)+p.vdy*Math.sin(th))||1;
  if(tipo=='giro'){p.vdx=-Math.cos(th)*lado;p.vdy=Math.sin(th)*lado}const T=T_ESQ[tipo];p.esq={tipo,T,lado,ang:Math.atan2(p.vdx,p.vdy),post:p.post||0};voltereta=T;enfriaV=T+14;p.barre=null;if(tipo=='rueda')p.post=0;
@@ -68,7 +68,7 @@ const ocupado=()=>voltereta>0||!!p.trepa||!!p.salva;
 /* ==== Poses ==== */
 const _qP=new THREE.Quaternion(),_qR=new THREE.Quaternion(),_eP=new THREE.Euler(0,0,0,'YXZ'),_vP=new THREE.Vector3();
 /* Coloca al héroe girando alrededor de la cadera, no de los pies */
-function pivotar(hx,hy,hz,alt,yaw,pitch,roll=0,eje=0){_eP.set(pitch,yaw,roll);_qP.setFromEuler(_eP);if(eje)_qP.multiply(_qR.setFromAxisAngle(_vP.set(0,1,0),eje));heroe.quaternion.copy(_qP);const esc=heroe.userData.escala;_vP.set(0,CADERA_Y*esc,0).applyQuaternion(_qP);heroe.position.set(hx-_vP.x,hy+alt-_vP.y,hz-_vP.z)}
+function pivotar(hx,hy,hz,alt,yaw,pitch,roll=0,eje=0,o=heroe){_eP.set(pitch,yaw,roll);_qP.setFromEuler(_eP);if(eje)_qP.multiply(_qR.setFromAxisAngle(_vP.set(0,1,0),eje));o.quaternion.copy(_qP);const esc=o.userData.escala;_vP.set(0,CADERA_Y*esc,0).applyQuaternion(_qP);o.position.set(hx-_vP.x,hy+alt-_vP.y,hz-_vP.z)}
 /* Pierna por ley de cosenos: el pie queda "baja" por debajo de la cadera y "adel" por delante */
 function ponerPie(g,baja,adel,abre=0){const art=g.userData.art,A=Math.abs(art.position.y),B=CADERA_Y-A,l=Math.max(6,Math.min(A+B-.05,Math.hypot(baja,adel))),a=Math.acos(Math.max(-1,Math.min(1,(A*A+l*l-B*B)/(2*A*l)))),b=Math.PI-Math.acos(Math.max(-1,Math.min(1,(A*A+B*B-l*l)/(2*A*B))));g.rotation.set(-Math.atan2(adel,baja)-a,0,abre);art.rotation.x=b}
 /* Cuadros clave: [t,[altura de cadera, cabeceo, ladeo, torso, cabeza, muslo i, rodilla i, muslo d, rodilla d, brazo i, codo i, brazo d, codo d, abre brazos, abre piernas]] */
@@ -76,7 +76,7 @@ function cuadrosClave(l,f){let i=0;while(i<l.length-2&&f>l[i+1][0])i++;const [a,
 const POSE_RUEDA=[[0,[4.25,0,0,.1,0,.1,.2,-.2,.2,-.3,-.4,-.3,-.4,.1,.05]],[.13,[3.1,.4,0,.5,-.3,-1.1,1.7,-.2,1.2,-1.3,-.6,-1.2,-.6,.12,.06]],[.28,[3.7,1.2,.15,.2,-.6,.25,.35,.55,.5,-2.6,-.25,-2.7,-.2,.16,.1]],[.4,[2.7,2.2,.4,.85,.7,-.8,1.1,-.5,1.3,-2.3,-1.2,-2.1,-1.3,.32,.12]],[.56,[1.75,3.65,.45,1.1,.85,-2,2.25,-1.8,2.2,-1.4,-1.7,-1.4,-1.7,.3,.16]],[.72,[2.05,5.1,.22,.95,.45,-2,2.35,-1.5,2.1,-1.1,-1.1,-1,-1.1,.22,.12]],[.87,[2.75,6.12,.04,.5,-.1,-1.55,2,-.15,1.7,-.7,-.8,-.5,-.8,.12,.06]],[1,[4.25,6.283,0,.1,0,.1,.2,-.2,.2,-.3,-.4,-.3,-.4,.1,.05]]];
 const POSE_SALTA=[[0,[4.25,.05,0,.15,0,-.5,.6,.3,.5,-.6,-.6,-.6,-.6,.1,.03]],[.22,[3.9,.3,0,.55,-.3,-.9,1.3,.3,.7,-1.15,-.1,-1.15,-.1,.12,.05]],[.5,[4.3,.35,.55,.35,-.25,-1.5,1.7,-1.35,1.55,-.7,-.1,-1.3,-.5,.3,.2]],[.78,[4,.1,.12,.2,0,-.9,.5,-.3,1.1,-.2,-.5,-.8,-.5,.3,.05]],[1,[4.2,0,0,.15,0,-.2,.35,.3,.4,-.3,-.4,-.3,-.4,.1,.03]]];
 const POSE_CORONA=[[0,[4.25,0,0,.05,-.4,-.2,.6,-.6,1.2,-2.9,-.25,-2.9,-.25,.06,.05]],[.35,[4.1,.12,0,.35,-.35,-.4,1.1,-.9,1.4,-2,-.95,-2,-.95,.25,.08]],[.62,[3.7,.5,0,.7,-.3,-2,2.1,-.3,.9,-1.05,-.15,-1.05,-.15,.2,.1]],[.84,[3,.2,0,.55,-.1,-1.6,1.9,-.5,1.7,-.7,-.6,-.6,-.6,.12,.06]],[1,[4.25,0,0,.08,0,0,.1,0,.1,-.2,-.3,-.2,-.3,.08,.04]]];
-function aplicarClave(u,e,q,hx,hy,hz,yaw,lado=1){pivotar(hx,hy,hz,q[0]*u.escala/.17,yaw,q[1],q[2]*lado);u.tronco.rotation.set(q[3],0,0);u.tronco.position.y=CADERA_Y;u.cabeza.rotation.set(q[4],0,0);const I=lado>0?0:2,D=2-I;e[I].rotation.set(q[5],0,I?q[14]:-q[14]);e[I].userData.art.rotation.x=q[6];e[D].rotation.set(q[7],0,D?q[14]:-q[14]);e[D].userData.art.rotation.x=q[8];e[I+1].rotation.set(q[9],0,I?q[13]:-q[13]);e[I+1].userData.art.rotation.set(q[10],0,0);e[D+1].rotation.set(q[11],0,D?q[13]:-q[13]);e[D+1].userData.art.rotation.set(q[12],0,0)}
+function aplicarClave(u,e,q,hx,hy,hz,yaw,lado=1,o=heroe){pivotar(hx,hy,hz,q[0]*u.escala/.17,yaw,q[1],q[2]*lado,0,o);u.tronco.rotation.set(q[3],0,0);u.tronco.position.y=CADERA_Y;u.cabeza.rotation.set(q[4],0,0);const I=lado>0?0:2,D=2-I;e[I].rotation.set(q[5],0,I?q[14]:-q[14]);e[I].userData.art.rotation.x=q[6];e[D].rotation.set(q[7],0,D?q[14]:-q[14]);e[D].userData.art.rotation.x=q[8];e[I+1].rotation.set(q[9],0,I?q[13]:-q[13]);e[I+1].userData.art.rotation.set(q[10],0,0);e[D+1].rotation.set(q[11],0,D?q[13]:-q[13]);e[D+1].userData.art.rotation.set(q[12],0,0)}
 /* Poses que mandan sobre todo el cuerpo. Devuelve true si se encargó. */
 function posarCuerpo(hx,hy,hz){const u=heroe.userData,e=u.ext,m=enMano[p.arma];
  if(p.salva){const g=p.salva,f=Math.min(1,(g.n+alfa)/g.T);heroeR=g.r;aplicarClave(u,e,cuadrosClave(g.tipo=='salta'?POSE_SALTA:POSE_CORONA,g.tipo=='sube'?.3+f*.7:f),hx,hy,hz,g.r,g.lado);m.visible=g.tipo=='salta';return true}
@@ -91,8 +91,9 @@ function posarCuerpo(hx,hy,hz){const u=heroe.userData,e=u.ext,m=enMano[p.arma];
  return false}
 const T_caida=()=>performance.now()/1000;
 /* Agachado y tendido: baja la cadera y dobla las piernas; devuelve cuánto se inclinó el cuerpo, para que el arma siga al frente. */
-function posarBajo(hx,hy,hz){const g=agachadoN(),a=tendidoP();if(g<=0)return 0;const u=heroe.userData,e=u.ext,v=Math.min(1,Math.hypot(p.vx,p.vy)*2.4),F=anda*.5,esc=u.escala/.17,lean=.34*g*(1-a)-.3*a,H=25-9.5*g;
- /* la pendiente del suelo bajo el cuerpo tendido */const s=Math.sin(heroeR),c_=Math.cos(heroeR),pend=a>0&&salto<.5?Math.max(-.6,Math.min(.6,(pisoEn(hx+s*4,hz+c_*4)-pisoEn(hx-s*4,hz-c_*4))/8)):0,pitch=a*(1.46-Math.atan(pend));
- pivotar(hx-s*(1.2*g*(1-a)),hy,hz-c_*(1.2*g*(1-a)),(H*.17*(1-a)+(1.25+Math.abs(Math.sin(F))*.12*v)*a)*esc,heroeR,pitch,Math.sin(F)*.07*a*v);u.tronco.position.y=CADERA_Y;u.tronco.rotation.set(lean,0,0);u.cabeza.rotation.set(-lean*.7-a*.95,0,0);
+const posarBajo=(hx,hy,hz)=>posarBajoDe(heroe,hx,hy,hz,agachadoN(),tendidoP(),Math.min(1,Math.hypot(p.vx,p.vy)*2.4),anda*.5,heroeR,salto<.5);
+function posarBajoDe(o,hx,hy,hz,g,a,v,F,giro,suelo){if(g<=0)return 0;const u=o.userData,e=u.ext,esc=u.escala/.17,lean=.34*g*(1-a)-.3*a,H=25-9.5*g;
+ /* la pendiente del suelo bajo el cuerpo tendido */const s=Math.sin(giro),c_=Math.cos(giro),pend=a>0&&suelo?Math.max(-.6,Math.min(.6,(pisoEn(hx+s*4,hz+c_*4)-pisoEn(hx-s*4,hz-c_*4))/8)):0,pitch=a*(1.46-Math.atan(pend));
+ pivotar(hx-s*(1.2*g*(1-a)),hy,hz-c_*(1.2*g*(1-a)),(H*.17*(1-a)+(1.25+Math.abs(Math.sin(F))*.12*v)*a)*esc,giro,pitch,Math.sin(F)*.07*a*v,0,o);u.tronco.position.y=CADERA_Y;u.tronco.rotation.set(lean,0,0);u.cabeza.rotation.set(-lean*.7-a*.95,0,0);
  for(const [i,l] of[[0,-1],[2,1]]){const q=F+(l>0?Math.PI:0),paso_=Math.sin(q)*7*v,alza=Math.max(0,Math.cos(q))*3.4*v;ponerPie(e[i],H-alza,(l<0?5.5:-4.5)*(1-v*.6)+paso_+4*g,l*.1);if(a>0){const r=e[i].rotation,w=e[i].userData.art.rotation,t_=Math.max(0,Math.sin(q))*v;r.x+=(-.06-t_*.5-r.x)*a;r.z+=(l*(.2+t_*.55)-r.z)*a;w.x+=(.1+t_*1.1-w.x)*a}}
  return lean+pitch}

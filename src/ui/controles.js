@@ -8,7 +8,7 @@ onkeydown=e=>{const n=traducir(e);usarMando(false);if(n=='tab'&&!pausa){e.preven
  if(n=='m'&&!e.repeat&&!pausa){e.preventDefault();abrirMapa();return}
  if(mapaVisible&&(n=='m'||n=='escape')){e.preventDefault();e.mapaHandled=true;e.stopImmediatePropagation();cerrarMapa();return}
  if(pausa||e.ctrlKey||e.metaKey)return;k[n]=1;if(n==' '||n.startsWith('arrow'))e.preventDefault();if(e.repeat)return;
- if(n=='e')accion();else if(n==' ')saltar();else if(n=='c')esquivar();else if(n=='z')agachar();else if(n=='b')acostar();else if(n=='r')recargarArma();else if(n=='q')girarIso(e.shiftKey?-1:1);else if(n=='v'&&modo==0)cambiarVista();else if(n=='x')cambiarHombro();else if(n=='l'){linterna=!linterna}else if(n=='h')tocarPito();else if(n=='+'||n=='=')zoomMeta=Math.max(38,zoomMeta-8);else if(n=='-')zoomMeta=Math.min(115,zoomMeta+8);
+ if(n=='e')accion();else if(n==' ')saltar();else if(n=='c')esquivar();else if(n=='z')agachar();else if(n=='b')acostar();else if(n=='r')recargarArma();else if(n=='g')curarse();else if(n=='q')girarIso(e.shiftKey?-1:1);else if(n=='v'&&modo==0)cambiarVista();else if(n=='x')cambiarHombro();else if(n=='l'){linterna=!linterna}else if(n=='h')tocarPito();else if(n=='+'||n=='=')zoomMeta=Math.max(38,zoomMeta-8);else if(n=='-')zoomMeta=Math.min(115,zoomMeta+8);
  else if(n>='1'&&n<='8')elegirArma(ORDEN_ARMAS[n-1])};
 onkeyup=e=>{const n=traducir(e);if(n=='tab')cerrarRueda();delete k[n]};onblur=()=>{for(const i in k)delete k[i];fuego=derecho=false;cerrarRueda()};
 c.oncontextmenu=e=>e.preventDefault();
