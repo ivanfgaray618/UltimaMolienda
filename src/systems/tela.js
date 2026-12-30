@@ -3,7 +3,7 @@
 const TIPO_TELA={ruana:{hueso:'tronco',n:30,m:9,cierra:true,largo:15.5,gr:'abrigoC'},falda:{hueso:'cadera',n:26,m:7,cierra:true,largo:11.5,gr:'pantalon'},bufanda:{hueso:'tronco',n:4,m:9,cierra:false,largo:13,gr:'abrigoC'},bufanda2:{hueso:'tronco',n:4,m:7,cierra:false,largo:10,gr:'abrigoC'}};
 /* Punto de reposo de cada nudo en el hueso que lo sostiene */
 function reposoTela(tipo,i,j,q,md){const f=j/(q.m-1),H=md.hombro,a=md.a;if(tipo=='ruana'){const an=i/q.n*Math.PI*2,r=3+f*q.largo,ab=Math.min(1,f*2.1),ex=2.8+(H+4.2-2.8)*ab,ez=2.3+(5.6*a-2.3)*ab;return[Math.sin(an)*ex,19-Math.max(0,f-.3)*q.largo*1.3-ab*.5,-.4+Math.cos(an)*ez]}
- if(tipo=='falda'){const an=i/q.n*Math.PI*2,w=1+f*.55;return[Math.sin(an)*5.5*a*w,.9-f*q.largo,-.05+Math.cos(an)*3.9*a*w]}
+ if(tipo=='falda'){const an=i/q.n*Math.PI*2,w=1+f*.55;return[Math.sin(an)*(md.F?6:5.5)*a*w,.9-f*q.largo,-.05+Math.cos(an)*(md.F?4.3:3.9)*a*w]}
  const u=(i/(q.n-1)-.5)*3.2,s=tipo=='bufanda'?1:-1;return[s*1.6+u,16.8-f*q.largo,(s>0?4.3:3.9)*a+f*.8+(s>0?.4:0)]}
 class Tela{
  constructor(raiz,tipo){const q=this.q=TIPO_TELA[tipo],o=raiz.userData.op,md=medidas(o),n=q.n,m=q.m,N=n*m;Object.assign(this,{raiz,tipo,N,listo:false});this.P=new Float32Array(N*3);this.A=new Float32Array(N*3);this.L=new Float32Array(N*3);

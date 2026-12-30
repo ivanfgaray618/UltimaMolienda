@@ -12,10 +12,10 @@ const bancas=[];for(let z=-45;z<=65;z+=22)for(const x of z>30?[27]:[-27,27])banc
 const altar=[0,-90,34,10];
 const solidos=[...muro,...bancas,altar,[-38,86,24,28]];
 const AL={x:3245,z:3689,c:Math.cos(.479),s:Math.sin(.479)};
-const columnas=[];for(let i=-75;i<=75;i+=30)columnas.push([i,-66,6,6],[i,66,6,6]);for(let j=-44;j<=44;j+=22)columnas.push([-75,j,6,6],[75,j,6,6]);
-const macetas=[];for(const x of[-65,65])for(const z of[180,300])macetas.push([x,z,36,36]);for(const x of[-35,35])macetas.push([x,345,30,8]);
-const extra=[[88,55,60,90],[123,55,3,90],[185,55,3,90],[154,11,64,3],[132,99,20,3],[174,99,24,3]];
-const bajos=[[173,80,20,8],[141,42,26,6],[167,42,20,6],[141,58,26,6],[167,58,20,6]];
+const ARCOS_ALCALDIA=Array.from({length:11},(_,i)=>(i-5)*13.9),columnas=[[-76,-57,4,24],[76,-57,4,24]];for(let i=0;i<=11;i++)columnas.push([(i-5.5)*13.9,-70,3.6,4]);
+/* costado de la Calle 4: casa del balcón, casa angosta, tienda y la sala del Cinema Villeta, a la que se puede entrar */
+const salaCine=[[141,55,2,90],[175,55,2,90],[158,11.5,36,3],[146.5,99,11,3],[169.5,99,11,3]],extra=[[87,55,72,90],[132,55,17,88],[184.5,54,15,84],...salaCine];
+const bajos=[];for(const z of[34,46,58])bajos.push([148.5,z,12,6],[167.5,z,12,6]);
 const troncos={},cubetas={},enRect=(x,z,[cx,cz,w,d])=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<d/2;
 const reales=MAPA.casas.filter(q=>Math.hypot(q[0][0]-AL.x,q[0][1]-AL.z)>160);
 const cajasReales=reales.map(q=>[Math.min(...q.map(a=>a[0])),Math.max(...q.map(a=>a[0])),Math.min(...q.map(a=>a[1])),Math.max(...q.map(a=>a[1]))]);
@@ -26,11 +26,11 @@ const mundoLocal=(lx,lz)=>[CI[0]+lx*cs+lz*sn,CI[1]-lx*sn+lz*cs];
 function enPoli(x,y,q){let d=false;q.forEach((a,i)=>{const b=q[(i+q.length-1)%q.length];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d});return d}
 function choca(x,y,salta,bala){const [lx,lz]=local(x,y);
  if(muro.some(q=>enRect(lx,lz,q))||extra.some(q=>enRect(lx,lz,q)))return true;
- if(!salta&&(solidos.some(q=>enRect(lx,lz,q))||bajos.some(q=>enRect(lx,lz,q))||macetas.some(q=>enRect(lx,lz,q))))return true;
+ if(!salta&&(solidos.some(q=>enRect(lx,lz,q))||bajos.some(q=>enRect(lx,lz,q))))return true;
  const dx=x-AL.x,dz=y-AL.z,ax=dx*AL.c-dz*AL.s,az=dx*AL.s+dz*AL.c;
- if((Math.abs(ax)<55&&Math.abs(az)<46)||columnas.some(q=>enRect(ax,az,q)))return true;
+ if((Math.abs(ax)<78&&az>-46.5&&az<67)||columnas.some(q=>enRect(ax,az,q)))return true;
  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [hx,hz,r] of cubetas[((x/60|0)+i)+','+((y/60|0)+j)]||[]){const u=x-hx,v=y-hz,c=Math.cos(r),n=Math.sin(r);if(Math.abs(u*c-v*n)<18&&Math.abs(u*n+v*c)<20)return true}
  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [tx,tz] of troncos[((x/60|0)+i)+','+((y/60|0)+j)]||[])if(Math.hypot(x-tx,y-tz)<3)return true;
- for(const q of obstaculos[((x/60|0))+','+((y/60|0))]||[]){if(bala&&q.radio<1.5)continue;const u=x-q.x,v=y-q.z;if(q.w){const c=Math.cos(q.r),n=Math.sin(q.r);if(Math.abs(u*c-v*n)<q.w/2&&Math.abs(u*n+v*c)<q.d/2)return true}else if(u*u+v*v<q.radio*q.radio)return true}
+ for(const q of obstaculos[((x/60|0))+','+((y/60|0))]||[]){if(bala&&q.radio<1.5||salta&&q.bajo)continue;const u=x-q.x,v=y-q.z;if(q.w){const c=Math.cos(q.r),n=Math.sin(q.r);if(Math.abs(u*c-v*n)<q.w/2&&Math.abs(u*n+v*c)<q.d/2)return true}else if(u*u+v*v<q.radio*q.radio)return true}
  return cajasReales.some(([a,b,c,d],i)=>x>a&&x<b&&y>c&&y<d&&enPoli(x,y,reales[i]))}
 function libre(x,y,r,salta){return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>dentro(x+a,y+b)&&!choca(x+a,y+b,salta))}

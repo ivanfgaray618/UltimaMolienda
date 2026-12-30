@@ -15,7 +15,7 @@ function poblarMotos(){for(const m of motos){S.remove(m.g);if(m.piloto)S.remove(
  const cerca_=[];for(let i=0;i<casas.length&&cerca_.length<24;i+=29){const [x,y,r,l]=casas[(i*7+11)%casas.length],X=x+Math.cos(r)*24*l,Y=y-Math.sin(r)*24*l;if(libre(X,Y,6)&&!cerca_.some(q=>Math.hypot(q[0]-X,q[1]-Y)<40))cerca_.push([X,Y,r])}
  const ini=casas.map(q=>[Math.hypot(q[0]-inicioFlota[0],q[1]-inicioFlota[1]),q]).sort((a,b)=>a[0]-b[0]);let n0=0;for(const [,[x,y,r,l]] of ini.slice(0,14)){const X=x+Math.cos(r)*24*l+Math.sin(r)*9,Y=y-Math.sin(r)*24*l+Math.cos(r)*9;if(n0<4&&libre(X,Y,5)&&!cerca_.some(q=>Math.hypot(q[0]-X,q[1]-Y)<26)){cerca_.unshift([X,Y,r]);n0++}}
  cerca_.forEach(([x,y,r],i)=>{const id=ids[i%ids.length],q=MODELOS_MOTO[id].carro;nuevaMoto(id,x,y,r+(q?i%2*Math.PI:.2),{color:colorDe(id,i+azul),alarma:i%3==1})});const trafico=['taxi','nkd','logan','panelera','willys','duster','bws','prado','deportiva'];
- const vias=MAPA.calles.filter(([a,q])=>a>=30&&q.every(([x,y])=>dentro(x,y)));for(let i=0;i<trafico.length&&vias.length;i++){const id=trafico[i],via=vias[(i*5+1)%vias.length][1],m=nuevaMoto(id,via[0][0],via[0][1],0,{color:colorDe(id,i*3+1)}),pm_=crearCivil({casco:m.mo.carro?false:COLORES_MOTO[(i*3+1)%6]});m.piloto={m:pm_,via,i:0,s:azarE(0,1),d:1,v:.9+i%3*.12}}}
+ const vias=MAPA.calles.filter(([a,q],i)=>a>=30&&!PEATONALES.has(i)&&q.every(([x,y])=>dentro(x,y)));for(let i=0;i<trafico.length&&vias.length;i++){const id=trafico[i],via=vias[(i*5+1)%vias.length][1],m=nuevaMoto(id,via[0][0],via[0][1],0,{color:colorDe(id,i*3+1)}),pm_=crearCivil({casco:m.mo.carro?false:COLORES_MOTO[(i*3+1)%6]});m.piloto={m:pm_,via,i:0,s:azarE(0,1),d:1,v:.9+i%3*.12}}}
 const adelante=r=>[Math.sin(r),Math.cos(r)];
 function moverMoto(m,gas,dirG,fmano){
  const [fx,fz]=adelante(m.r),mo=m.mo,todo=mo.tipo=='trocha'||mo.todoterreno,x0=m.x,y0=m.y;let vf=m.vx*fx+m.vy*fz,vl=m.vx*fz-m.vy*fx;const suelo=pisoEn(m.x,m.y),toca=m.alt<=suelo+.12;
@@ -61,11 +61,11 @@ function dibujarMotos(){for(const m of motos){const x=ix(m),y=iy(m),g=m.g;g.visi
   if(m.piloto)posarEnMoto(m.piloto.m,m,x,h,y)}}
 /* Sentado al volante (izquierda del carro, +x) */
 const _se=new THREE.Vector3();
-function posarEnCarro(per,m){const u=per.userData,e=u.ext,g=m.g,q=g.userData.q,wi=m.id=='willys';g.updateMatrixWorld();per.position.copy(g.localToWorld(_se.set(q.w*.4,wi?-.05:q.piso-3.2,wi?-1.2:-.2)));per.rotation.set(m.cab,g.rotation.y,m.incl);u.tronco.position.y=23;u.tronco.rotation.set(-.12,0,0);u.cabeza.rotation.set(.08,-m.giro*.35,0);
+function posarEnCarro(per,m){const u=per.userData,e=u.ext,g=m.g,q=g.userData.q,wi=m.id=='willys';g.updateMatrixWorld();per.position.copy(g.localToWorld(_se.set(q.w*.4,wi?-.39:q.piso-3.54,wi?-1.2:-.2)));per.rotation.set(m.cab,g.rotation.y,m.incl);u.tronco.position.y=CADERA_Y;u.tronco.rotation.set(-.12,0,0);u.cabeza.rotation.set(.08,-m.giro*.35,0);
  e[0].rotation.set(-1.35,0,-.12);e[2].rotation.set(-1.35,0,.12);e[0].userData.art.rotation.x=e[2].userData.art.rotation.x=1.15;e[1].rotation.set(-1.15-m.giro*.2,0,.12);e[3].rotation.set(-1.15+m.giro*.2,0,-.12);e[1].userData.art.rotation.x=e[3].userData.art.rotation.x=-.45}
 function posarEnMoto(per,m,x,h,y){if(m.mo.carro)return posarEnCarro(per,m);const u=per.userData,e=u.ext,g=m.g,alto=m.mo.tipo=='trocha'?.45:0,dep=m.mo.tipo=='deportiva'?.5:.12,s=Math.sin(m.incl);
- per.rotation.set(m.cab,g.rotation.y,m.incl);const [fx,fz]=adelante(g.rotation.y),b=.62+alto-(m.susp||0)*.7,at=-1.35;per.position.set(x+fx*at-fz*s*b*-1,h+b,y+fz*at+fx*s*b*-1);
- u.tronco.position.y=23;u.tronco.rotation.set(.22+dep,0,0);u.cabeza.rotation.set(-.15-dep*.8,m.giro*-.35,0);
+ per.rotation.set(m.cab,g.rotation.y,m.incl);const [fx,fz]=adelante(g.rotation.y),b=.62+alto-(m.susp||0)*.7,at=-1.35;per.position.set(x+fx*at-fz*s*b*-1,h+b-.34,y+fz*at+fx*s*b*-1);
+ u.tronco.position.y=CADERA_Y;u.tronco.rotation.set(.22+dep,0,0);u.cabeza.rotation.set(-.15-dep*.8,m.giro*-.35,0);
  e[0].rotation.set(-1.28,0,-.2);e[2].rotation.set(-1.28,0,.2);e[0].userData.art.rotation.x=e[2].userData.art.rotation.x=1.5;
  e[1].rotation.set(-1.32-dep*.25,0,-.12);e[3].rotation.set(-1.32-dep*.25,0,.12);e[1].userData.art.rotation.x=e[3].userData.art.rotation.x=-.22}
 /* El relieve puede llegar después de repartir los vehículos: se vuelven a apoyar en el suelo. */

@@ -45,7 +45,7 @@ function fotografiarArmas(){const w=192,h=112,rt=new THREE.WebGLRenderTarget(w,h
  R.setRenderTarget(null);R.setClearColor(ant,al_);rt.dispose()}
 fotografiarArmas();
 /* --- Combate --- */
-let marca=0,recargando=0,golpeM=0,comboM=0,retroceso=0;const cadaveres=[],lanzados=[];
+let marca=0,recargando=0,golpeM=0,comboM=0,retroceso=0;const lanzados=[];
 const armaActual=()=>ARMAS[p.arma];
 function darArma(id,balasX){const a=ARMAS[id],nueva=!p.armas[id];if(nueva){p.armas[id]=true;p.carg[id]=a.carga||0;p.mun[id]=0}if(a.carga)p.mun[id]+=balasX===undefined?a.reserva:balasX;return nueva}
 function elegirArma(id){if(!p.armas[id]||p.arma==id)return;p.arma=id;recargando=0;recarga=Math.max(recarga,9);sonar('rueda')}
@@ -57,15 +57,8 @@ function herir(e,dano,r,dx,dz,emp=1){const alt=r.punto?r.punto.y:pisoEn(e.x,e.y)
  if(r.parte=='cabeza')dano*=3.2;e.h-=dano;
  if((r.parte=='brazo'||r.parte=='pierna')&&!e.sin[r.limbo]&&(dano>=2||Math.random()<.3)){e.sin[r.limbo]=true;const m=vivos.get(e);if(m){const c_=miembro(m,r.limbo),o=c_.position;resto(c_,o.x,o.y,o.z,dx*.5+azarE(-.15,.15),azarE(.3,.6),dz*.5+azarE(-.15,.15))}aviso=r.parte=='brazo'?'Le volaste un brazo':'Le volaste una pierna'}
  else aviso=r.parte=='cabeza'?'¡En la cabeza!':'Al cuerpo';avisoT=45;
- if(e.h<=0){e.dx=dx;e.dz=dz;e.emp=emp;aviso=r.parte=='cabeza'?'¡En la cabeza!':'¡Abatido!';if(r.parte=='cabeza'&&dano>=6){e.sinCabeza=true;chispas(e.x,alt+1,e.y,dx*.6,dz*.6,26)}}}
-function matar(e){const m=vivos.get(e);vivos.delete(e);const q=TIPOS_Z[e.tipo||'deambulante'];if(modo==0){p.plata+=q.plata;p.bajas++}
- if(!m)return;if(e.sinCabeza)cortar(m.userData.cabeza,true);const dx=e.dx||0,dz=e.dz||0,f=e.emp||1,frente=Math.cos(Math.atan2(dx,dz)-m.rotation.y)>0?1:-1;
- cadaveres.push({m,x:e.x,z:e.y,y:pisoEn(e.x,e.y),vx:dx*f*.5,vz:dz*f*.5,vy:.12+f*.16,cae:0,vc:.02+f*.012,s:frente,n:900,r:Math.random()});if(cadaveres.length>22)S.remove(cadaveres.shift().m)}
-function avanzarCadaveres(){for(let i=cadaveres.length-1;i>=0;i--){const q=cadaveres[i],m=q.m;if(--q.n<0){S.remove(m);cadaveres.splice(i,1);continue}
-  q.vy-=.05;q.y+=q.vy;const nx=q.x+q.vx,nz=q.z+q.vz;if(libre(nx,nz,2)){q.x=nx;q.z=nz}else{q.vx*=-.3;q.vz*=-.3}const s=pisoEn(q.x,q.z);if(q.y<=s){q.y=s;q.vy=0;q.vx*=.86;q.vz*=.86}
-  if(q.cae<1){q.vc+=.006;q.cae+=q.vc;if(q.cae>=1){q.cae=1;polvareda(q.x,q.z,4,.7);mancha(q.x+Math.sin(m.rotation.y)*q.s*3,q.z+Math.cos(m.rotation.y)*q.s*3,9+q.r*5);sonar('carne',q.x,q.z)}}
-  const c_=q.cae,e=m.userData.ext;m.rotation.x=q.s*c_*1.5;m.position.set(q.x,q.y+c_*.95-(q.n<120?(120-q.n)*.03:0),q.z);
-  e[1].rotation.set(-1.4*(1-c_)-q.r*c_,0,-c_*(.5+q.r));e[3].rotation.set(-1.2*(1-c_)+q.r*c_*.6,0,c_*(.9-q.r*.4));e[0].rotation.x=c_*.25*q.s;e[2].rotation.x=-c_*.3;e[2].userData.art.rotation.x=c_*(.4+q.r*.6);m.userData.tronco.rotation.set(0,c_*(q.r-.5)*.6,0);m.userData.cabeza.rotation.set(0,c_*(q.r-.5)*1.6,0)}}
+ if(e.h>0)derribar(e,emp,r,dx,dz);
+ e.parteF=r.parte;if(e.h<=0){e.dx=dx;e.dz=dz;e.emp=emp;aviso=r.parte=='cabeza'?'¡En la cabeza!':'¡Abatido!';if(r.parte=='cabeza'&&dano>=6){e.sinCabeza=true;chispas(e.x,alt+1,e.y,dx*.6,dz*.6,26)}}}
 const lateralBala=()=>{const f=th;return[Math.cos(f)*-1,Math.sin(f)]};
 function disparar(){const a=armaActual(),id=p.arma;if(recarga>0)return;if(recargando){if(a.unoAuno&&p.carg[id]>0)recargando=0;else return}
  if(a.cuerpo)return machetazo(a);
@@ -85,11 +78,9 @@ function disparar(){const a=armaActual(),id=p.arma;if(recarga>0)return;if(recarg
 function machetazo(a){recarga=a.cad;golpeM=18;comboM=(t-(p.tGolpe||-99)<60)?(comboM+1)%3:0;p.tGolpe=t;const fin=comboM==2;sonar('machete');p.vx+=Math.sin(th)*.5;p.vy+=Math.cos(th)*.5;let n=0;
  for(const e of z){const dx=e.x-p.x,dz=e.y-p.y,d=Math.hypot(dx,dz);if(d<(fin?15:12.5)&&(dx*Math.sin(th)+dz*Math.cos(th))/(d||1)>.35){n++;herir(e,a.dano*(fin?1.9:1),{parte:Math.random()<.22?'cabeza':Math.random()<.3?'brazo':'torso',limbo:Math.random()<.5?1:3,punto:new THREE.Vector3(e.x,pisoEn(e.x,e.y)+6.5,e.y)},dx/(d||1),dz/(d||1),fin?2.6:.7)}}
  romperCerca(p.x+Math.sin(th)*7,p.y+Math.cos(th)*7,3,Math.sin(th),Math.cos(th),.5);if(n){pausaGolpe(a.hs+(fin?3:0));sacudir(a.sac*(fin?2.2:1))}}
-function danoArea(x,z_,r,dano,quien){for(const e of z){const d=Math.hypot(e.x-x,e.y-z_);if(d<r){const f=1-d/r*.7;herir(e,dano*f,{parte:'torso'},(e.x-x)/(d||1),(e.y-z_)/(d||1),2.6*f)}}const d=Math.hypot(p.x-x,p.y-z_);if(d<r*.8&&modo==0)lastimar(26*(1-d/r))
+function danoArea(x,z_,r,dano,quien){for(const e of z){const d=Math.hypot(e.x-x,e.y-z_);if(d<r){const f=1-d/r*.7;herir(e,dano*f,{parte:'torso'},(e.x-x)/(d||1),(e.y-z_)/(d||1),2.6*f)}}for(const q of cadaveres)if(Math.hypot(q.x-x,q.z-z_)<r)empujarMuneco(q.mu,x,pisoEn(x,z_)-3,z_,r,1.5);const d=Math.hypot(p.x-x,p.y-z_);if(d<r*.8&&modo==0)lastimar(26*(1-d/r))
  for(const m of motos)if(distVeh(m,x,z_)<r*.8){const f=1-distVeh(m,x,z_)/r;m.salud-=(m.mo.carro?38:55)*f+6;m.vx+=(m.x-x)/r*f;m.vy+=(m.y-z_)/r*f;m.vz=Math.max(m.vz,.5*f);m.alt+=.15}}
 function avanzarLanzados(){for(let i=lanzados.length-1;i>=0;i--){const q=lanzados[i];q.n--;q.vy-=.045;const nx=q.x+q.vx,nz=q.z+q.vz;let choco=false;if(q.y<alturaTerreno(nx,nz)+34&&dentro(nx,nz)&&choca(nx,nz,q.y>alturaTerreno(nx,nz)+7)){q.vx*=-.35;q.vz*=-.35;choco=true}else{q.x=nx;q.z=nz}q.y+=q.vy;const s=pisoEn(q.x,q.z)+.9;if(q.y<s){q.y=s;q.vy*=-.42;q.vx*=.7;q.vz*=.7;choco=true}
   q.m.position.set(q.x,q.y,q.z);q.m.rotation.x+=.22;q.m.rotation.z+=.13;if(q.id=='molotov')llama(q.x,q.y+1,q.z,.5);
   if((q.id=='molotov'&&choco)||q.n<=0){S.remove(q.m);lanzados.splice(i,1);if(q.id=='molotov'){incendiar(q.x,q.z,17,420);destellar(q.x,q.y+4,q.z,'#ff8a3a',5);sacudir(.3);sonar('explosion',q.x,q.z);for(let j=0;j<26;j++)llama(q.x+azarE(-9,9),q.y,q.z+azarE(-9,9),1.5)}else{explotar(q.x,q.y,q.z);danoArea(q.x,q.z,46,24)}ruidoCerca(420,q.x,q.z)}}
  if(t%12==0)for(const f of fuegos){for(const e of z)if(Math.hypot(e.x-f.x,e.y-f.z)<f.radio){e.h-=.9;e.golpe=6;e.dx=e.dz=0;llama(e.x,pisoEn(e.x,e.y)+6,e.y,1.1)}if(Math.hypot(p.x-f.x,p.y-f.z)<f.radio-2&&salto<4)lastimar(4)}}
-/* El ruido atrae: los infectados cercanos se ponen en alerta. */
-function ruidoCerca(r,x=p.x,z_=p.y){for(const e of z)if(Math.hypot(e.x-x,e.y-z_)<r)e.alerta=true}

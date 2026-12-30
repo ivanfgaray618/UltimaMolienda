@@ -67,8 +67,8 @@ float caustica_(sampler2D r,vec2 p,float t){float a=texture2D(r,p*.031+vec2(t*.0
 `;
 /* Viste un MeshStandardMaterial. Opciones: tipo de relieve, escala, fuerza, manchas y las capas que se activan.
    mundo: coordenadas de mundo (suelo, calles). Sin él se usan las del propio objeto, que no "nadan" al moverse. */
-function vestir(mat,{tipo='estuco',esc=.06,fue=1,man=.35,mundo=false,charcos=false,oculta=true,nocturno=false,viento=false,brote=null,suelo=false,cuerpo=false,muro=false,porVertice=false,pelaje=false,causticas=false,reposo=false,env=0}={}){
- const D=[mundo&&'REL_MUNDO',charcos&&'CHARCOS',oculta&&'OCULTA',nocturno&&'NOCTURNO',viento&&'VIENTO',brote&&'BROTE',suelo&&'SUELO',cuerpo&&'CUERPO',muro&&'MURO',porVertice&&'PBR_VERTICE',pelaje&&'PELAJE',causticas&&'CAUSTICAS',reposo&&'REPOSO',!mundo&&!oculta&&'ENTIDAD'].filter(Boolean),cab=D.map(x=>'#define '+x+'\n').join('');
+function vestir(mat,{tipo='estuco',esc=.06,fue=1,man=.35,mundo=false,charcos=false,oculta=true,nocturno=false,viento=false,brote=null,suelo=false,cuerpo=false,muro=false,porVertice=false,pelaje=false,causticas=false,reposo=false,follaje=false,env=0}={}){
+ const D=[mundo&&'REL_MUNDO',charcos&&'CHARCOS',oculta&&'OCULTA',nocturno&&'NOCTURNO',viento&&'VIENTO',brote&&'BROTE',suelo&&'SUELO',cuerpo&&'CUERPO',muro&&'MURO',porVertice&&'PBR_VERTICE',pelaje&&'PELAJE',causticas&&'CAUSTICAS',reposo&&'REPOSO',follaje&&'FOLLAJE',!mundo&&!oculta&&'ENTIDAD'].filter(Boolean),cab=D.map(x=>'#define '+x+'\n').join('');
  mat.extensions={derivatives:true};if(env){mat.envMapIntensity=env;mat.envMap=ENTORNO;conEntorno.push(mat)}
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{uRel:{value:relieve(tipo)},uTierra:{value:relieve('piedra')},uRuido:{value:relieve('nube')},uLadri:{value:relieve('ladrillo')},uEsc:{value:esc},uFue:{value:fue},uMan:{value:man},uJug:UNI.jugador,uOcl:UNI.oclusion,uRad:UNI.radioOcl,uNoche:UNI.noche,uTiempo:UNI.tiempo,uSol:{value:SOL},uColSol:UNI.colorSol,uBrote:{value:new THREE.Color(brote||'#000')},uViento:UNI.viento,
@@ -243,7 +243,7 @@ n_=vRm*n_;
 n_=normalize(vNormal)+vec3(pert_.xy,0.)*.7;
 #endif
 normal=normalize(n_);
-#ifdef DOUBLE_SIDED
+#if defined(DOUBLE_SIDED)&&!defined(FOLLAJE)
 normal*=faceDirection;
 #endif
 }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>

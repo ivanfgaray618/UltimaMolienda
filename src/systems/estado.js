@@ -8,7 +8,7 @@ let enPartida=false;
 function limpiarMundo(){finCap=false;salto=vy=0;voltereta=recarga=recargando=0;congelado=0;modo=0;civ=[];if(typeof cadaveres!='undefined'){for(const q of cadaveres)S.remove(q.m);cadaveres.length=0;for(const q of lanzados)S.remove(q.m);lanzados.length=0;for(const q of fuegos)q.n=1;balas.length=tareas.length=0;restaurarCosas()}}
 function nuevo(){limpiarMundo();tJugado=ultAuto=0;enPartida=true;
  p={x:inicioFlota[0],y:inicioFlota[1],h:100,vx:0,vy:0,plata:350,bajas:0,arma:'pistola',armas:{},carg:{},mun:{},moto:null};darArma('machete');darArma('pistola',36);darArma('molotov',2);
- th=flota.rotation.y;hora=.765;cap=0;adoptar(personaje.mascota);poblarMotos();z=[];for(let i=0;i<34;i++){const e=zombi();if(e)z.push(e)}
+ th=flota.rotation.y;hora=.765;cap=0;adoptar(personaje.mascota);poblarMotos();z=[];for(let i=0;i<34;i++){const e=zombi();if(e)z.push(e)}poblarVictimas(true);
  cajas=[];for(let i=0;i<34;i++){const q=cercaDe(60,1500);if(q)cajas.push({...q,tipo:cajaAzar(i)})}
  decir('La última molienda','Vuelves a Villeta, la Ciudad Dulce, a buscar a tu abuela. '+textoControles(),[['Empezar',()=>{decir('Capítulo 1',textoCap(0))}]])}
 /* Cajas: munición, salud, plata y, a veces, un arma nueva. */
@@ -30,19 +30,19 @@ function mallasCerca(origen,direccion,ancho,lejos){const l=[];for(const e of[...
 /* Lo que hay bajo el cursor en la vista isométrica: un infectado o un punto del relieve. */
 function mirarIso(){CIso.updateMatrixWorld();tirador.setFromCamera({x:cursorX,y:cursorY},CIso);tirador.near=0;tirador.far=1500;const o=tirador.ray.origin,d=tirador.ray.direction,r=cuerpoEnRayo(mallasCerca(o,d,9,1500));if(r&&!r.e.civil)return r;
  /* Enganche: si el cursor queda pegado a un infectado (o la cámara se corre bajo el cursor), cuenta como apuntarle. */
- let cerca=[2.6,4.5,6.5][ayuda],pegado;for(const e of z){if(!(e.h>0))continue;_pv.set(e.x,pisoEn(e.x,e.y)+(e.sin[0]&&e.sin[2]?2:6),e.y);const l=tirador.ray.distanceToPoint(_pv);if(l<cerca){cerca=l;pegado={e,parte:'torso',punto:_pv.clone()}}}if(pegado)return pegado;
+ let cerca=[2.6,4.5,6.5][ayuda],pegado;for(const e of z){if(!(e.h>0))continue;_pv.set(e.x,pisoEn(e.x,e.y)+(tendido(e)?2:6),e.y);const l=tirador.ray.distanceToPoint(_pv);if(l<cerca){cerca=l;pegado={e,parte:'torso',punto:_pv.clone()}}}if(pegado)return pegado;
  let h=alturaTerreno(p.x,p.y),x,z_;for(let i=0;i<7;i++){const a=(h-o.y)/d.y;x=o.x+d.x*a;z_=o.z+d.z*a;h+=(alturaTerreno(x,z_)-h)*.8}return{punto:_po.set(x,h,z_).clone(),suelo:true}}
 function puntoMira(){if(enIso())return miraIso?miraIso.punto:new THREE.Vector3(p.x+Math.sin(th)*60,0,p.y+Math.cos(th)*60);const d=60+Math.max(-.4,Math.min(.4,incl))*160;return new THREE.Vector3(p.x+Math.sin(th)*d,0,p.y+Math.cos(th)*d)}
 /* Trayectoria del disparo. En isométrico sale del jugador hacia el cursor; en tercera persona, del centro de la cámara. */
 function impacto(err,alcance=320){let desde=0;const o=new THREE.Vector3(),iso=enIso();
  if(iso){o.set(p.x,pisoEn(p.x,p.y)+salto+(p.moto?7:6.6),p.y);const m=miraIso;if(m&&m.e&&m.e.h>0)dir.copy(m.punto).sub(o).normalize();else{const q=puntoMira();dir.set(q.x-o.x,0,q.z-o.z);const l=dir.length()||1;dir.y=Math.max(-.6,Math.min(.6,(alturaTerreno(q.x,q.z)+5.6-o.y)/l))*l;dir.normalize();
    /* corrige la altura si hay un infectado alineado, aunque esté más arriba o más abajo en la ladera */
-   let mejor=ayuda==2?.14:ayuda?.09:.055,f;for(const e of z){const ex=e.x-o.x,ez=e.y-o.z,d=Math.hypot(ex,ez);if(d>alcance||d<1)continue;const a=Math.abs(Math.atan2(ex*dir.z-ez*dir.x,ex*dir.x+ez*dir.z));if(a<Math.max(mejor,2.2/d)){mejor=a;f=e}}if(f)dir.set(f.x-o.x,pisoEn(f.x,f.y)+(f.sin[0]&&f.sin[2]?2:6)-o.y,f.y-o.z).normalize()}}
+   let mejor=ayuda==2?.14:ayuda?.09:.055,f;for(const e of z){const ex=e.x-o.x,ez=e.y-o.z,d=Math.hypot(ex,ez);if(d>alcance||d<1)continue;const a=Math.abs(Math.atan2(ex*dir.z-ez*dir.x,ex*dir.x+ez*dir.z));if(a<Math.max(mejor,2.2/d)){mejor=a;f=e}}if(f)dir.set(f.x-o.x,pisoEn(f.x,f.y)+(tendido(f)?2:6)-o.y,f.y-o.z).normalize()}}
  else{C.updateMatrixWorld();C.getWorldDirection(dir);o.copy(C.position);desde=modo==2?0:Math.hypot(o.x-p.x,o.z-p.y)}
  dir.x+=(Math.random()-.5)*err*2;dir.y+=(Math.random()-.5)*err*(iso?.7:2);dir.z+=(Math.random()-.5)*err*2;dir.normalize();
- if(ayuda&&!iso){let mejor=[0,.035,.09][ayuda],fijo;for(const e of z)for(const h of e.sin[0]&&e.sin[2]?[2]:[5.5,8.2]){const v=new THREE.Vector3(e.x,pisoEn(e.x,e.y)+h,e.y).sub(o),a=dir.angleTo(v);if(a<mejor){mejor=a;fijo=v.normalize()}}if(fijo)dir.lerp(fijo,ayuda==1?.6:1).normalize()}
+ if(ayuda&&!iso){let mejor=[0,.035,.09][ayuda],fijo;for(const e of z)for(const h of tendido(e)?[2]:[5.5,8.2]){const v=new THREE.Vector3(e.x,pisoEn(e.x,e.y)+h,e.y).sub(o),a=dir.angleTo(v);if(a<mejor){mejor=a;fijo=v.normalize()}}if(fijo)dir.lerp(fijo,ayuda==1?.6:1).normalize()}
  let fin=desde,pared=false,suelo=false;while(fin<desde+alcance){const x=o.x+dir.x*fin,y=o.y+dir.y*fin,w=o.z+dir.z*fin,piso=pisoEn(x,w);if(y<piso){suelo=true;break}if(!dentro(x,w)||(y<piso+38&&choca(x,w,y>piso+7,true))){pared=true;break}fin+=1.5}
  tirador.set(o,dir);tirador.near=desde;tirador.far=fin;const r=cuerpoEnRayo(mallasCerca(o,dir,10,fin+4));if(r)return r;
- let cerca_,dc=fin;for(const e of z)for(const h of e.sin[0]&&e.sin[2]?[2]:[2.5,5.5,8.2]){_pv.set(e.x,pisoEn(e.x,e.y)+h,e.y);const d=_pq.copy(_pv).sub(o).dot(dir);if(d>desde&&d<dc&&tirador.ray.distanceToPoint(_pv)<1.9){dc=d;cerca_=e}}
+ let cerca_,dc=fin;for(const e of z)for(const h of tendido(e)?[2]:[2.5,5.5,8.2]){_pv.set(e.x,pisoEn(e.x,e.y)+h,e.y);const d=_pq.copy(_pv).sub(o).dot(dir);if(d>desde&&d<dc&&tirador.ray.distanceToPoint(_pv)<1.9){dc=d;cerca_=e}}
  if(cerca_)return{e:cerca_,parte:'torso',punto:o.clone().addScaledVector(dir,dc)};
  return{punto:o.clone().addScaledVector(dir,fin),pared,suelo}}

@@ -1,8 +1,8 @@
 /* Física del jugador: aceleración y fricción, pendientes, agua, salto, aterrizaje y voltereta. */
 let salto=0,vy=0,anda=0,voltereta=0,enfriaV=0,aplasta=0;
-function saltar(){if(!pausa&&modo==0&&!p.moto&&vy==0&&(salto<.1||salto==6)&&!p.tumbado){vy=.9;aplasta=-.12}}
+function saltar(){if(!pausa&&forcejear())return;if(!pausa&&modo==0&&!p.moto&&vy==0&&(salto<.1||salto==6)&&!p.tumbado){vy=.9;aplasta=-.12}}
 function mover(o,dx,dy){const s=typeof p!='undefined'&&o===p&&salto>2,r=o===p?RADIO_JUGADOR:o.r_||3;let ok=true;const q=chocaAuto(o.x,o.y,1.6)?null:1;if(libre(o.x+dx,o.y,r,s)&&!(q&&chocaAuto(o.x+dx,o.y,1.6)))o.x+=dx;else ok=false;if(libre(o.x,o.y+dy,r,s)&&!(q&&chocaAuto(o.x,o.y+dy,1.6)))o.y+=dy;else ok=false;return ok}
-function esquivar(){if(pausa||modo!=0||p.moto||voltereta>0||enfriaV>0||salto>.5||p.tumbado)return;const [dx,dy]=direccionPedida(),l=Math.hypot(dx,dy);p.vdx=l>.1?dx/l:Math.sin(th);p.vdy=l>.1?dy/l:Math.cos(th);voltereta=20;enfriaV=46;polvareda(p.x,p.y,6,.9);sonar('machete')}
+function esquivar(){if(!pausa&&forcejear())return;if(pausa||modo!=0||p.moto||voltereta>0||enfriaV>0||salto>.5||p.tumbado)return;const [dx,dy]=direccionPedida(),l=Math.hypot(dx,dy);p.vdx=l>.1?dx/l:Math.sin(th);p.vdy=l>.1?dy/l:Math.cos(th);voltereta=20;enfriaV=46;polvareda(p.x,p.y,6,.9);sonar('machete')}
 /* WASD o palanca táctil → dirección en el mundo. En isométrico es relativa a la pantalla. */
 function direccionPedida(){let av=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0),lat=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0);
  if(toque){av=Math.max(-1,Math.min(1,(toque.y0-toque.y)/40));lat=Math.max(-1,Math.min(1,(toque.x-toque.x0)/40))}
@@ -10,7 +10,8 @@ function direccionPedida(){let av=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0),la
  const n=Math.max(1,Math.hypot(av,lat)),a=enIso()?giroIso+Math.PI:th,fx=Math.sin(a),fz=Math.cos(a);return[(fx*av-fz*lat)/n,(fz*av+fx*lat)/n,av,lat]}
 function caminar(){
  const [dx,dy]=direccionPedida(),pide=Math.hypot(dx,dy),aire=salto>.05,agua_=enAgua(p.x,p.y),corre=k.shift&&!apunta&&pide>.1;
- if(p.tumbado>0){p.tumbado--;p.vx*=.93;p.vy*=.93}
+ if(p.agarre){p.vx=p.vy=0}
+ else if(p.tumbado>0){p.tumbado--;p.vx*=.93;p.vy*=.93}
  else if(voltereta>0){const f=voltereta/20;p.vx=p.vdx*(1.05+f*.75);p.vy=p.vdy*(1.05+f*.75);if(voltereta%3==0)estela(heroe,'#ff8a3a',14,.3);if(--voltereta==0)polvareda(p.x,p.y,4,.6)}
  else{const m=pide>.1?Math.max(.62,Math.min(1.15,1-pendienteEn(p.x,p.y,dx/pide,dy/pide)*.75)):1,v=(apunta||p.robando?.32:corre?1.05:.6)*m*(agua_?.5:1)*(recargando?.85:1)*(1-(armaActual().peso||0)),q=aire?.045:pide>.1?.16:.24;p.vx+=(dx*v-p.vx)*q;p.vy+=(dy*v-p.vy)*q}
  if(enfriaV>0)enfriaV--;const x0=p.x,y0=p.y,ok=mover(p,p.vx,p.vy);if(!ok){p.vx=p.x-x0;p.vy=p.y-y0}const paso_=Math.hypot(p.x-x0,p.y-y0);const antesP=Math.floor(anda*.35/Math.PI);anda+=paso_;

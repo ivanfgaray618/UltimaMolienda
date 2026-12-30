@@ -4,10 +4,6 @@ const azarE=(a,b)=>a+Math.random()*(b-a);
 /* Hit-stop: congela la simulación unos ticks (1/60 s) para que el impacto pese. */
 function pausaGolpe(n){if(AJ.golpe)congelado=Math.max(congelado,n)}
 function sacudir(f){vibrar(f);if(conSacudida)sacudida=Math.min(1,sacudida+f)}
-/* Fuente de la plaza */
-const charco=new THREE.Mesh(new THREE.CircleGeometry(34,48),matRio);charco.rotation.x=-Math.PI/2;charco.position.set(0,2.8,165);pq.add(charco);mallasSuelo.push(charco);
-const fuente_=new Molde().torno('#b9b1a2',[[37,0],[37.5,1],[36.5,2.6],[36.8,3.6],[35.6,4],[34,3.6],[33.6,0]],0,0,0,{s:48}).torno('#c9c2b4',[[7,0],[5,2],[3,5],[2.6,12],[4,13.4],[12,15],[13,16.4],[12,16.4],[3,14.8],[1.6,16],[1.4,22],[5,23],[5.6,24],[0,23.6]],0,0,0,{s:24}).malla(superficie('#ffffff',{tipo:'piedra',esc:.06,fue:.7},{vertexColors:true}));
-fuente_.position.set(0,2.4,165);pq.add(fuente_);
 /* --- Partículas: un solo dibujo por tipo de mezcla --- */
 const uPart={escala:{value:400},amb:{value:new THREE.Color(1,1,1)},luzV:{value:new THREE.Vector3(0,1,0)}};
 class Nube{constructor(n,suma){this.n=n;this.i=0;this.suma=suma;this.vivas=[];
@@ -85,9 +81,8 @@ function avanzarEfectos(){
  if(nivelParticulas>.5){const R_=enIso()?110:90,x=p.x+azarE(-R_,R_),z_=p.y+azarE(-R_,R_);
   if(t%3==0)humos.echar(x,alturaTerreno(x,z_)+azarE(4,40),z_,{vx:.05,vy:-.03,vz:.03,color:'#b8b0a4',tam:azarE(.25,.5),vida:160,roce:1,alfa:.5});
   if(t%7==0&&luzNoche>.4)brasas.echar(x,alturaTerreno(x,z_)+azarE(2,12),z_,{vx:azarE(-.05,.05),vy:azarE(-.01,.03),vz:azarE(-.05,.05),color:'#c8ff5a',luz:2,tam:.7,vida:130,roce:1});
-  if(Math.hypot(p.x-fuenteXZ[0],p.y-fuenteXZ[1])<260)for(let i=0;i<3;i++){const a=Math.random()*6.3;humos.echar(fuenteXZ[0]+Math.cos(a)*3,pq.position.y+27,fuenteXZ[1]+Math.sin(a)*3,{vx:Math.cos(a)*.3,vy:.42,vz:Math.sin(a)*.3,color:'#b9d4dc',tam:.7,crece:.02,vida:46,grav:.03,roce:1,alfa:.6})}}
+  }
 }
-const fuenteXZ=mundoLocal(0,165);
 /* Lo que se actualiza una vez por fotograma dibujado */
 const _dt=new THREE.Vector3(),_vf=new THREE.Vector3();
 function efectos(cam){cuadro++;brasas.subir();humos.subir();

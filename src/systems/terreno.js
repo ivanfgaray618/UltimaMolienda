@@ -20,8 +20,8 @@ function pisoEn(x,z){const h=alturaTerreno(x,z);if(!dentro(x,z))return h;const e
 const LV=2800,veredas=new Uint8Array(LV*LV);
 function pisarVereda(x,z,v){const i=x/2.5|0,j=z/2.5|0;if(i>=0&&j>=0&&i<LV&&j<LV)veredas[j*LV+i]=v}
 function realce(x,z){const v=veredas[(z/2.5|0)*LV+(x/2.5|0)],[lx,lz]=local(x,z);
- if(Math.abs(lx)<110&&lz>130&&lz<350)return 2.4;if(Math.abs(lx)<50&&Math.abs(lz)<100)return 2;
- const dx=x-AL.x,dz=z-AL.z;if(Math.abs(dx)<115&&Math.abs(dz)<115&&Math.abs(dx*AL.c-dz*AL.s)<80&&Math.abs(dx*AL.s+dz*AL.c)<71)return 2.4;
+ if(v==2)return 2.7;if(lx>-64&&lx<345&&lz>125&&lz<455&&enPoli(lx,lz,contornoPlaza))return PLAZA_ALTO;if(Math.abs(lx)<50&&Math.abs(lz)<100)return 2;
+ const dx=x-AL.x,dz=z-AL.z;if(Math.abs(dx)<115&&Math.abs(dz)<115&&Math.abs(dx*AL.c-dz*AL.s)<80&&Math.abs(dx*AL.s+dz*AL.c)<71)return 1;
  const fx=x-lugares[0][1]-68,fz=z-lugares[0][2]+6;if(Math.abs(fx)<130&&Math.abs(fz)<130){const c_=Math.cos(2.04),s=Math.sin(2.04),a=-(fx*c_-fz*s),b=fx*s+fz*c_;if(a>-30&&a<90&&b>-87&&b<13)return 2.1}
  return v?.85:0}
 const enAgua=(x,z)=>dentro(x,z)&&grid[idx(x,z)]!=2&&profundidadCauce(x,z)>5;
@@ -52,7 +52,7 @@ async function cargarTerreno(){
   actualizarMallaTerreno();
   for(const [obj,x,z,y] of objetosTerreno)obj.position.y=y+alturaTerreno(x,z);
   for(const actualizar of actualizadoresTerreno)actualizar();
-  /* con todo ya apoyado en el relieve, lo inmóvil se junta en pocas mallas */fusionarEstaticos(ig);fusionarEstaticos(al);fusionarEstaticos(flota);fusionarEstaticos(pq,[charco,pisoPlaza,fuente_]);
+  /* con todo ya apoyado en el relieve, lo inmóvil se junta en pocas mallas */fusionarEstaticos(ig);fusionarEstaticos(al);fusionarEstaticos(flota);fusionarEstaticos(pq,[]);
   credito.textContent='Mapa © OpenStreetMap · Relieve Copernicus DEM GLO-30 (local, DLR/Airbus)';
  }catch(error){
   console.error('No se pudo cargar el DEM Copernicus local:',error);

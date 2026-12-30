@@ -17,7 +17,7 @@ const listaPartidas=()=>RANURAS_G.map(r=>({r,d:leerPartida(r)})).filter(q=>q.d).
 function cargarPartida(ranura){const d=leerPartida(ranura);if(!d)return false;limpiarMundo();vestirHeroe(d.personaje);
  p={vx:0,vy:0,moto:null,...d.p};for(const id in ARMAS){if(p.armas[id]){if(!(p.carg[id]>=0))p.carg[id]=0;if(!(p.mun[id]>=0))p.mun[id]=0}}
  cap=Math.max(0,Math.min(5,d.cap|0));hora=d.hora;th=d.th;tJugado=d.jugado||0;poblarMotos();for(const m of d.motos){if(!MODELOS_MOTO[m.id])continue;const n=nuevaMoto(m.id,m.x,m.y,m.r,{color:m.color,salud:m.salud,mia:m.mia,usada:true});if(m.monta)montar(n)}
- z=d.z.filter(e=>TIPOS_Z[e.tipo]).map(e=>({...crearInfectado({x:e.x,y:e.y},e.tipo),h:e.h,sin:e.sin}));cajas=d.cajas;
+ z=d.z.filter(e=>TIPOS_Z[e.tipo]).map(e=>({...crearInfectado({x:e.x,y:e.y},e.tipo),h:e.h,sin:e.sin}));poblarVictimas(false);cajas=d.cajas;
  if(!p.moto&&!libre(p.x,p.y,RADIO_JUGADOR)){for(let r=5;r<60;r+=5)for(let a=0;a<6.3;a+=.5){const x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;if(libre(x,y,RADIO_JUGADOR)){p.x=x;p.y=y;r=99;break}}}
  adoptar(personaje.mascota);enPartida=true;focoListo=false;aviso='Partida cargada';avisoT=110;return true}
 /* Guardado automático: al pasar de capítulo, cada minuto de juego y al cerrar la pestaña. */
