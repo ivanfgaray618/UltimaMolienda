@@ -118,7 +118,7 @@ function reflejar(cam){const x=UNI.jugador.value.x,z_=UNI.jugador.value.z,quiere
  const v=cam.isOrthographicCamera?camRefO:camRefP;v.copy(cam,false);v.layers.set(0);cam.getWorldPosition(_ra);cam.getWorldDirection(_rb).add(_ra);
  const up=v.up.set(0,1,0).applyQuaternion(cam.quaternion);espejo(_ra.sub(_pl)).add(_pl);espejo(_rb.sub(_pl)).add(_pl);espejo(up);v.position.copy(_ra);v.lookAt(_rb);v.updateMatrixWorld();v.projectionMatrix.copy(cam.projectionMatrix);v.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
  UNI.matReflejo.value.copy(sesgo_).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);UNI.corte.value.set(_n.x,_n.y,_n.z,-_n.dot(_pl)+.3);const o=UNI.oclusion.value;UNI.oclusion.value=0;UNI.conReflejo.value=0;
- R.shadowMap.needsUpdate=false;R.setRenderTarget(rtReflejo);R.clear();R.render(S,v);UNI.corte.value.set(0,0,0,1);UNI.oclusion.value=o;UNI.conReflejo.value=1}
+ R.shadowMap.needsUpdate=false;/* la textura no puede leerse mientras se dibuja en ella */UNI.reflejo.value=null;R.setRenderTarget(rtReflejo);R.clear();R.render(S,v);UNI.reflejo.value=rtReflejo.texture;UNI.corte.value.set(0,0,0,1);UNI.oclusion.value=o;UNI.conReflejo.value=1}
 const vpAnterior=new THREE.Matrix4(),_vp=new THREE.Matrix4();let camAnterior=null,tAnterior=0;
 function renderizar(cam){
  R.info.reset();

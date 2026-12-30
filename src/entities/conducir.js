@@ -1,0 +1,25 @@
+/* Manejar: subirse y bajarse, caja de cambios, pito y averías. */
+/* Primero camina hasta la puerta y luego se acomoda. Si algo lo impide, se sube directo. */
+const N_SENTAR=20;
+function puertaDe(m){const [fx,fz]=adelante(m.r),la=m.mo.carro?m.mo.w/2+2.6:3.4,at=m.mo.carro?-.6:-1.2;let s=1;/* al volante se entra por la izquierda; a la moto, por el lado que quede más cerca */if(!m.mo.carro&&(p.x-m.x)*fz-(p.y-m.y)*fx<0)s=-1;return[m.x+fz*la*s+fx*at,m.y-fx*la*s+fz*at,s]}
+function subirse(m){if(p.entra||p.moto)return;const [x,y,s]=puertaDe(m);p.entra={m,s,n:0,f:0,cx:p.x,cy:p.y,lib:libre(x,y,1.2)&&!!m.mo.carro||!m.mo.carro};p.robando=null;salto=vy=0;voltereta=0;fuego=tiro=false}
+/* Rodea el carro por la trompa o la cola si está del otro lado */
+function avanzarEntrada(){const e=p.entra,m=e.m;if(m.salud<=0||!motos.includes(m)||p.agarre||p.tumbado>0||Math.hypot(m.vx||0,m.vy||0)>.6||(m.piloto)){p.entra=null;return}e.n++;const [x,y,s]=puertaDe(m);p.vx=p.vy=0;
+ if(!e.f){const [fx,fz]=adelante(m.r);let tx=x,ty=y;if(m.mo.carro){const u=(p.x-m.x)*fz-(p.y-m.y)*fx,w=(p.x-m.x)*fx+(p.y-m.y)*fz,A=m.mo.w/2+2.4,B=m.mo.l/2+2.6;if(u<A-.6){const k_=e.lado||(e.lado=w>=0?1:-1);if(u<-A+1&&Math.abs(w)<B-.5){tx=m.x-fz*A+fx*B*k_;ty=m.y+fx*A+fz*B*k_}else{tx=m.x+fz*(A+.4)+fx*B*k_;ty=m.y-fx*(A+.4)+fz*B*k_}}}
+  const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),v=Math.min(1.02,d);if(d>.01){p.x+=dx/d*v;p.y+=dy/d*v;p.vx=dx/d*v;p.vy=dy/d*v;anda+=v;e.r=Math.atan2(dx,dy)}if(Math.hypot(x-p.x,y-p.y)<.5||e.n>110){e.f=1;e.n=0;e.x=p.x;e.y=p.y;if(m.mo.carro)sonar('puerta',m.x,m.y)}}
+ else if(e.n>=N_SENTAR){p.entra=null;if(m.mo.carro)sonar('puerta',m.x,m.y);montar(m);sonar('arranque',m.x,m.y);m.arranca=16}}
+/* Postura al subirse (f de 0 a 1) y al bajarse */
+function posarEntrada(u,e){const q=p.entra;let f=q&&q.f?q.n/N_SENTAR:0,m=q&&q.m;if(!q&&p.sale>0){f=p.sale/14;m=p.saleDe}if(!f||!m)return false;f=f*f*(3-2*f);const c_=m.mo.carro,s=q?q.s:1,[fx,fz]=adelante(m.r);
+ heroe.rotation.y=heroeR=lerpAng(q?q.r||m.r:m.r,m.r,Math.min(1,f*1.6));const lx=fz*s,lz=-fx*s;if(q){const d=(c_?m.mo.w/2+2.6-m.mo.w*.24:3.4)*f;heroe.position.x-=lx*d;heroe.position.z-=lz*d}heroe.position.y+=Math.sin(f*Math.PI)*(c_?.5:1.7)-(c_?f*1.2:0);
+ u.tronco.rotation.x=.05+Math.sin(f*Math.PI)*.55;e[0].rotation.x=-1.25*f;e[0].userData.art.rotation.x=1.1*f;e[2].rotation.x=-1.25*Math.max(0,f*1.6-.6);e[2].userData.art.rotation.x=1.1*Math.max(0,f*1.6-.6);if(!c_)e[s>0?0:2].rotation.z=(s>0?-1:1)*Math.sin(f*Math.PI)*.9;e[1].rotation.set(-1*f,0,.1);e[3].rotation.set(-1.1*Math.sin(f*Math.PI)-.6*f,0,-.3);enMano[p.arma].visible=false;return true}
+/* Caja automática: hasta qué fracción de la velocidad máxima llega cada marcha */
+const TOPE_M=[0,.17,.35,.56,.79,1.12],FUERZA_M=[1.25,1.1,1,.94,.9];
+function cajaDeCambios(m,vf,gas){const f=Math.max(0,vf)/m.mo.max,n=m.mo.tipo=='scooter'?1:5;if(m.cambio>0)m.cambio--;let i=m.nM||1;if(n==1)i=1;else{if(f>TOPE_M[i]*.97&&i<n&&gas>0){i++;m.cambio=7;if(p.moto===m)sonar('cambio')}else if(i>1&&f<TOPE_M[i-1]*.82)i--}m.nM=i;const a=n==1?0:TOPE_M[i-1]*.62,b=n==1?1:TOPE_M[i],r=vf<-.02?Math.min(1,-vf/.35)*.6:.16+.84*Math.max(0,Math.min(1,(f-a)/(b-a)));m.rpm=(m.rpm||0)+((m.cambio>0?r*.7:Math.max(r,gas>0?.3:0))-(m.rpm||0))*.22;m.marcha=vf<-.03?'R':Math.abs(vf)<.03&&gas<=0?'N':n==1?'D':i;
+ /* averiado pierde fuerza y tose */const mal=m.salud<35?.62+.38*m.salud/35:1,tose=m.salud<25&&t%90<9?0:1;return(m.cambio>0?.25:FUERZA_M[i-1])*mal*tose*(m.arranca>0?(m.arranca--,.1):1)}
+/* El pito espanta a los conductores... y llama a los infectados */
+let ultPito=0;
+function tocarPito(){const m=p.moto;if(!m||pausa||t-ultPito<18)return;ultPito=t;sonar(m.mo.carro?'pito':'pitoMoto',m.x,m.y);ruidoCerca(320,m.x,m.y);for(const q of motos)if(q.piloto&&Math.hypot(q.x-m.x,q.y-m.y)<120)q.piloto.apura=200}
+Object.assign(sonidos,{puerta:v=>{golpeRuido(.09,900,.9*v,'lowpass',160);tono('triangle',150,70,.07,.4*v)},cambio:v=>{golpeRuido(.05,1500,.18*v,'bandpass',600)},arranque:v=>{for(let i=0;i<4;i++)setTimeout(()=>ac&&golpeRuido(.07,520,.45*v,'bandpass',260),i*75);setTimeout(()=>ac&&tono('sawtooth',46,82,.34,.3*v),310)},
+ pito:v=>{for(const f of[392,494])tono('square',f,f*.995,.42,.13*v)},pitoMoto:v=>tono('square',610,606,.26,.15*v),chapuzon:v=>{golpeRuido(.55,1500,.9*v,'lowpass',260);tono('sine',170,60,.22,.3*v)},brazada:v=>golpeRuido(.28,900,.3*v,'bandpass',420),burbujas:v=>{for(let i=0;i<5;i++)setTimeout(()=>ac&&tono('sine',azarE(260,420),azarE(520,820),.07,.12*v),i*70)}});
+/* El Willys de la abuela, parqueado cerca de la terminal */
+function ponerWillysRosa(){const r0=flota.rotation.y;for(let d=46;d<170;d+=9)for(let a=0;a<6.28;a+=.35){const x=inicioFlota[0]+Math.cos(a)*d,y=inicioFlota[1]+Math.sin(a)*d,r=r0+Math.PI/2,q={mo:MODELOS_MOTO.willys,x,y,r};if(!libreVeh(q,x,y)||chocaAuto(x,y,11)||!lineaLibre(inicioFlota[0],inicioFlota[1],x,y))continue;let sale=0;for(const s of[1,-1])if(libreVeh(q,x+Math.sin(r)*22*s,y+Math.cos(r)*22*s))sale++;if(sale<2)continue;const m=nuevaMoto('willys',x,y,r,{color:'#8a2a20',mia:true,rosa:true});return m}}

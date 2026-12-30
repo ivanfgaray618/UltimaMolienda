@@ -8,7 +8,7 @@ onkeydown=e=>{const n=traducir(e);usarMando(false);if(n=='tab'&&!pausa){e.preven
  if(n=='m'&&!e.repeat&&!pausa){e.preventDefault();abrirMapa();return}
  if(mapaVisible&&(n=='m'||n=='escape')){e.preventDefault();e.mapaHandled=true;e.stopImmediatePropagation();cerrarMapa();return}
  if(pausa||e.ctrlKey||e.metaKey)return;k[n]=1;if(n==' '||n.startsWith('arrow'))e.preventDefault();if(e.repeat)return;
- if(n=='e')accion();else if(n==' ')saltar();else if(n=='c')esquivar();else if(n=='r')recargarArma();else if(n=='q')girarIso(e.shiftKey?-1:1);else if(n=='v'&&modo==0)cambiarVista();else if(n=='x')cambiarHombro();else if(n=='l'){linterna=!linterna}else if(n=='+'||n=='=')zoomMeta=Math.max(38,zoomMeta-8);else if(n=='-')zoomMeta=Math.min(115,zoomMeta+8);
+ if(n=='e')accion();else if(n==' ')saltar();else if(n=='c')esquivar();else if(n=='r')recargarArma();else if(n=='q')girarIso(e.shiftKey?-1:1);else if(n=='v'&&modo==0)cambiarVista();else if(n=='x')cambiarHombro();else if(n=='l'){linterna=!linterna}else if(n=='h')tocarPito();else if(n=='+'||n=='=')zoomMeta=Math.max(38,zoomMeta-8);else if(n=='-')zoomMeta=Math.min(115,zoomMeta+8);
  else if(n>='1'&&n<='8')elegirArma(ORDEN_ARMAS[n-1])};
 onkeyup=e=>{const n=traducir(e);if(n=='tab')cerrarRueda();delete k[n]};onblur=()=>{for(const i in k)delete k[i];fuego=derecho=false;cerrarRueda()};
 c.oncontextmenu=e=>e.preventDefault();
@@ -24,7 +24,5 @@ c.onpointermove=e=>{if(e.pointerType=='mouse'){if(pausa||ruedaAbierta)return;mir
  else if(e.pointerId==giraId){if(enIso()&&Math.abs(e.clientX-gx)>90){girarIso(e.clientX>gx?-1:1);gx=e.clientX}else if(!enIso()){mirar((e.clientX-gx)*1.5,e.clientY-gy);gx=e.clientX;gy=e.clientY}}else if(toque&&e.pointerId==toque.id){toque.x=e.clientX;toque.y=e.clientY}};
 c.onpointerleave=()=>borde=0;
 c.onpointerup=c.onpointercancel=e=>{if(e.pointerId==giraId)giraId=null;if(toque&&e.pointerId==toque.id)toque=null};
-function tecla(txt,abajo,der,baja){const b=document.createElement('button');b.textContent=txt;b.className='tecla';b.style.cssText='position:absolute;right:'+der+'px;bottom:'+baja+'px;touch-action:none';b.onpointerdown=abajo;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(txt=='Disparar')fuego=false};document.getElementById('j').append(b)}
-tecla('Armas',()=>ruedaAbierta?cerrarRueda():abrirRueda(),116,36);tecla('Esquivar',()=>esquivar(),116,90);tecla('Apuntar',()=>boton=!boton,8,90);tecla('Disparar',()=>fuego=true,8,36);
 const laser=new THREE.Mesh(cubo,new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,.12,.08),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));laser.scale.set(.25,.25,1);S.add(laser);
 const punto_=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),laser.material);S.add(punto_);

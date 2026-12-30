@@ -18,16 +18,16 @@ function campanario(){apunta=!!(derecho||k.f||boton);recarga--;avisoT--;
  civ=civ.filter(q=>!q.fuera);
  if(!civ.length){const n=salvados;p.mun.pistola+=n*5;p.plata+=n*40;modo=2;z=[];decir('Fin de la oleada','Salvaste a '+n+' de 6 civiles. Ganas '+n*5+' balas de pistola y '+pesos(n*40)+'.',[['Bajar',bajarCampanario],['Otra oleada',oleada]])}}
 /* Un tick de simulación: 1/60 s, sin importar la tasa de refresco del monitor. */
-function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}p.psalto=salto;if(dolor>0)dolor--;avanzarHora();avanzarEfectos();avanzarCadaveres();avanzarLanzados();avanzarBalas();avanzarDestruccion();salpicar();{const w=modo==0&&enAgua(p.x,p.y);UNI.agua.value.set(w?alturaTerreno(p.x,p.y)+ALTURA_AGUA:UNI.agua.value.x,w?1:0)}retroceso*=.84;if(golpeM>0)golpeM--;
+function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}p.psalto=salto;if(dolor>0)dolor--;avanzarHora();avanzarEfectos();avanzarCadaveres();avanzarLanzados();avanzarBalas();avanzarDestruccion();salpicar();{const w=modo==0&&(p.nada||enAgua(p.x,p.y));UNI.agua.value.set(w?alturaTerreno(p.x,p.y)+ALTURA_AGUA:UNI.agua.value.x,w?1:0)}retroceso*=.84;if(golpeM>0)golpeM--;
  if(modo==1){sube+=1/45;const i=Math.min(3,sube|0),f=Math.min(1,sube-i),a=ruta[i],b=ruta[i+1];[p.x,p.y]=mundo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);p.alt=alturaTerreno(p.x,p.y)+a[2]+(b[2]-a[2])*f;anda+=.8;
   if(sube>=4){modo=2;p.alt=0;th=CR+.9;incl=-.6;recargando=0;oleada();decir('El campanario','Hay un rifle apoyado en la baranda. Seis civiles corren hacia la puerta: protégelos. Clic derecho para la mira telescópica, clic para disparar, E para bajar.')}return}
  if(modo==2)return campanario();
  const [ex,ez]=local(p.x,p.y);if(!p.moto&&ex>-52&&ex<-24&&ez>56&&ez<76){modo=1;sube=0;p.alt=alturaTerreno(p.x,p.y);salto=vy=0;return}
- recarga--;if(recargando>0&&--recargando==0)terminarRecarga();apunta=!!(k.f||boton||derecho)&&!ruedaAbierta;th+=borde*.025;
+ recarga--;if(recargando>0&&--recargando==0)terminarRecarga();apunta=!!(k.f||boton||derecho)&&!ruedaAbierta&&!p.nada;th+=borde*.025;
  avanzarMira();const [,,av,lat]=direccionPedida();avanzarMotos();
  if(p.moto){const ti=toque&&enIso();conducir(av,lat,!!k[' ']);if(p.moto&&!enIso()&&!apunta){let d=((p.moto.r-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;th+=d*.09}}else caminar();
  avanzarRobo();avanzarInfectados();avanzarHuidos();avanzarMascotas();cadera--;avisoT--;
- const a=armaActual();if((fuego&&(a.auto||a.cuerpo||tactil))||tiro){if(p.agarre){if(tiro){tiro=false;forcejear()}}else if(recarga<=0&&!voltereta&&!ruedaAbierta&&!p.tumbado){if(a.cuerpo&&p.moto){tiro=false}else{tiro=false;if(!apunta)cadera=30;if(enIso()&&tactil)apuntarSolo();disparar()}}}
+ const a=armaActual();if((fuego&&(a.auto||a.cuerpo||tactil))||tiro){if(p.agarre){if(tiro){tiro=false;forcejear()}}else if(recarga<=0&&!voltereta&&!p.entra&&!p.nada&&!ruedaAbierta&&!p.tumbado){if(a.cuerpo&&p.moto){tiro=false}else{tiro=false;if(!apunta)cadera=30;if(enIso()&&tactil)apuntarSolo();disparar()}}}
  for(const e of z)if(e.h<=0)matar(e);z=z.filter(e=>e.h>0&&Math.hypot(e.x-p.x,e.y-p.y)<1300);const tope=luzNoche>.5?46:34;if(t%(luzNoche>.5?25:45)==0&&z.length<tope){const e=zombi();if(e)z.push(e)}
  cajas=cajas.filter(o=>{if(Math.hypot(o.x-p.x,o.y-p.y)>9)return true;abrirCaja(o);return false});
  if(t%300==0&&cajas.length<44){const q=cercaDe(150,700);if(q)cajas.push({...q,tipo:cajaAzar(t/300)})}

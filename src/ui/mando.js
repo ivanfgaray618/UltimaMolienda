@@ -1,6 +1,6 @@
 /* Mandos: cualquier control que el navegador reconozca. Los de perfil estándar (Xbox, PlayStation, Switch Pro…)
    funcionan solos; los demás arrancan con el orden DirectInput habitual y se pueden reasignar botón por botón. */
-const ACC_MANDO=[['saltar','Saltar o freno de mano'],['esquivar','Esquivar o volver'],['recargar','Recargar'],['interactuar','Interactuar o subir a la moto'],['rueda','Rueda de armas (mantener)'],['siguiente','Siguiente arma o disparar en moto'],['apuntar','Apuntar o frenar en moto'],['disparar','Disparar o acelerar en moto'],['mapa','Mapa'],['menu','Menú de pausa'],['correr','Correr'],['vista','Cambiar de cámara'],['linterna','Linterna'],['acercar','Acercar o alejar'],['girarI','Girar la cámara o cambiar de hombro'],['girarD','Girar la cámara o cámara anterior']];
+const ACC_MANDO=[['saltar','Saltar o freno de mano'],['esquivar','Esquivar o volver'],['recargar','Recargar'],['interactuar','Interactuar o subir a la moto'],['rueda','Rueda de armas (mantener)'],['siguiente','Siguiente arma o disparar en moto'],['apuntar','Apuntar o frenar en moto'],['disparar','Disparar o acelerar en moto'],['mapa','Mapa'],['menu','Menú de pausa'],['correr','Correr o pitar en vehículo'],['vista','Cambiar de cámara'],['linterna','Linterna'],['acercar','Acercar o alejar'],['girarI','Girar la cámara o cambiar de hombro'],['girarD','Girar la cámara o cámara anterior']];
 const EJES_MANDO=[['moverX','Moverse: palanca a la derecha'],['moverY','Moverse: palanca hacia abajo'],['mirarX','Apuntar: palanca a la derecha'],['mirarY','Apuntar: palanca hacia abajo']];
 const PERFIL_ESTANDAR={saltar:'b0',esquivar:'b1',recargar:'b2',interactuar:'b3',rueda:'b4',siguiente:'b5',apuntar:'b6',disparar:'b7',mapa:'b8',menu:'b9',correr:'b10',vista:'b11',linterna:'b12',acercar:'b13',girarI:'b14',girarD:'b15',moverX:'a0+',moverY:'a1+',mirarX:'a2+',mirarY:'a3+'};
 /* DirectInput: cuadrado/X, equis/A, círculo/B, triángulo/Y, y la cruceta como un solo eje (el 9). */
@@ -50,8 +50,8 @@ function leerMando(dt){const g=mandoActual();if(!g||document.hidden)return;
  if(ruedaAbierta){const l=Math.hypot(rx,ry)>.3?[rx,ry]:[x,y];if(Math.hypot(...l)>.3){rx_=l[0]*90;ry_=l[1]*90;moverRueda(0,0)}if(sol_.rueda)cerrarRueda();return}
  const mt=p.moto;palanca.gas=mt?val('disparar')-val('apuntar'):0;
  if(mt){const f=antesM.siguiente;if(pul.siguiente)fuego=tiro=true;if(sol_.siguiente)fuego=false;derecho=miraMando&&f;if(antesM.saltar)k[' ']=1;else if(sol_.saltar)delete k[' ']}
- else{if(pul.disparar)fuego=tiro=true;if(sol_.disparar)fuego=false;derecho=antesM.apuntar;if(pul.saltar)saltar();if(pul.siguiente&&modo==0)cambiarArma(1)}
- if(pul.correr)corriendoM=!corriendoM;if(Math.hypot(x,y)<.2)corriendoM=false;if(corriendoM)k.shift=1;else delete k.shift;
+ else{if(antesM.saltar)k[' ']=1;else if(sol_.saltar)delete k[' '];if(antesM.esquivar)k.c=1;else if(sol_.esquivar)delete k.c;if(pul.disparar)fuego=tiro=true;if(sol_.disparar)fuego=false;derecho=antesM.apuntar;if(pul.saltar)saltar();if(pul.siguiente&&modo==0)cambiarArma(1)}
+ if(pul.correr){if(mt)tocarPito();else corriendoM=!corriendoM}if(Math.hypot(x,y)<.2)corriendoM=false;if(corriendoM)k.shift=1;else delete k.shift;
  if(pul.esquivar)esquivar();if(pul.recargar)recargarArma();if(pul.interactuar)accion();if(pul.rueda)abrirRueda();if(pul.vista&&modo==0)cambiarVista();if(pul.linterna)linterna=!linterna;
  if(pul.acercar)zoomMeta=zoomMeta<=42?95:zoomMeta>80?66:zoomMeta>58?50:40;if(pul.girarI)enIso()?girarIso(1):cambiarHombro();if(pul.girarD)enIso()?girarIso(-1):cambiarVista(-1);if(pul.mapa){abrirMapa();return}if(pul.menu){menu();return}
  if(!enIso()&&(rx||ry)){const s=AJ.sensMando*dt*60*11*Math.min(1,.5+.5*(1-ads)),cu=v=>v*Math.abs(v)*.6+v*.4;const sx=AJ.sensMouse;mirar(cu(rx)*s/sx,cu(ry)*s*.6/sx*(1))}}

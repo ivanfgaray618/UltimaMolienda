@@ -13,7 +13,7 @@ const terrenoMalla=new THREE.Mesh(terrenoGeo,superficie('#ffffff',{tipo:'hierba'
 let profundidadesCauceMalla;
 function actualizarMallaTerreno(){
  const v=terrenoGeo.attributes.position;
- if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(v.count);for(let i=0;i<v.count;i++)profundidadesCauceMalla[i]=profundidadCauce(W/2+v.getX(i),W/2+v.getZ(i))}
+ if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(v.count);for(let i=0;i<v.count;i++){const x=W/2+v.getX(i),z=W/2+v.getZ(i);let d=profundidadCauce(x,z);/* la malla es gruesa: junto al río se hunde toda para no asomar sobre el talud, y la ribera tapa el borde */if(!enOtraCalle(x,z,-1,14))for(let a=0;a<8;a++)d=Math.max(d,profundidadCauce(x+Math.cos(a*.785)*15,z+Math.sin(a*.785)*15));profundidadesCauceMalla[i]=d}}
  /* Bajo las calles el suelo se hunde un poco para que nunca asome entre dos vértices. */
  const cerca2=(x,z)=>{for(const a of[-16,0,16])for(const b of[-16,0,16])if(dentro(x+a,z+b)&&grid[idx(x+a,z+b)]==2)return 1;return 0};
  const hs=new Float32Array(v.count);
@@ -28,7 +28,7 @@ function actualizarMallaTerreno(){
 }
 /* calles y agua reales */
 const superficies={},ANCHO_ANDEN=7,ALTURA_CALLE=.12,ALTURA_ANDEN=.82,ALTURA_AGUA=-4.3;
-const cauceCune=MAPA.agua[0],RADIO_AGUA_CUNE=9,RADIO_CAUCE=13,ANCHO_TALUD=9,PROFUNDIDAD_CAUCE=6.5;
+const cauceCune=MAPA.agua[0],RADIO_AGUA_CUNE=26,RADIO_CAUCE=17,ANCHO_TALUD=13,PROFUNDIDAD_CAUCE=14;
 function profundidadCauce(x,z){
  let distancia2=Infinity;const puntos=cauceCune[1],radio=RADIO_CAUCE+ANCHO_TALUD;
  for(let i=1;i<puntos.length;i++){const [ax,az]=puntos[i-1],[bx,bz]=puntos[i],minX=Math.min(ax,bx)-radio,maxX=Math.max(ax,bx)+radio,minZ=Math.min(az,bz)-radio,maxZ=Math.max(az,bz)+radio;if(x<minX||x>maxX||z<minZ||z>maxZ)continue;
@@ -103,8 +103,8 @@ function agregarPuenteCune(secciones,ancho){
 }
 function agregarMargenesCune(){
  const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),altura=(s,lateral)=>{const [x,z]=puntoSeccion(s,lateral,0);return .05-profundidadCauce(x,z)},talud=(s,l)=>altura(s,l)+(Math.abs(l)<RADIO_CAUCE+ANCHO_TALUD-.1?1.1:-.6);
- agregarCinta('#70695b',secciones,RADIO_CAUCE,RADIO_AGUA_CUNE,altura);
- agregarCinta('#70695b',secciones,-RADIO_AGUA_CUNE,-RADIO_CAUCE,altura);
+ agregarCinta('#70695b',secciones,RADIO_CAUCE,-RADIO_CAUCE,(s,l)=>altura(s,l)+.3);
+ for(const lado of[-1,1])for(const [a,b] of[[30,40],[40,52],[52,64]])for(const tr of tramosLibres(secciones,lado*(a+b)/2,-1))agregarCinta('#574a34',tr,lado>0?b:-a,lado>0?a:-b,(s,l)=>Math.abs(l)>60?-1.2:.3);
  /* El talud va en tres franjas que siguen la curva del corte, un poco por encima de la malla del terreno. */
  for(let i=0;i<3;i++){const a=RADIO_CAUCE+ANCHO_TALUD*(i+1)/3,b=RADIO_CAUCE+ANCHO_TALUD*i/3;agregarCinta('#574a34',secciones,a,b,talud);agregarCinta('#574a34',secciones,-b,-a,talud)}
 }
@@ -126,9 +126,9 @@ function agregarRocasCune(){
  const geo=esculpir(geoEsf(9),(x,y,z)=>{const r=1+Math.sin(x*3.1+y*2.3)*.13+Math.cos(z*4.1-y*1.7)*.1;return[x*r,y*r,z*r]});
  for(let i=0;i<secciones.length;i++){
   const s=secciones[i];if(Math.abs(s.distancia-centro.distancia)>132)continue;
-  const lateral=Math.sin(i*2.17)*RADIO_AGUA_CUNE*.78,[x,z]=puntoSeccion(s,lateral,0),tam=.8+(i*7%9)*.16;
+  const lateral=(i%2?1:-1)*(RADIO_AGUA_CUNE-3+Math.sin(i*2.17)*3),[x,z]=puntoSeccion(s,lateral,0),tam=.8+(i*7%9)*.16;
   const roca=new THREE.Mesh(geo,materiales[i%materiales.length]);roca.position.set(x,0,z);roca.scale.set(tam*1.25,tam*.9,tam);roca.rotation.set(i*.37,i*1.71,i*.23);S.add(roca);apoyarEnTerreno(roca,x,z,ALTURA_AGUA-.35);
-  if(i%3===0){const lado=lateral>0?-1:1,offset=lado*(2+tam),[rx,rz]=puntoSeccion(s,offset,0),pequena=new THREE.Mesh(geo,materiales[(i+1)%materiales.length]),escala=tam*.58;pequena.position.set(rx,0,rz);pequena.scale.set(escala,escala*.8,escala);pequena.rotation.set(i*.61,i*.83,i*.42);S.add(pequena);apoyarEnTerreno(pequena,rx,rz,ALTURA_AGUA-.4)}
+  if(i%3===0){const lado=lateral>0?-1:1,offset=lado*(RADIO_AGUA_CUNE-1+tam),[rx,rz]=puntoSeccion(s,offset,0),pequena=new THREE.Mesh(geo,materiales[(i+1)%materiales.length]),escala=tam*.58;pequena.position.set(rx,0,rz);pequena.scale.set(escala,escala*.8,escala);pequena.rotation.set(i*.61,i*.83,i*.42);S.add(pequena);apoyarEnTerreno(pequena,rx,rz,ALTURA_AGUA-.4)}
  }
 }
 /* ¿Cae el punto dentro de otra calle? Sirve para cortar andenes y líneas en las esquinas. */
@@ -177,7 +177,8 @@ vec3 c=mix(vec3(.2,.17,.11),vec3(.42,.38,.28),g.a)*luz*(cieloAgua*.9+colSol*.45)
 c=mix(vec3(.05,.12,.1)*(cieloAgua+colSol*.3),c,exp(-h*vec3(.42,.26,.3)/max(-t.y,.3)));
 float F=.03+.85*pow(1.-max(dot(n,v),0.),3.5);vec3 ref=cieloAgua;if(conRef>.5){vec4 q=matRef*vec4(w,1.);vec2 p=q.xy/q.w+r*.09;ref=mix(cieloAgua,texture2D(reflejo,p).rgb,.85*step(abs(p.x-.5),.5)*step(abs(p.y-.5),.5));}
 c=mix(c,ref,clamp(F+.1,0.,1.));float e=pow(max(dot(reflect(-sol,n),v),0.),90.);c+=colSol*e*.9;
-float esp=smoothstep(.7,.92,a.a*.55+b.a*.55)*smoothstep(.45,.7,texture2D(nube,w.xz*.021+tiempo*.03).a);c=mix(c,(cieloAgua+colSol*.4)*.8,esp*.5);gl_FragColor=vec4(c,1.);}`});
+float esp=smoothstep(.7,.92,a.a*.55+b.a*.55)*smoothstep(.45,.7,texture2D(nube,w.xz*.021+tiempo*.03).a);c=mix(c,(cieloAgua+colSol*.4)*.8,esp*.5);gl_FragColor=vec4(c,min(1.,.66+F*.5+esp*.3));}`});
+matRio.transparent=true;matRio.side=THREE.DoubleSide;
 const mallasSuelo=[];
 function construirSuperficies(){
  for(const color in superficies){

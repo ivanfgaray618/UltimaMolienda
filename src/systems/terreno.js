@@ -24,7 +24,7 @@ function realce(x,z){const v=veredas[(z/2.5|0)*LV+(x/2.5|0)],[lx,lz]=local(x,z);
  const dx=x-AL.x,dz=z-AL.z;if(Math.abs(dx)<115&&Math.abs(dz)<115&&Math.abs(dx*AL.c-dz*AL.s)<80&&Math.abs(dx*AL.s+dz*AL.c)<71)return 1;
  const fx=x-lugares[0][1]-68,fz=z-lugares[0][2]+6;if(Math.abs(fx)<130&&Math.abs(fz)<130){const c_=Math.cos(2.04),s=Math.sin(2.04),a=-(fx*c_-fz*s),b=fx*s+fz*c_;if(a>-30&&a<90&&b>-87&&b<13)return 2.1}
  return v?.85:0}
-const enAgua=(x,z)=>dentro(x,z)&&grid[idx(x,z)]!=2&&profundidadCauce(x,z)>5;
+const enAgua=(x,z)=>dentro(x,z)&&grid[idx(x,z)]!=2&&profundidadCauce(x,z)>4.8;
 /* Pendiente en una dirección: positiva si se sube. */
 function pendienteEn(x,z,dx,dz){return(alturaTerreno(x+dx*5,z+dz*5)-alturaTerreno(x-dx*5,z-dz*5))/10}
 function apoyarEnTerreno(obj,x,z,y=0){objetosTerreno.push([obj,x,z,y]);obj.position.y=y+alturaTerreno(x,z);return obj}

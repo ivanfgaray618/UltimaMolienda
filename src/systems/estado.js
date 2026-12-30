@@ -7,7 +7,7 @@ function zombi(){const q=cercaDe(240,900);return q&&crearInfectado(q)}
 let enPartida=false;
 function limpiarMundo(){finCap=false;salto=vy=0;voltereta=recarga=recargando=0;congelado=0;modo=0;civ=[];if(typeof cadaveres!='undefined'){for(const q of cadaveres)S.remove(q.m);cadaveres.length=0;for(const q of lanzados)S.remove(q.m);lanzados.length=0;for(const q of fuegos)q.n=1;balas.length=tareas.length=0;restaurarCosas()}}
 function nuevo(){limpiarMundo();tJugado=ultAuto=0;enPartida=true;
- p={x:inicioFlota[0],y:inicioFlota[1],h:100,vx:0,vy:0,plata:350,bajas:0,arma:'pistola',armas:{},carg:{},mun:{},moto:null,acc:{},accT:{}};rearmarTodo();darArma('machete');darArma('pistola',36);darArma('molotov',2);
+ p={x:inicioFlota[0],y:inicioFlota[1],h:100,vx:0,vy:0,plata:350,bajas:0,arma:'pistola',armas:{},carg:{},mun:{},moto:null,aire:100,acc:{},accT:{}};rearmarTodo();darArma('machete');darArma('pistola',36);darArma('molotov',2);
  th=flota.rotation.y;hora=.765;cap=0;adoptar(personaje.mascota);poblarMotos();z=[];for(let i=0;i<34;i++){const e=zombi();if(e)z.push(e)}poblarVictimas(true);
  cajas=[];for(let i=0;i<34;i++){const q=cercaDe(60,1500);if(q)cajas.push({...q,tipo:cajaAzar(i)})}
  decir('La última molienda','Vuelves a Villeta, la Ciudad Dulce, a buscar a tu abuela. '+textoControles(),[['Empezar',()=>{decir('Capítulo 1',textoCap(0))}]])}

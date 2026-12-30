@@ -14,13 +14,13 @@ function libreVeh(m,x,y,alto){if(!m.mo.carro)return libre(x,y,3.2,alto);const [f
 function poblarMotos(){for(const m of motos){S.remove(m.g);if(m.piloto)S.remove(m.piloto.m)}motos=[];for(const q of chatarra)S.remove(q.g);chatarra.length=0;const ids=['panelera','nkd','taxi','clasica','duster','trocha','bws','prado','deportiva','logan','mt','willys','raptor','panelera','txl','nkd'],azul=Math.random()*3|0;
  const cerca_=[];for(let i=0;i<casas.length&&cerca_.length<24;i+=29){const [x,y,r,l]=casas[(i*7+11)%casas.length],X=x+Math.cos(r)*24*l,Y=y-Math.sin(r)*24*l;if(libre(X,Y,6)&&!cerca_.some(q=>Math.hypot(q[0]-X,q[1]-Y)<40))cerca_.push([X,Y,r])}
  const ini=casas.map(q=>[Math.hypot(q[0]-inicioFlota[0],q[1]-inicioFlota[1]),q]).sort((a,b)=>a[0]-b[0]);let n0=0;for(const [,[x,y,r,l]] of ini.slice(0,14)){const X=x+Math.cos(r)*24*l+Math.sin(r)*9,Y=y-Math.sin(r)*24*l+Math.cos(r)*9;if(n0<4&&libre(X,Y,5)&&!cerca_.some(q=>Math.hypot(q[0]-X,q[1]-Y)<26)){cerca_.unshift([X,Y,r]);n0++}}
- cerca_.forEach(([x,y,r],i)=>{const id=ids[i%ids.length],q=MODELOS_MOTO[id].carro;nuevaMoto(id,x,y,r+(q?i%2*Math.PI:.2),{color:colorDe(id,i+azul),alarma:i%3==1})});const trafico=['taxi','nkd','logan','panelera','willys','duster','bws','prado','deportiva'];
+ ponerWillysRosa();cerca_.forEach(([x,y,r],i)=>{const id=ids[i%ids.length],q=MODELOS_MOTO[id].carro;nuevaMoto(id,x,y,r+(q?i%2*Math.PI:.2),{color:colorDe(id,i+azul),alarma:i%3==1})});const trafico=['taxi','nkd','logan','panelera','willys','duster','bws','prado','deportiva'];
  const vias=MAPA.calles.filter(([a,q],i)=>a>=30&&!PEATONALES.has(i)&&q.every(([x,y])=>dentro(x,y)));for(let i=0;i<trafico.length&&vias.length;i++){const id=trafico[i],via=vias[(i*5+1)%vias.length][1],m=nuevaMoto(id,via[0][0],via[0][1],0,{color:colorDe(id,i*3+1)}),pm_=crearCivil({casco:m.mo.carro?false:COLORES_MOTO[(i*3+1)%6]});m.piloto={m:pm_,via,i:0,s:azarE(0,1),d:1,v:.9+i%3*.12}}}
 const adelante=r=>[Math.sin(r),Math.cos(r)];
 function moverMoto(m,gas,dirG,fmano){
  const [fx,fz]=adelante(m.r),mo=m.mo,todo=mo.tipo=='trocha'||mo.todoterreno,x0=m.x,y0=m.y;let vf=m.vx*fx+m.vy*fz,vl=m.vx*fz-m.vy*fx;const suelo=pisoEn(m.x,m.y),toca=m.alt<=suelo+.12;
- if(toca){if(gas>0)vf+=mo.acel*gas*Math.max(0,1-vf/mo.max);else if(gas<0)vf=vf>.05?vf-.036:Math.max(-.35,vf-.012);
-  vf-=pendienteEn(m.x,m.y,fx,fz)*.034;vf*=fmano?.982:gas?.997:.99;const calle=dentro(m.x,m.y)&&grid[idx(m.x,m.y)]==2;if(!calle&&!todo)vf*=.991;if(enAgua(m.x,m.y))vf*=.95;vl*=fmano?.968:calle||todo?mo.agarre:mo.agarre+.09;
+ const fz_=cajaDeCambios(m,vf,gas);if(toca){if(gas>0)vf+=mo.acel*gas*fz_*Math.max(0,1-vf/(mo.max*(m.salud<35?.72:1)));else if(gas<0)vf=vf>.05?vf-.036:Math.max(-.35,vf-.012);
+  vf-=pendienteEn(m.x,m.y,fx,fz)*.034;vf*=fmano?.982:gas?.997:.99;const calle=dentro(m.x,m.y)&&grid[idx(m.x,m.y)]==2;if(!calle&&!todo)vf*=.991;if(enAgua(m.x,m.y)){vf*=.95;if(aguaEn(m.x,m.y)>4.5){vf*=.9;m.salud-=.22;if(p.moto===m&&t%60==0){aviso='El motor se está ahogando';avisoT=60}}}vl*=fmano?.968:calle||todo?mo.agarre:mo.agarre+.09;
   const k_=Math.min(1,Math.abs(vf)/.55)*(1-Math.min(.55,Math.abs(vf)/mo.max*.55))*(fmano?1.55:1);m.r-=m.giro*mo.giro*k_*Math.sign(vf||1)}
  m.giro+=(dirG-m.giro)*.13;const [nx,nz]=adelante(m.r);
  if(toca){m.vx=nx*vf+nz*vl;m.vy=nz*vf-nx*vl}
@@ -35,16 +35,16 @@ function moverMoto(m,gas,dirG,fmano){
  if(enAgua(m.x,m.y)&&vel>.2)for(let i=0;i<3;i++)humos.echar(m.x,m.alt+1,m.y,{vx:azarE(-.3,.3),vy:azarE(.2,.5),vz:azarE(-.3,.3),color:'#9fc0c4',tam:1,vida:24,grav:.035,alfa:.5});
  return vel}
 function humoEscape(m){const [fx,fz]=adelante(m.r);humo(m.x-fx*4.4-fz*1,m.alt+1.8,m.y-fz*4.4+fx*1,{vx:-fx*.08,vz:-fz*.08,color:'#7a7874',tam:.7,crece:.05,vida:30,alfa:.22})}
-function montar(m){p.moto=m;m.piloto=null;p.x=m.x;p.y=m.y;salto=vy=0;p.vx=p.vy=0;th=m.r;p.robando=null;m.usada=true;aviso=m.mo.n+(m.mia?'':m.mo.carro?' (robado)':' (robada)');avisoT=120}
+function montar(m){p.moto=m;p.entra=null;p.sale=0;m.nM=1;m.rpm=0;m.piloto=null;p.x=m.x;p.y=m.y;salto=vy=0;p.vx=p.vy=0;th=m.r;p.robando=null;m.usada=true;aviso=m.rosa?'El Willys de Rosa. Aún huele a panela.':m.mo.n+(m.mia?'':m.mo.carro?' (robado)':' (robada)');avisoT=120}
 function bajarMoto(volar){const m=p.moto;if(!m)return;const [fx,fz]=adelante(m.r);p.moto=null;p.vx=p.vy=0;
  if(volar){p.vx=fx*1.1;p.vy=fz*1.1;vy=.7;salto=2.2;p.tumbado=36;polvareda(m.x,m.y,14,1.3)}
- const la=m.mo.carro?m.mo.w/2+3.4:4.5,at=m.mo.carro?m.mo.l/2+3.5:7;for(const [a,b] of volar&&!m.mo.carro?[[0,0]]:[[fz*la,-fx*la],[-fz*la,fx*la],[-fx*at,-fz*at],[fx*at,fz*at],[0,0]])if(libre(m.x+a,m.y+b,RADIO_JUGADOR)&&!chocaAuto(m.x+a,m.y+b,1.5,a||b?null:m)){p.x=m.x+a;p.y=m.y+b;break}sonarMotor(null)}
+ const la=m.mo.carro?m.mo.w/2+3.4:4.5,at=m.mo.carro?m.mo.l/2+3.5:7;for(const [a,b] of volar&&!m.mo.carro?[[0,0]]:[[fz*la,-fx*la],[-fz*la,fx*la],[-fx*at,-fz*at],[fx*at,fz*at],[0,0]])if(libre(m.x+a,m.y+b,RADIO_JUGADOR)&&!chocaAuto(m.x+a,m.y+b,1.5,a||b?null:m)){p.x=m.x+a;p.y=m.y+b;break}if(!volar){p.sale=14;p.saleDe=m;if(m.mo.carro)sonar('puerta',m.x,m.y)}sonarMotor(null)}
 /* Bajar a un motociclista a la fuerza: queda huyendo a pie. */
 function tumbarPiloto(m){const q=m.piloto,[fx,fz]=adelante(m.r),la=m.mo.carro?m.mo.w/2+3:4,c_={x:m.x+fz*la,y:m.y-fx*la,r:m.r,civil:true,huye:600,sin:[],h:1};if(!libre(c_.x,c_.y,2)){c_.x=m.x;c_.y=m.y}q.m.visible=true;vivos.set(c_,q.m);civ.push(c_);m.piloto=null;m.vx=m.vy=0;p.fama=(p.fama||0)+1;sonar('carne',m.x,m.y);polvareda(c_.x,c_.y,6);pausaGolpe(3);ruidoCerca(260,m.x,m.y)}
 function avanzarMotos(){
  for(let i=motos.length-1;i>=0;i--){const m=motos[i];m.px=m.x;m.py=m.y;m.palt=m.alt;m.pr=m.r;
   if(m.piloto){const q=m.piloto,L=q.via;let a=L[q.i],b=L[q.i+q.d];if(!b){q.d*=-1;q.s=0;b=L[q.i+q.d];if(!b)continue}const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l,dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy),frena=d<34&&(dx*ux+dy*uy)/(d||1)>.55&&!p.moto;
-   q.va=(q.va||0)+((frena?0:q.v)-(q.va||0))*.06;m.rueda+=q.va/(m.mo.carro?m.g.userData.q.r:RADIO_RUEDA);q.s+=q.va/l;if(q.s>=1){q.i+=q.d;q.s=0}
+   if(q.apura>0)q.apura--;q.va=(q.va||0)+((frena?0:q.v*(q.apura>0?1.7:1))-(q.va||0))*.06;m.rueda+=q.va/(m.mo.carro?m.g.userData.q.r:RADIO_RUEDA);q.s+=q.va/l;if(q.s>=1){q.i+=q.d;q.s=0}
    const ca=m.mo.carro?7.5:6,tx=a[0]+ux*q.s*l-uy*ca,ty=a[1]+uy*q.s*l+ux*ca;m.x+=(tx-m.x)*.12;m.y+=(ty-m.y)*.12;if(Math.hypot(tx-m.x,ty-m.y)>60){m.x=tx;m.y=ty}const r=Math.atan2(ux,uy);let dr=((r-m.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;m.r+=dr*.07;m.giro+=(Math.max(-1,Math.min(1,-dr*2.5))-m.giro)*.1;m.incl+=((m.mo.carro?Math.atan(pendienteEn(m.x,m.y,uy,-ux)):-dr*.5)-m.incl)*.1;m.alt=pisoEn(m.x,m.y);m.cab+=(-Math.atan(pendienteEn(m.x,m.y,ux,uy))-m.cab)*.2;m.vf=q.va;
    if(distVeh(m,p.x,p.y)<(m.mo.carro?1.6:3)&&q.va>.5&&!p.moto){lastimar(m.mo.carro?24:14);p.vx=ux*1.2;p.vy=uy*1.2;sacudir(.4);q.va=0;aviso='¡Te atropellaron!';avisoT=80}if(t%9==0&&d<250)humoEscape(m)}
   else if(p.moto!==m&&(Math.hypot(m.vx,m.vy)>.02||m.alt>pisoEn(m.x,m.y)+.2)){moverMoto(m,0,0,true);m.vx*=.96;m.vy*=.96}
@@ -54,7 +54,7 @@ function avanzarMotos(){
    m.g.traverse(q=>{if(q.isMesh)q.material=matQuemado});m.cae=m.mo.carro?0:1.35;m.g.position.y=pisoEn(m.x,m.y)-(m.mo.carro?.7:-.4);m.g.rotation.set(m.cab+(m.cabeceo||0)*.4,m.r,0);u.incl.rotation.z=m.cae;m.vx=m.vy=undefined;chatarra.push(m);if(chatarra.length>6)S.remove(chatarra.shift().g)}}}
 /* Conducción del jugador */
 function conducir(gas,dirG,fmano){const m=p.moto,vel=moverMoto(m,gas,dirG,fmano);if(!p.moto)return;p.x=m.x;p.y=m.y;p.vx=m.vx;p.vy=m.vy;salto=0;
- if(vel>m.mo.max*.85&&t%4==0&&!AJ.movimiento)estela(m.g,'#ff5a2a',12,.2);if(t%7==0)humoEscape(m);sonarMotor(Math.min(1,vel/m.mo.max)*(m.mo.carro?.62:1),m.mo.carro);if(vel>1)ruidoCerca(130);
+ if(vel>m.mo.max*.85&&t%4==0&&!AJ.movimiento)estela(m.g,'#ff5a2a',12,.2);if(t%7==0)humoEscape(m);sonarMotor(Math.min(1,(m.rpm||0)*.72+vel/m.mo.max*.28)*(m.mo.carro?.7:1),m.mo.carro);if(vel>1)ruidoCerca(130);
  if(vel>.55)for(const e of z){const dx=e.x-m.x,dy=e.y-m.y,d=Math.hypot(dx,dy);if(d<24&&distVeh(m,e.x,e.y)<(m.mo.carro?2:3.6)&&!(e.golpe>0)){herir(e,vel*5.5,{parte:vel>1.5?'pierna':'torso',limbo:Math.random()<.5?0:2,punto:new THREE.Vector3(e.x,m.alt+5,e.y)},m.vx/vel,m.vy/vel,vel*1.7);m.vx*=m.mo.carro?.95:.86;m.vy*=m.mo.carro?.95:.86;m.salud-=m.mo.carro?.9:2.2;sacudir(.22);pausaGolpe(2)}}}
 function dibujarMotos(){for(const m of motos){const x=ix(m),y=iy(m),g=m.g;g.visible=Math.hypot(x-p.x,y-p.y)<(enIso()?320:1100);if(m.piloto)m.piloto.m.visible=g.visible&&(!m.mo.carro||m.id=='willys');if(!g.visible)continue;const h=m.palt===undefined?m.alt:m.palt+(m.alt-m.palt)*alfa,u=g.userData,quieta=!m.piloto&&p.moto!==m;
   g.position.set(x,h-(m.susp||0)*.5,y);g.rotation.set(m.cab+(m.cabeceo||0)*.4,m.pr===undefined?m.r:m.pr+(m.r-m.pr)*alfa,0);if(m.mo.carro){u.incl.rotation.z=m.incl;u.incl.rotation.x=(m.cabeceo||0);const gd=-m.giro*(vista?.5:.5);for(const q of u.dirs)q.rotation.y=gd;for(const q of u.ruedas)q.rotation.x=m.rueda}else{u.incl.rotation.z=quieta?-.17:m.incl;u.dir.rotation.y=quieta?.42:-m.giro*.32;for(const q of u.ruedas)q.rotation.x=m.rueda}
