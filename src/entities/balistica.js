@@ -1,0 +1,74 @@
+/* Balística: cada tiro es un proyectil con velocidad, caída, pérdida de energía, penetración y rebote.
+   5 unidades = 1 m y 60 ticks = 1 s, así que 72 u/tick son 864 m/s. */
+const BALISTICA={pistola:{vel:31,pat:[.02,.007],fog:1.7,manga:.9},escopeta:{vel:33,pat:[.055,.012],fog:3.4,manga:1.9,casq:16,peso:.05,unoAuno:20},subfusil:{vel:33,pat:[.011,.009],fog:1.5,manga:.9,peso:.02},fusil:{vel:62,pat:[.017,.008],fog:2.4,manga:1.4,peso:.05,pasa:1},cerrojo:{vel:72,pat:[.06,.01],fog:3,manga:1.7,casq:24,peso:.07,pasa:3}};
+for(const n in BALISTICA)Object.assign(ARMAS[n],BALISTICA[n]);
+const GRAVEDAD=.0136,balas=[],culata={v:0,h:0,dv:0,dh:0,n:0,calor:0};
+/* --- Huellas de impacto: un atlas de 2×2 (muro, metal, vidrio, tierra) con su propio normal map --- */
+const [texHueco,texHuecoN]=(()=>{const T=256,h=new Float32Array(T*T),d=new Uint8Array(T*T*4),e=new Uint8Array(T*T*4),n=ruidoTeselado(77),M=128;
+ for(let y=0;y<T;y++)for(let x=0;x<T;x++){const k_=(x>=M?1:0)+(y>=M?2:0),u=(x%M)/M*2-1,v=(y%M)/M*2-1,a=Math.atan2(v,u),r=Math.hypot(u,v),ru=n(x/T,y/T,24),bo=n(a/6.283+.5,.3+k_*.2,9),i=(y*T+x)*4;let c_=[0,0,0],al_=0,al=0;
+  if(k_==0){const R1=.42+bo*.42;al_=suave01(R1,R1-.12,r);const ho=suave01(.24,.13,r);c_=[205,196,178].map(q=>q*(.72+ru*.4)*(1-ho*.93));al=-suave01(R1,.05,r)*1.2-ho*1.4;const gr=Math.abs(Math.sin(a*2.5+bo*5))<.06*(1-r)&&r<.95?1:0;if(gr&&al_<.5){al_=.7;c_=[40,36,32]}}
+  else if(k_==1){const ho=suave01(.3,.2,r);al_=suave01(.62,.42,r+bo*.1);c_=[190,194,198].map(q=>q*(.75+ru*.35)*(1-ho*.95));al=suave01(.55,.36,r)*.8-ho*2}
+  else if(k_==2){const ra=Math.abs(Math.sin(a*5.5+bo*6)),an=Math.min(Math.abs(r-.35-bo*.1),Math.abs(r-.66-bo*.12));al_=Math.max(suave01(.12,.06,r),suave01(.95,.4,r)*Math.max(suave01(.09,.02,ra*r),suave01(.03,.008,an)*.8));c_=r<.09?[10,12,14]:[225,236,240];al=al_*.3}
+  else{al_=suave01(.85,.35,r+(ru-.5)*.5)*.92;c_=[52,40,29].map(q=>q*(.7+ru*.6)*(1-suave01(.35,.1,r)*.6));al=-suave01(.7,.1,r)*1.3}
+  h[y*T+x]=al;d[i]=c_[0];d[i+1]=c_[1];d[i+2]=c_[2];d[i+3]=r>.98?0:al_*255}
+ for(let y=0;y<T;y++)for(let x=0;x<T;x++){const f=(a,b)=>h[Math.min(T-1,Math.max(0,b))*T+Math.min(T-1,Math.max(0,a))],dx=(f(x+1,y)-f(x-1,y))*5,dy=(f(x,y+1)-f(x,y-1))*5,l=Math.hypot(dx,dy,1),i=(y*T+x)*4;e[i]=(-dx/l*.5+.5)*255;e[i+1]=(-dy/l*.5+.5)*255;e[i+2]=(1/l*.5+.5)*255;e[i+3]=255}
+ return[d,e].map(q=>{const t_=new THREE.DataTexture(q,T,T,THREE.RGBAFormat);t_.magFilter=THREE.LinearFilter;t_.minFilter=THREE.LinearMipmapLinearFilter;t_.generateMipmaps=true;t_.needsUpdate=true;return t_})})();
+const CUADRO_H={pared:0,metal:1,vidrio:2,tierra:3},N_HUECOS=260;
+const geoHueco=k_=>geoCache('hueco'+k_,()=>{const g=new THREE.PlaneGeometry(1,1),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,(u.getX(i)*.96+.02+(k_&1))/2,(u.getY(i)*.96+.02+(k_>>1))/2);return g});
+const matHueco=new THREE.MeshStandardMaterial({map:texHueco,normalMap:texHuecoN,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-40,roughness:.8});
+const huecos=[0,1,2,3].map(k_=>{const m=new THREE.InstancedMesh(geoHueco(k_),matHueco,N_HUECOS/4|0);m.count=0;m.n=0;m.frustumCulled=false;m.receiveShadow=true;m.renderOrder=2;S.add(m);return m}),_ej=new THREE.Vector3(0,0,1),_no=new THREE.Vector3();
+function marcarHueco(tipo,x,y,z_,nx,ny,nz,tam=1){const m=huecos[CUADRO_H[tipo]],i=m.n++%m.instanceMatrix.count;_no.set(nx,ny,nz).normalize();_o.position.set(x+_no.x*.12,y+_no.y*.12,z_+_no.z*.12);_o.quaternion.setFromUnitVectors(_ej,_no).multiply(_qr.setFromAxisAngle(_ej,Math.random()*6.3));_o.scale.setScalar(tam);_o.updateMatrix();m.setMatrixAt(i,_o.matrix);m.count=Math.min(m.instanceMatrix.count,m.n);m.instanceMatrix.needsUpdate=true}
+/* Marca pegada a un vehículo: viaja con él */
+function abollar(m,x,y,z_,nx,nz){const g=m.g.userData.incl||m.g,q=new THREE.Mesh(geoHueco(1),matHueco);g.updateWorldMatrix(true,false);_no.set(nx,0,nz).transformDirection(_mm.copy(g.matrixWorld).invert());q.position.copy(g.worldToLocal(_vf1.set(x+nx*.1,y,z_+nz*.1)));q.quaternion.setFromUnitVectors(_ej,_no);q.scale.setScalar(.95);q.renderOrder=2;g.add(q);(m.marcas=m.marcas||[]).push(q);if(m.marcas.length>14)g.remove(m.marcas.shift())}
+/* --- Partículas según el material golpeado --- */
+const COLOR_MAT={pared:['#cfc4ae','#b5a68c'],barro:['#b0623a','#8a4a2c'],madera:['#a87a46','#7a5630'],asfalto:['#8a8680','#5a5753'],tierra:['#7a6040','#5a452e'],metal:['#9a948c','#6a6660'],agua:['#c4dade','#9fc0c4']};
+function saltar_(mat,x,y,z_,nx,ny,nz,f=1){const C_=COLOR_MAT[mat]||COLOR_MAT.pared,n=Math.round(9*f);if(mat=='agua'){for(let j=0;j<n+6;j++)humos.echar(x,y+.3,z_,{vx:azarE(-.14,.14),vy:azarE(.25,.85)*f,vz:azarE(-.14,.14),color:C_[j%2],tam:azarE(.4,.9),vida:34,grav:.035,alfa:.6});return}
+ for(let j=0;j<n;j++){const v=azarE(.08,.5)*f;humos.echar(x,y,z_,{vx:nx*v+azarE(-.16,.16),vy:ny*v+azarE(0,.32),vz:nz*v+azarE(-.16,.16),color:C_[j%2],tam:azarE(.22,.55),vida:azarE(26,60),grav:.03,rebote:.3,roce:.99,alfa:1})}
+ for(let j=0;j<4;j++)humo(x+nx*.4,y+ny*.4,z_+nz*.4,{vx:nx*azarE(.05,.22)*f,vy:ny*.16+azarE(.01,.05),vz:nz*azarE(.05,.22)*f,color:C_[0],tam:.8*f,crece:.09,vida:azarE(22,44),alfa:.42,roce:.93});
+ if(mat=='metal'||mat=='asfalto')for(let j=0;j<(mat=='metal'?14:5);j++)brasas.echar(x,y,z_,{vx:nx*azarE(.05,.5)+azarE(-.3,.3),vy:ny*.3+azarE(0,.42),vz:nz*azarE(.05,.5)+azarE(-.3,.3),color:j%3?'#ffb850':'#fff0c8',luz:3,tam:azarE(.2,.5),vida:azarE(8,24),grav:.035,rebote:.45})}
+/* --- Trazadoras: un haz por proyectil; las del cargador vienen marcadas cada tres tiros --- */
+const matTrazoB=new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.1,.7),transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),haces=[];
+for(let i=0;i<44;i++){const m=new THREE.Mesh(trazos[0].m.geometry,matTrazoB);m.visible=false;m.frustumCulled=false;m.renderOrder=1001;S.add(m);haces.push(m)}
+/* --- Fogonazo: estrella de gas ardiente en la boca del cañón --- */
+const estrella=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.translate(64,64);const r=g.createRadialGradient(0,0,2,0,0,34);r.addColorStop(0,'rgba(255,250,225,1)');r.addColorStop(.35,'rgba(255,190,90,.85)');r.addColorStop(1,'rgba(255,90,10,0)');for(let i=0;i<9;i++){g.save();g.rotate(i*.698+(i%2)*.2);const l=i%2?38:60;const q=g.createLinearGradient(0,0,l,0);q.addColorStop(0,'rgba(255,220,150,.9)');q.addColorStop(1,'rgba(255,110,20,0)');g.fillStyle=q;g.beginPath();g.moveTo(0,-7);g.quadraticCurveTo(l*.5,-4,l,0);g.quadraticCurveTo(l*.5,4,0,7);g.fill();g.restore()}g.fillStyle=r;g.fillRect(-64,-64,128,128);
+ const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),color:new THREE.Color(3.4,2.7,2),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}),e=new THREE.Group();e.add(new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat));for(let i=0;i<2;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.8).translate(.75,0,0).rotateY(-Math.PI/2),mat);m.rotation.z=i*Math.PI/2;e.add(m)}e.visible=false;e.n=0;e.traverse(q=>q.renderOrder=1002);S.add(e);return e})();
+function encender(o,d,tam){estrella.position.copy(o);estrella.lookAt(_vf1.copy(o).add(d));estrella.rotateZ(Math.random()*6.3);estrella.scale.setScalar(tam*azarE(.8,1.25));estrella.n=3;estrella.visible=true}
+/* --- Vuelo --- */
+function normalMuro(x,z_){let nx=0,nz=0;for(let i=0;i<12;i++){const a=i*.5236;if(!choca(x+Math.cos(a)*1.3,z_+Math.sin(a)*1.3,true,true)){nx+=Math.cos(a);nz+=Math.sin(a)}}const l=Math.hypot(nx,nz);return l<.01?[0,0]:[nx/l,nz/l]}
+function lanzarBala(o,dir_,a,op={}){const b={x:o.x-dir_.x*3,y:o.y-dir_.y*3,z:o.z-dir_.z*3,vx:dir_.x*a.vel,vy:dir_.y*a.vel,vz:dir_.z*a.vel,ox:o.x,oy:o.y,oz:o.z,a,e:1,pasa:a.pasa||0,reb:1,dados:new Set(),l:0,...op};b.ax=o.x;b.ay=o.y;b.az=o.z;balas.push(b);return b}
+let golpesT=new Map();
+function tocarCuerpo(b,r,dx,dz){const q=golpesT.get(r.e)||{n:0,d:0,retro:0};q.n++;q.d+=b.a.dano*b.e*Math.max(b.a.perd?.45:.7,1-b.l/b.a.alcance*(b.a.perd?.6:.35));if(!q.r||r.parte=='cabeza')q.r=r;q.dx=dx;q.dz=dz;q.a=b.a;golpesT.set(r.e,q);b.dados.add(r.e)}
+const _db=new THREE.Vector3();
+/* Un tick de vuelo. Devuelve false cuando la bala se detiene. */
+function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;b.az=b.px===undefined?b.oz:b.z;b.px=1;b.vy-=GRAVEDAD;const v=Math.hypot(b.vx,b.vy,b.vz);_db.set(b.vx/v,b.vy/v,b.vz/v);const dx=_db.x,dy=_db.y,dz=_db.z,lh=Math.hypot(dx,dz)||1;
+ const vs=motos.filter(m=>m!==p.moto&&Math.hypot(m.x-b.x,m.y-b.z)<v+16);let fin=v,que=null,obj=null,mat='pared';
+ for(let s=1.2;s<=v;s+=1.2){const x=b.x+dx*s,y=b.y+dy*s,w=b.z+dz*s;if(!dentro(x,w)){fin=s;que='fuera';break}const piso=pisoEn(x,w);
+  if(y<piso){fin=s;que='suelo';break}
+  let q=null;for(const m of vs)if(y<m.alt+(m.mo.carro?m.mo.h||7:5)&&distVeh(m,x,w)<(m.mo.carro?.05:.4)){q=m;break}if(q){fin=s;que='veh';obj=q;break}
+  if(y<piso+38&&choca(x,w,y>piso+7,true)){const c_=cosasCerca(x,w,.3)[0];if(c_&&y>piso+c_.T.alto)continue;fin=s;que='pared';obj=c_;break}}
+ /* cuerpos en el tramo */const o_=new THREE.Vector3(b.x,b.y,b.z);tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let lista=mallasCerca(o_,_db,10,fin+4).filter(m=>!b.dados.has(m.userData.dueno));
+ for(let vez=0;vez<4;vez++){tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let r=lista.length?cuerpoEnRayo(lista):null;
+  if(!r&&b.meta&&!b.dados.has(b.meta)&&b.meta.h>0){const e=b.meta,h=b.metaY-pisoEn(b.meta.x,b.meta.y);_pv.set(e.x,pisoEn(e.x,e.y)+h,e.y);const s=_pq.copy(_pv).sub(o_).dot(_db);if(s>0&&s<=fin&&tirador.ray.distanceToPoint(_pv)<2.4)r={e,parte:b.parte||'torso',limbo:b.limbo,punto:_pv.clone()}}
+  if(!r)break;b.l+=0;tocarCuerpo(b,r,dx/lh,dz/lh);lista=lista.filter(m=>m.userData.dueno!==r.e);b.e*=.62;if(b.pasa--<=0){b.x=r.punto.x;b.y=r.punto.y;b.z=r.punto.z;return false}}
+ b.l+=fin;b.x+=dx*fin;b.y+=dy*fin;b.z+=dz*fin;
+ if(!que){if(b.l>b.a.alcance*1.5)return false;b.vx*=.985;b.vz*=.985;b.vy*=.985;return true}if(que=='fuera')return false;
+ /* afina el punto de contacto */let nx=0,ny=0,nz=0,x=b.x,y=b.y,z_=b.z;
+ if(que=='suelo'){y=pisoEn(x,z_);const px=pendienteEn(x,z_,1,0),pz=pendienteEn(x,z_,0,1),l=Math.hypot(px,1,pz);nx=-px/l;ny=1/l;nz=-pz/l;if(enAgua(x,z_)){const na=alturaTerreno(x,z_)+ALTURA_AGUA;saltar_('agua',x,na,z_,0,1,0,b.a.perd?.7:1.2);return false}mat=grid[idx(x,z_)]==2||realce(x,z_)?'asfalto':'tierra'}
+ else{for(let i=0,a=0,q=1.3;i<5;i++){q/=2;const X=x-dx*(a+q),Z=z_-dz*(a+q);if(que=='veh'?distVeh(obj,X,Z)<.05:choca(X,Z,true,true))a+=q;if(i==4){x-=dx*a;y-=dy*a;z_-=dz*a}}
+  if(que=='veh'){const s=Math.sin(obj.r),c_=Math.cos(obj.r),u=(x-obj.x)*c_-(z_-obj.y)*s,w=(x-obj.x)*s+(z_-obj.y)*c_;if(obj.mo.carro&&Math.abs(w)/obj.mo.l>Math.abs(u)/obj.mo.w*.97){nx=s*Math.sign(w);nz=c_*Math.sign(w)}else{nx=c_*Math.sign(u);nz=-s*Math.sign(u)}mat='metal'}else{[nx,nz]=normalMuro(x,z_);if(!nx&&!nz){nx=-dx/lh;nz=-dz/lh}mat=obj?obj.T.mat:(troncos[(x/60|0)+','+(z_/60|0)]||[]).some(q=>Math.hypot(q[0]-x,q[1]-z_)<3.4)?'madera':'pared'}}
+ const tam=(b.a.perd?.8:b.a.vel>50?1.5:1.1)*Math.sqrt(b.e);saltar_(mat,x,y,z_,nx,ny,nz,b.a.perd?.55:b.a.vel>50?1.3:1);
+ if(que=='veh'){obj.salud-=b.a.dano*b.e*1.5;obj.vx=(obj.vx||0)+dx*.02;abollar(obj,x,y,z_,nx,nz);sonar('metal',x,z_);if(obj.mo.carro&&y>obj.alt+4.6){sonar('vidrio',x,z_);for(let i=0;i<8;i++)humos.echar(x,y,z_,{vx:nx*.2+azarE(-.2,.2),vy:azarE(.05,.3),vz:nz*.2+azarE(-.2,.2),color:'#cfe4ea',tam:.35,vida:40,grav:.03,rebote:.3})}if(obj.piloto)tumbarPiloto(obj)}
+ else if(obj){if(aviso=='¡Descachado!')avisoT=0;herirCosa(obj,b.a.dano*b.e*1.2,dx/lh,dz/lh,.35);sonar(obj.T.mat=='metal'?'metal':obj.T.mat=='madera'?'madera':'impacto',x,z_);if(obj.tipo=='auto'&&!obj.rota)marcarHueco('metal',x,y,z_,nx,ny,nz,tam);if(obj.rota&&b.a.vel>50){b.e*=.6;return b.e>.3}}
+ else{if(mat!='madera')marcarHueco(que=='suelo'&&mat=='tierra'?'tierra':'pared',x,y,z_,nx,ny,nz,tam*(mat=='tierra'?1.6:1.25));else marcarHueco('tierra',x,y,z_,nx,ny,nz,tam*.8);sonar('impacto',x,z_)}
+ /* rebote: solo si pega de refilón en algo duro */const inc=-(dx*nx+dy*ny+dz*nz);if(b.reb>0&&mat!='tierra'&&mat!='madera'&&inc<.34&&Math.random()<.6){b.reb--;b.e*=.4;const d=2*inc,k_=v*.55;b.x=x+nx*.5;b.y=y+ny*.5+.1;b.z=z_+nz*.5;b.vx=(dx+nx*d+azarE(-.06,.06))*k_;b.vy=(dy+ny*d+azarE(0,.08))*k_;b.vz=(dz+nz*d+azarE(-.06,.06))*k_;b.meta=null;sonar('silbido',x,z_);return true}
+ return false}
+const tareas=[];
+function avanzarBalas(){for(const b of balas)b.nuevo?b.nuevo=false:b.vivo===false||(b.vivo=volar(b));for(let i=balas.length-1;i>=0;i--)if(balas[i].vivo===false&&balas[i].visto)balas.splice(i,1);aplicarGolpes();
+ for(let i=tareas.length-1;i>=0;i--)if(--tareas[i].n<=0)tareas.splice(i,1)[0].f();
+ const c_=culata;c_.dv+=-c_.v*.075-c_.dv*.3;c_.dh+=-c_.h*.075-c_.dh*.3;c_.v+=c_.dv;c_.h+=c_.dh;c_.calor*=.965;if(--c_.n<-24)c_.racha=0;if(estrella.n>0&&--estrella.n==0)estrella.visible=false}
+/* Junta los perdigones que dieron en el mismo cuerpo en un solo golpe */
+function aplicarGolpes(){if(!golpesT.size)return;const g=golpesT;golpesT=new Map();let hs=0;for(const [e,q] of g){if(e.civil){civ=civ.filter(c_=>c_!==e);aviso='¡Le diste a un civil!';avisoT=60;chispas(e.x,q.r.punto.y,e.y,q.dx,q.dz);continue}herir(e,q.d,q.r,q.dx,q.dz,q.a.perd?q.n*.36:q.a.retro*1.1);hs=Math.max(hs,q.a.hs+(q.r.parte=='cabeza'?3:0));if(q.d>=2.4){/* salpica lo que hay detrás */for(let s=3;s<26;s+=2){const x=e.x+q.dx*s,z_=e.y+q.dz*s;if(choca(x,z_,true,true)){const [nx,nz]=normalMuro(x,z_);if(nx||nz)salpicaMuro(x+nx*.4,q.r.punto.y-s*.05,z_+nz*.4,nx,nz,azarE(4,8));break}}}}if(hs)pausaGolpe(hs)}
+const matSangreMuro=new THREE.MeshStandardMaterial({map:manchas.material.map,color:'#8a1210',transparent:true,depthWrite:false,roughness:.25,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-30}),sangres=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),matSangreMuro,60);sangres.count=0;sangres.n=0;sangres.frustumCulled=false;sangres.receiveShadow=true;sangres.renderOrder=1;S.add(sangres);
+function salpicaMuro(x,y,z_,nx,nz,tam){const i=sangres.n++%60;_o.position.set(x,y,z_);_o.quaternion.setFromUnitVectors(_ej,_no.set(nx,0,nz)).multiply(_qr.setFromAxisAngle(_ej,Math.random()*6.3));_o.scale.setScalar(tam);_o.updateMatrix();sangres.setMatrixAt(i,_o.matrix);sangres.count=Math.min(60,sangres.n);sangres.instanceMatrix.needsUpdate=true}
+/* Haces interpolados entre ticks */
+function dibujarBalas(){let i=0;for(const b of balas){if(i>=haces.length)break;b.visto=true;_dt.set(b.x-b.ax,b.y-b.ay,b.z-b.az);const l=_dt.length();if(l<.5)continue;_dt.divideScalar(l);const m=haces[i++],f=b.vivo===false?l:l*alfa,largo=Math.min(f+(b.l>l?8:0),b.traza?30:15),fin=Math.max(.5,f);m.visible=true;m.material=b.traza?matTrazo:matTrazoB;m.position.set(b.ax,b.ay,b.az).addScaledVector(_dt,fin-largo/2);m.scale.set(b.traza?1:.7,b.traza?1:.7,Math.max(.5,largo));m.lookAt(b.ax+_dt.x*1e4,b.ay+_dt.y*1e4,b.az+_dt.z*1e4)}for(;i<haces.length;i++)haces[i].visible=false}

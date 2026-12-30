@@ -4,3 +4,6 @@ const capitulos=[
 [3,'El sacristán susurra: «Doña Rosa se fue al trapiche. Dijo que allá empezó todo».'],
 [4,'En las pailas hay un químico verde. La abuela dejó escrito: «Corrió al río. Hay que cerrar la bocatoma antes de que llegue al pueblo».'],
 [5,'Cierras la compuerta. Por radio oyes a Rosa: «Estoy en el Salto de los Micos. Tengo la receta de la cura, pero vienen muchos».']];
+
+/* La abuela le habla al personaje que creaste. */
+const textoCap=i=>capitulos[i][1].replace('Mija',personaje.sexo=='m'?'Mija':'Mijo');

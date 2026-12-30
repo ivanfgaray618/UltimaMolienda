@@ -18,13 +18,19 @@ const extra=[[88,55,60,90],[123,55,3,90],[185,55,3,90],[154,11,64,3],[132,99,20,
 const bajos=[[173,80,20,8],[141,42,26,6],[167,42,20,6],[141,58,26,6],[167,58,20,6]];
 const troncos={},cubetas={},enRect=(x,z,[cx,cz,w,d])=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<d/2;
 const reales=MAPA.casas.filter(q=>Math.hypot(q[0][0]-AL.x,q[0][1]-AL.z)>160);
+const cajasReales=reales.map(q=>[Math.min(...q.map(a=>a[0])),Math.max(...q.map(a=>a[0])),Math.min(...q.map(a=>a[1])),Math.max(...q.map(a=>a[1]))]);
+/* Obstáculos sueltos (carros abandonados, postes, barricadas): se guardan en todas las cubetas que tocan. */
+const obstaculos={};
+function obstaculo(q){const R_=(q.w?Math.hypot(q.w,q.d)/2:q.radio)+1;for(let i=(q.x-R_)/60|0;i<=((q.x+R_)/60|0);i++)for(let j=(q.z-R_)/60|0;j<=((q.z+R_)/60|0);j++)(obstaculos[i+','+j]=obstaculos[i+','+j]||[]).push(q)}
+const mundoLocal=(lx,lz)=>[CI[0]+lx*cs+lz*sn,CI[1]-lx*sn+lz*cs];
 function enPoli(x,y,q){let d=false;q.forEach((a,i)=>{const b=q[(i+q.length-1)%q.length];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d});return d}
-function choca(x,y,salta){const [lx,lz]=local(x,y);
+function choca(x,y,salta,bala){const [lx,lz]=local(x,y);
  if(muro.some(q=>enRect(lx,lz,q))||extra.some(q=>enRect(lx,lz,q)))return true;
  if(!salta&&(solidos.some(q=>enRect(lx,lz,q))||bajos.some(q=>enRect(lx,lz,q))||macetas.some(q=>enRect(lx,lz,q))))return true;
  const dx=x-AL.x,dz=y-AL.z,ax=dx*AL.c-dz*AL.s,az=dx*AL.s+dz*AL.c;
  if((Math.abs(ax)<55&&Math.abs(az)<46)||columnas.some(q=>enRect(ax,az,q)))return true;
  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [hx,hz,r] of cubetas[((x/60|0)+i)+','+((y/60|0)+j)]||[]){const u=x-hx,v=y-hz,c=Math.cos(r),n=Math.sin(r);if(Math.abs(u*c-v*n)<18&&Math.abs(u*n+v*c)<20)return true}
  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [tx,tz] of troncos[((x/60|0)+i)+','+((y/60|0)+j)]||[])if(Math.hypot(x-tx,y-tz)<3)return true;
- return reales.some(q=>enPoli(x,y,q))}
+ for(const q of obstaculos[((x/60|0))+','+((y/60|0))]||[]){if(bala&&q.radio<1.5)continue;const u=x-q.x,v=y-q.z;if(q.w){const c=Math.cos(q.r),n=Math.sin(q.r);if(Math.abs(u*c-v*n)<q.w/2&&Math.abs(u*n+v*c)<q.d/2)return true}else if(u*u+v*v<q.radio*q.radio)return true}
+ return cajasReales.some(([a,b,c,d],i)=>x>a&&x<b&&y>c&&y<d&&enPoli(x,y,reales[i]))}
 function libre(x,y,r,salta){return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>dentro(x+a,y+b)&&!choca(x+a,y+b,salta))}

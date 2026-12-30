@@ -1,21 +1,30 @@
-const R=new THREE.WebGLRenderer({canvas:c,antialias:true}),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,1,1,4000);
-R.setPixelRatio(Math.min(devicePixelRatio,2));S.background=new THREE.Color('#8cc8f0');S.fog=new THREE.Fog('#d9906e',650,2100);
-S.add(new THREE.HemisphereLight('#c9a0d0','#5a3f30',.62));const sol=new THREE.DirectionalLight('#ff9a4a',1.05);S.add(sol,sol.target);
+const R=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'}),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,1,1,4000);
+/* Cámara isométrica verdadera: ortográfica, 45° de giro y 35,26° de inclinación. */
+const CIso=new THREE.OrthographicCamera(-100,100,60,-60,1,1500);
+let vista=AJ.vista;
+const enIso=()=>vista=='iso'&&modo!=2&&modo!=1,camara=()=>enIso()?CIso:C;
+let escalaPixel=Math.min(devicePixelRatio,1.75);R.setPixelRatio(escalaPixel);R.info.autoReset=false;S.background=null;S.fog=new THREE.Fog('#d9906e',650,2100);
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0005;sol.shadow.normalBias=.6;
-Object.assign(sol.shadow.camera,{left:-260,right:260,top:260,bottom:-260,near:1,far:900});
-const mats={},M=col=>mats[col]||(mats[col]=new THREE.MeshLambertMaterial({color:col}));
-const cubo=new THREE.BoxGeometry(1,1,1);
-function caj(col,w,h,d,x,y,z,padre){const m=new THREE.Mesh(cubo,M(col));m.scale.set(w,h,d);m.position.set(x,y,z);(padre||S).add(m);if(!padre&&(x||z))apoyarEnTerreno(m,x,z,y);return m}
+const cubo=cuboBase;
+function caj(col,w,h,d,x,y,z,padre){const men=Math.min(w,h,d),bis=men>1.2?Math.min(.9,men*.12):0,m=new THREE.Mesh(bis?geoBisel(w,h,d,bis):cubo,M(col));if(!bis)m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(padre||S).add(m);if(!padre&&(x||z))apoyarEnTerreno(m,x,z,y);return m}
 const terrenoGeo=new THREE.PlaneGeometry(W,W,RESOLUCION_TERRENO,RESOLUCION_TERRENO);
-terrenoGeo.rotateX(-Math.PI/2);
-const terrenoMalla=new THREE.Mesh(terrenoGeo,M('#4f7a3a'));terrenoMalla.position.set(W/2,0,W/2);terrenoMalla.receiveShadow=true;S.add(terrenoMalla);
+terrenoGeo.rotateX(-Math.PI/2);terrenoGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(terrenoGeo.attributes.position.count*3).fill(1),3));
+const terrenoMalla=new THREE.Mesh(terrenoGeo,superficie('#ffffff',{tipo:'hierba',esc:.032,fue:1.1,man:.75,mundo:true,oculta:false,suelo:true,brillo:6},{vertexColors:true}));terrenoMalla.position.set(W/2,0,W/2);terrenoMalla.receiveShadow=true;S.add(terrenoMalla);
 let profundidadesCauceMalla;
 function actualizarMallaTerreno(){
  const v=terrenoGeo.attributes.position;
  if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(v.count);for(let i=0;i<v.count;i++)profundidadesCauceMalla[i]=profundidadCauce(W/2+v.getX(i),W/2+v.getZ(i))}
- for(let i=0;i<v.count;i++)v.setY(i,alturaTerreno(W/2+v.getX(i),W/2+v.getZ(i))-profundidadesCauceMalla[i]-.15);
- v.needsUpdate=true;terrenoGeo.computeVertexNormals()
+ /* Bajo las calles el suelo se hunde un poco para que nunca asome entre dos vértices. */
+ const cerca2=(x,z)=>{for(const a of[-16,0,16])for(const b of[-16,0,16])if(dentro(x+a,z+b)&&grid[idx(x+a,z+b)]==2)return 1;return 0};
+ const hs=new Float32Array(v.count);
+ for(let i=0;i<v.count;i++){const x=W/2+v.getX(i),z=W/2+v.getZ(i);hs[i]=alturaTerreno(x,z);v.setY(i,hs[i]-profundidadesCauceMalla[i]-.15-cerca2(x,z)*1.1)}
+ v.needsUpdate=true;terrenoGeo.computeVertexNormals();
+ /* Color por altura y curvatura: valles húmedos y oscuros, lomas secas; las hondonadas se ensombrecen. */
+ const L=RESOLUCION_TERRENO+1,k_=terrenoGeo.attributes.color,bajo=new THREE.Color('#34482a'),medio=new THREE.Color('#4c6034'),seco=new THREE.Color('#736a40'),barro=new THREE.Color('#4a3d2b'),q=new THREE.Color();
+ for(let i=0;i<v.count;i++){const x=i%L,z=(i/L)|0,h=hs[i],prom=x&&z&&x<L-1&&z<L-1?(hs[i-1]+hs[i+1]+hs[i-L]+hs[i+L])/4:h;
+  q.copy(bajo).lerp(medio,Math.max(0,Math.min(1,(h+260)/260))).lerp(seco,Math.max(0,Math.min(1,(h-60)/420)));
+  if(profundidadesCauceMalla[i]>0)q.lerp(barro,.8);const s_=Math.max(.6,Math.min(1.3,1+(h-prom)*.16));k_.setXYZ(i,q.r*s_,q.g*s_,q.b*s_)}
+ k_.needsUpdate=true
 }
 /* calles y agua reales */
 const superficies={},ANCHO_ANDEN=7,ALTURA_CALLE=.12,ALTURA_ANDEN=.82,ALTURA_AGUA=-4.3;
@@ -93,11 +102,11 @@ function agregarPuenteCune(secciones,ancho){
  }
 }
 function agregarMargenesCune(){
- const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),altura=(s,lateral)=>{const [x,z]=puntoSeccion(s,lateral,0);return .05-profundidadCauce(x,z)};
+ const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),altura=(s,lateral)=>{const [x,z]=puntoSeccion(s,lateral,0);return .05-profundidadCauce(x,z)},talud=(s,l)=>altura(s,l)+(Math.abs(l)<RADIO_CAUCE+ANCHO_TALUD-.1?1.1:-.6);
  agregarCinta('#70695b',secciones,RADIO_CAUCE,RADIO_AGUA_CUNE,altura);
  agregarCinta('#70695b',secciones,-RADIO_AGUA_CUNE,-RADIO_CAUCE,altura);
- agregarCinta('#837b69',secciones,RADIO_CAUCE+ANCHO_TALUD,RADIO_CAUCE,altura);
- agregarCinta('#837b69',secciones,-RADIO_CAUCE,-RADIO_CAUCE-ANCHO_TALUD,altura)
+ /* El talud va en tres franjas que siguen la curva del corte, un poco por encima de la malla del terreno. */
+ for(let i=0;i<3;i++){const a=RADIO_CAUCE+ANCHO_TALUD*(i+1)/3,b=RADIO_CAUCE+ANCHO_TALUD*i/3;agregarCinta('#574a34',secciones,a,b,talud);agregarCinta('#574a34',secciones,-b,-a,talud)}
 }
 function agregarMurosCune(){
  const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),puente=[2787,2026];
@@ -111,10 +120,10 @@ function agregarMurosCune(){
  }
 }
 function agregarRocasCune(){
- const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),puente=[2787,2026],materiales=['#77756c','#928b7b','#635f57','#a49a84'].map(color=>new THREE.MeshLambertMaterial({color}));
+ const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),puente=[2787,2026],materiales=['#77756c','#928b7b','#635f57','#a49a84'].map(color=>superficie(color,{tipo:'piedra',esc:.12,fue:1}));
  let centro=secciones[0],distancia=Infinity;
  for(const s of secciones){const d=Math.hypot(s.x-puente[0],s.z-puente[1]);if(d<distancia){centro=s;distancia=d}}
- const geo=new THREE.DodecahedronGeometry(1,0);
+ const geo=esculpir(geoEsf(9),(x,y,z)=>{const r=1+Math.sin(x*3.1+y*2.3)*.13+Math.cos(z*4.1-y*1.7)*.1;return[x*r,y*r,z*r]});
  for(let i=0;i<secciones.length;i++){
   const s=secciones[i];if(Math.abs(s.distancia-centro.distancia)>132)continue;
   const lateral=Math.sin(i*2.17)*RADIO_AGUA_CUNE*.78,[x,z]=puntoSeccion(s,lateral,0),tam=.8+(i*7%9)*.16;
@@ -122,35 +131,59 @@ function agregarRocasCune(){
   if(i%3===0){const lado=lateral>0?-1:1,offset=lado*(2+tam),[rx,rz]=puntoSeccion(s,offset,0),pequena=new THREE.Mesh(geo,materiales[(i+1)%materiales.length]),escala=tam*.58;pequena.position.set(rx,0,rz);pequena.scale.set(escala,escala*.8,escala);pequena.rotation.set(i*.61,i*.83,i*.42);S.add(pequena);apoyarEnTerreno(pequena,rx,rz,ALTURA_AGUA-.4)}
  }
 }
+/* ¿Cae el punto dentro de otra calle? Sirve para cortar andenes y líneas en las esquinas. */
+const cajasCalle=MAPA.calles.map(([a,q])=>[Math.min(...q.map(v=>v[0]))-a,Math.max(...q.map(v=>v[0]))+a,Math.min(...q.map(v=>v[1]))-a,Math.max(...q.map(v=>v[1]))+a]);
+function enOtraCalle(x,z,propia,margen=0){for(let j=0;j<MAPA.calles.length;j++){if(j==propia)continue;const c_=cajasCalle[j];if(x<c_[0]||x>c_[1]||z<c_[2]||z>c_[3])continue;const [a,q]=MAPA.calles[j],r=a/2+margen;
+  for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],dx=q[i][0]-ax,dz=q[i][1]-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-ax-dx*f,z-az-dz*f)<r)return true}}return false}
+function tramosLibres(secciones,lateral,propia){const r=[];let a=[];for(const s of secciones){const [x,z]=puntoSeccion(s,lateral,0);if(enOtraCalle(x,z,propia,1)){if(a.length>1)r.push(a);a=[]}else a.push(s)}if(a.length>1)r.push(a);return r}
 function tramos(lineas,agua=false){
  let indice=0;
  for(const [ancho,q] of lineas){
   const indiceTramo=indice++;
-  const puntos=rutaDensa(q,agua&&indiceTramo===0?12:!agua&&indiceTramo===52?6:30);if(puntos.length<2)continue;const secciones=seccionesRuta(puntos),mitad=ancho/2;
+  const puntos=rutaDensa(q,agua&&indiceTramo===0?12:!agua&&indiceTramo===52?6:agua?30:10);if(puntos.length<2)continue;const secciones=seccionesRuta(puntos),secciones_=secciones,mitad=ancho/2;
   if(agua){const mitadAgua=indiceTramo===0?RADIO_AGUA_CUNE:mitad;agregarCinta(indiceTramo===0?'#748575':'#3d8fae',secciones,mitadAgua,-mitadAgua,indiceTramo===0?ALTURA_AGUA:ALTURA_CALLE)}
   else{
    if(indiceTramo===52)agregarPuenteCune(secciones,ancho);
    else{
     agregarCinta(ancho<20?'#a58f70':'#555653',secciones,mitad,-mitad,ALTURA_CALLE);
-    if(ancho>=24)for(const lado of[-1,1]){
-     const borde=lado*mitad;
-     agregarCaraBordillo(secciones,borde);
+    if(ancho>=24)for(const lado of[-1,1])for(const secciones of tramosLibres(secciones_,lado*(mitad+ANCHO_ANDEN/2),indiceTramo)){
+     const borde=lado*mitad;for(let i=1;i<secciones.length;i++)for(let f=0;f<1;f+=.2)for(let q_=.6;q_<ANCHO_ANDEN;q_+=1.2){const [a,b]=puntoSeccion(secciones[i-1],lado*(mitad+q_),0),[a2,b2]=puntoSeccion(secciones[i],lado*(mitad+q_),0);pisarVereda(a+(a2-a)*f,b+(b2-b)*f,1)}
+     agregarCaraBordillo(secciones,borde);agregarCaraVertical('#877f71',secciones,lado*(mitad+ANCHO_ANDEN),-1.6,ALTURA_ANDEN);
      if(lado>0){agregarCinta('#b7b2a7',secciones,mitad+1,mitad,ALTURA_ANDEN);agregarCinta('#b7b2a7',secciones,mitad+ANCHO_ANDEN,mitad+1,ALTURA_ANDEN)}
      else{agregarCinta('#b7b2a7',secciones,-mitad,-mitad-1,ALTURA_ANDEN);agregarCinta('#b7b2a7',secciones,-mitad-1,-mitad-ANCHO_ANDEN,ALTURA_ANDEN)}
     }
    }
+   if(ancho>=30&&indiceTramo!==52)for(let i=1;i+1<secciones.length;i+=3)if(!enOtraCalle(secciones[i].x,secciones[i].z,indiceTramo,4))agregarCinta('#c9a43a',[secciones[i],secciones[i+1]],.45,-.45,ALTURA_CALLE+.07);
    for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],[bx,bz]=q[i],l=Math.hypot(bx-ax,bz-az);if(l<.001)continue;
     for(let s=0;s<=l;s+=10)marcar(ax+(bx-ax)*s/l,az+(bz-az)*s/l,ancho/2,2)}
   }
  }
 }
 tramos(MAPA.agua,true);tramos(MAPA.calles);agregarMargenesCune();agregarMurosCune();
+const opcionesSuperficie={'#555653':{tipo:'asfalto',esc:.024,fue:.8,man:.5,charcos:true,brillo:26,env:.5},'#a58f70':{tipo:'asfalto',esc:.02,fue:1.4,man:.6,charcos:true},'#b7b2a7':{tipo:'ladrillo',esc:.045,fue:1,man:.5,brillo:20,charcos:true},'#70695b':{tipo:'piedra',esc:.05,fue:1.2,man:.6,causticas:true},'#574a34':{tipo:'piedra',esc:.05,fue:1.2,man:.6,causticas:true},'#c9a43a':{tipo:'asfalto',esc:.05,fue:.6,man:.9}};
+/* Agua: lecho refractado que se absorbe con la profundidad, cáusticas, reflejo planar, anillos de lluvia, espuma y sol o luna. */
+const uRio={tiempo:UNI.tiempo,rel:{value:relieve('hoja')},lecho:{value:relieve('piedra')},nube:{value:relieve('nube')},sol:{value:SOL},colSol:UNI.colorSol,cieloAgua:{value:new THREE.Color('#6a5a78')},lluvia:UNI.lluvia,reflejo:UNI.reflejo,matRef:UNI.matReflejo,conRef:UNI.conReflejo,noche:UNI.noche};
+const matRio=new THREE.ShaderMaterial({uniforms:uRio,side:THREE.DoubleSide,
+vertexShader:'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
+fragmentShader:`uniform sampler2D rel,lecho,nube,reflejo;uniform mat4 matRef;uniform float tiempo,lluvia,conRef,noche;uniform vec3 sol,colSol,cieloAgua;varying vec3 w;
+`+GLSL_RUIDO+`void main(){vec4 a=texture2D(rel,w.xz*.012+vec2(tiempo*.05,tiempo*.03)),b=texture2D(rel,w.zx*.023-vec2(tiempo*.07,-tiempo*.04));vec2 r=(a.xy+b.xy-1.)*.24;
+if(lluvia>.02)r+=gotas_(w.xz*.42,tiempo)*lluvia*.3;
+vec3 n=normalize(vec3(r.x,1.,r.y)),v=isOrthographic?normalize(vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2])):normalize(cameraPosition-w);
+/* lecho: el rayo se dobla al entrar y llega a las piedras del fondo */
+vec3 t=refract(-v,n,.75);float h=1.6+1.6*texture2D(nube,w.xz*.009).a;vec2 f=w.xz+t.xz/max(-t.y,.2)*h;vec4 g=texture2D(lecho,f*.045);float luz=.35+max(dot(normalize(vec3(g.x*2.-1.,1.,g.y*2.-1.)),sol),0.)*.6;
+vec3 c=mix(vec3(.2,.17,.11),vec3(.42,.38,.28),g.a)*luz*(cieloAgua*.9+colSol*.45);c+=caustica_(nube,f*2.2,tiempo)*(colSol*.5+cieloAgua*.12)*(1.-lluvia*.7);
+c=mix(vec3(.05,.12,.1)*(cieloAgua+colSol*.3),c,exp(-h*vec3(.42,.26,.3)/max(-t.y,.3)));
+float F=.03+.85*pow(1.-max(dot(n,v),0.),3.5);vec3 ref=cieloAgua;if(conRef>.5){vec4 q=matRef*vec4(w,1.);vec2 p=q.xy/q.w+r*.09;ref=mix(cieloAgua,texture2D(reflejo,p).rgb,.85*step(abs(p.x-.5),.5)*step(abs(p.y-.5),.5));}
+c=mix(c,ref,clamp(F+.1,0.,1.));float e=pow(max(dot(reflect(-sol,n),v),0.),90.);c+=colSol*e*.9;
+float esp=smoothstep(.7,.92,a.a*.55+b.a*.55)*smoothstep(.45,.7,texture2D(nube,w.xz*.021+tiempo*.03).a);c=mix(c,(cieloAgua+colSol*.4)*.8,esp*.5);gl_FragColor=vec4(c,1.);}`});
+const mallasSuelo=[];
 function construirSuperficies(){
  for(const color in superficies){
   const datos=superficies[color],posiciones=new Float32Array(datos.vertices.length);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(posiciones,3));geo.setIndex(datos.indices);
-  const mat=color=='#3d8fae'?M(color):color=='#748575'?new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide});
-  const m=new THREE.Mesh(geo,mat);m.receiveShadow=color!=='#748575';if(color=='#877f71')mat.side=THREE.DoubleSide;S.add(m);
+  const op=opcionesSuperficie[color]||{tipo:'piedra',esc:.03},agua_=color=='#3d8fae'||color=='#748575';
+  const mat=agua_?matRio:superficie(color,{mundo:true,oculta:false,...op},{side:THREE.DoubleSide});
+  const m=new THREE.Mesh(geo,mat);m.receiveShadow=!agua_;S.add(m);mallasSuelo.push(m);
   const actualizar=()=>{const v=geo.attributes.position;for(let i=0;i<datos.vertices.length;i+=3){v.setXYZ(i/3,datos.vertices[i],alturaTerreno(datos.vertices[i],datos.vertices[i+1])+datos.vertices[i+2],datos.vertices[i+1])}
    v.needsUpdate=true;geo.computeVertexNormals()};
   actualizar();alActualizarTerreno(actualizar)
@@ -159,8 +192,3 @@ function construirSuperficies(){
 construirSuperficies();
 agregarRocasCune();
 actualizarMallaTerreno();
-const O=new THREE.Object3D();
-function instancias(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;S.add(m);return m}
-const matricesTerreno=[];
-function fijar(m,i,x,y,z,sx,sy,sz,rot,pitch=0,pendiente=null){const base=pendiente?(alturaTerreno(pendiente[0],pendiente[1])+alturaTerreno(pendiente[2],pendiente[3]))/2:alturaTerreno(x,z);O.position.set(x,y+base,z);O.scale.set(sx,sy,sz);O.rotation.set(pitch,rot,0);O.updateMatrix();m.setMatrixAt(i,O.matrix);matricesTerreno.push([m,i,x,y,z,sx,sy,sz,rot,pitch,pendiente])}
-function actualizarInstanciasTerreno(){for(const [m,i,x,y,z,sx,sy,sz,rot,pitchBase,pendiente] of matricesTerreno){const pitch=pendiente?-Math.atan2(alturaTerreno(pendiente[2],pendiente[3])-alturaTerreno(pendiente[0],pendiente[1]),Math.hypot(pendiente[2]-pendiente[0],pendiente[3]-pendiente[1])):pitchBase,base=pendiente?(alturaTerreno(pendiente[0],pendiente[1])+alturaTerreno(pendiente[2],pendiente[3]))/2:alturaTerreno(x,z);O.position.set(x,y+base,z);O.scale.set(sx,sy,sz);O.rotation.set(pitch,rot,0);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.instanceMatrix.needsUpdate=true}}

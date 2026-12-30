@@ -1,31 +1,222 @@
-function pieza(geo,col,x,y,z,padre,sx,sy,sz){const m=new THREE.Mesh(geo,M(col));m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);padre.add(m);return m}
-const bola=new THREE.SphereGeometry(1,14,10),tubo=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,10);
+/* Personajes: esqueleto de 16 huesos y una sola malla con pesos (skinning); piel y ropa esculpidas (ver core/escultor.js).
+   Medidas locales: 55 unidades de alto. +z es el frente y la derecha del personaje es −x. */
 const ESCALA_PERSONA=.17;
-const muslo=tubo(4,3.2,12),pierna=tubo(3.2,2.3,11),torso=tubo(8,6,17),brazo=tubo(2.8,2.2,9),antebrazo=tubo(2.2,1.6,9),cuello=tubo(2.4,2.6,4);
-function persona(camisa,piel,zombie){const o=new THREE.Group(),jean=zombie?'#3c3a34':'#2f4a73',ext=[];
- for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*4,23,0);o.add(g);ext.push(g);
-  const rod=new THREE.Group();rod.position.y=-12;g.add(rod);g.userData.art=rod;
-  pieza(muslo,jean,0,-6,0,g);pieza(bola,jean,0,0,0,rod,3.3,3.3,3.3);pieza(pierna,jean,0,-5,0,rod);pieza(bola,'#3a2616',0,-10,2,rod,3,2,5);
-  const h=new THREE.Group();h.position.set(s*9.5,38,0);o.add(h);ext.push(h);
-  pieza(bola,camisa,0,0,0,h,3.2,3.2,3.2);pieza(brazo,camisa,0,-4.5,0,h);const codo=new THREE.Group();codo.position.y=-9;h.add(codo);h.userData.art=codo;
-  pieza(bola,piel,0,0,0,codo,2.3,2.3,2.3);pieza(antebrazo,piel,0,-4,0,codo);pieza(bola,piel,0,-9.5,0,codo,1.8,2.4,1.8);
-  if(zombie)h.rotation.x=-1.4+s*.12}
- pieza(torso,camisa,0,31.5,0,o,1,1,.65);pieza(tubo(6.2,6.2,2.5),'#2a1c12',0,23,0,o,1,1,.68);pieza(cuello,piel,0,41.5,0,o);
- pieza(bola,piel,0,48,0,o,5,6,5);
- for(const s of[-1,1]){pieza(bola,zombie?'#d01818':'#21140c',s*1.9,49,4.5,o,.8,.7,.6);pieza(bola,piel,s*5,48,0,o,1,1.6,1)}
- pieza(bola,piel,0,47,5,o,.9,1.3,1);caj(zombie?'#300':'#7a3b30',3,.7,.6,0,44.6,4.5,o);
- if(!zombie){pieza(tubo(9,9,1),'#e8d9ae',0,52.5,0,o);pieza(tubo(4.6,5.3,5),'#e8d9ae',0,55,0,o);pieza(tubo(5.4,5.4,1.4),'#1d1712',0,53.6,0,o);
-  caj('#8a5a2b',11,13,5,0,32,-7,o);caj('#e8d9ae',1.5,16,1,-4,32,5.4,o);caj('#e8d9ae',1.5,16,1,4,32,5.4,o)}
- else pieza(bola,'#2b2a1c',0,51,-1,o,5.2,4,5.2);
- o.userData.ext=ext;o.traverse(n=>{if(n.isMesh)n.castShadow=n.receiveShadow=true});for(const n of o.children)n.userData.parte=n.position.y>=44?'cabeza':'torso';
- ext.forEach((g,i)=>{g.userData.parte=i%2?'brazo':'pierna';g.userData.limbo=i});o.rotation.order='YXZ';o.scale.setScalar(ESCALA_PERSONA);S.add(o);return o}
-function andar(o,f){const [pi,bi,pd,bd]=o.userData.ext,v=Math.sin(f)*.6;pi.rotation.x=v;pd.rotation.x=-v;bi.rotation.x=-v;bd.rotation.x=v;
- const c=f?Math.cos(f):0;pi.userData.art.rotation.x=.08+Math.max(0,-c)*1.15;pd.userData.art.rotation.x=.08+Math.max(0,c)*1.15;
- bi.userData.art.rotation.x=-.2-Math.max(0,v)*.9;bd.userData.art.rotation.x=-.2-Math.max(0,-v)*.9}
-const heroe=persona('#b8402c','#b98260'),flecha=new THREE.Mesh(new THREE.ConeGeometry(7,22,6),M('#ffd000'));flecha.geometry.rotateX(Math.PI/2);S.add(flecha);
+const formas={},geosCuerpo={};let calidadCuerpo=1;const DET_HEROE=.78;
+const BASE_PERSONA={sexo:'h',ancho:1,talla:1,rostro:0,peinado:'corto',barba:'no',prenda:'camisa',patron:'liso',corte:'largo',gorro:'no',mochila:'no',guante:false,zombi:false,gordo:1,casco:false,descalzo:false,calzado:'bota',gafas:'no',reloj:'no',manilla:false,cadena:false,abrigo:'no',det:.5,
+ piel:'#b98260',pelo:'#1c130d',ojos:'#3a2416',camisa:'#b8402c',camisa2:'#e8dfc8',pantalon:'#2f3a4a',bota:'#3a2a1e',gorroC:'#e4d3a4',mochilaC:'#5a4a30',abrigoC:'#8a3a2a',acento:'#c8202a'};
+const medidas=o=>{const F=o.sexo=='m',a=o.ancho*(o.gordo>1?1.12:1);return{F,a,hombro:(F?5.75:6.75)*a,cadera:2.75*(F?1.05:1)*Math.sqrt(a),br:(F?.84:1)*Math.sqrt(a)}};
+/* --- Torso --- */
+function cuerpoTorso(o){const {F,a,hombro:H}=medidas(o),c=new Arcilla(),g=o.gordo;
+ c.elip('piel',0,-.7,-.1,(F?5.35:5)*a,3.7,3.3*a).par(s=>c.elip('piel',s*2.2,-1.5,-1.7,2.5,2.5,2.1,{k:1}));
+ c.elip('piel',0,5,.05,(F?3.75:4.5)*a*g,5.2,2.95*a*g*g,{k:2.2}).elip('piel',0,11,-.15,(F?4.55:5.6)*a,6,3.45*a,{k:2.2});
+ c.cap('piel',[-H*.86,15.9,-.4],[H*.86,15.9,-.4],F?1.75:2.15,undefined,{k:1.7});
+ if(F)c.par(s=>c.elip('piel',s*1.95,12,1.95,1.95,1.95,1.55,{k:1.1}));else c.par(s=>c.elip('piel',s*2.35*a,13,1.85,2.7*a,1.9,1.35,{k:1}));
+ c.par(s=>c.cap('piel',[s*.9,19.2,-.8],[s*H*.75,16.6,-.6],1.05,1.3,{k:1.4}).elip('piel',s*2.6*a,12.5,-2,2.5*a,3.6,1.4,{k:1}));
+ c.cap('piel',[0,16.5,-.7],[0,22,-.35],F?1.45:1.95,F?1.4:1.8,{k:1.3});if(g>1)c.elip('piel',0,4.2,2.2,4.4,4,3.2,{k:2});return c}
+const pliegue=(x,y,z)=>.13*Math.sin(y*1.55+Math.sin(x*.8+z*.5)*1.6)*Math.max(0,1-Math.abs(y-3.5)/6)+.07*Math.sin(x*1.3-y*.9+z*1.1);
+function formaTorso(o){const f=new Forma(o.det),c=cuerpoTorso(o),{F,a,hombro:H}=medidas(o),zb=o.zombi,L=11,cj=[-L*a,-4.6,-7,L*a,22.4,7.5],bol=(x,y,z,X,Y,Z,r)=>Math.hypot(x-X,y-Y,z-Z)-r;
+ const sangre=(x,y,z)=>zb&&Math.sin(x*1.1+1)*Math.sin(y*.8)*Math.cos(z*.9+x*.4)>.42?'sangre':null;
+ /* piel visible: cuello, escote y brazos según la prenda; en los infectados, todo lo que asoma por los rotos */
+ const alto=zb?-9:o.prenda=='esqueleto'?9.5:15.2,piel=prenda(c,'piel',0,(x,y,z)=>alto-y);if(zb)piel.pintar(sangre);
+ f.esculpe(piel,cj,.36,{tono:F?null:(x,y,z)=>1});
+ /* pantalón, cinturón y hebilla */
+ const pel=prenda(c,'pantalon',.38,(x,y,z)=>Math.max(y-1,-4.4-y));f.esculpe(pel,cj,.36);
+ if(/deportivo|jogger|falda/.test(o.corte))f.esculpe(prenda(c,'pantalon',.6,(x,y,z)=>Math.abs(y-.75)-.72),cj,.3,{tono:()=>.85});else f.esculpe(prenda(c,'cuero',.62,(x,y,z)=>Math.abs(y-.75)-.72),cj,.3).pieza('metal',m=>m.caja('#fff',1.9,1.5,.5,0,.75,3.75*a*(o.gordo>1?1.3:1),{b:.22}));
+ const roto=(x,y,z)=>zb?Math.max(1.35-Math.hypot(x-2.6,(y-7.5)*.8,z-3),1.6-Math.hypot(x+3.4,(y-13)*.7,z-3),1.5-Math.hypot(x+1,y-5,z+3.4)):-9,dob=(x,y)=>zb?-1.2+Math.sin(x*2.1)*.9+Math.sin(x*5.3)*.4:0;
+ if(o.prenda=='esqueleto'){const s=prenda(c,'camisa',(x,y,z)=>.34+pliegue(x,y,z)*.6,(x,y,z)=>Math.max(1.3+dob(x,y)-y,-bol(x,y,z,0,20.2,2.2,4.6),(F?3.1:3.5)-Math.hypot(Math.abs(x)-H*1.02,(y-15.6)*.72,z*.55),roto(x,y,z)));if(zb)s.pintar(sangre);f.esculpe(s,cj,.33)}
+ else if(o.prenda=='chaqueta'){
+  f.esculpe(prenda(c,'interior',(x,y,z)=>.28+pliegue(x,y,z)*.4,(x,y,z)=>Math.max(1.2-y,-bol(x,y,z,0,20.4,.7,3),-z-1,Math.abs(x)-3.4)),cj,.36);
+  const ab=(x,y)=>1.15+Math.max(0,y-10)*.13+Math.max(0,3-y)*.12,j_=prenda(c,'camisa',(x,y,z)=>.8+pliegue(x,y,z)*1.25+suave01(1.5,-2,y)*.5,(x,y,z)=>Math.max(-2.2-y,y-17.9,z>0?ab(x,y)-Math.abs(x):-9,roto(x,y,z)));
+  j_.pintar((x,y,z)=>z>0&&Math.abs(x)<ab(x,y)+.35?'camisa2':y<-1.6?'camisa2':null);f.esculpe(j_,cj,.33);
+  const cu=new Arcilla();cu.d=(x,y,z)=>{const r=Math.hypot(x,(z+.35)*.95),t_=2.55+(y-17)*.12;return tope(Math.max(Math.abs(r-t_)-.32,Math.abs(y-18.3)-1.35),z>0?1.3-Math.abs(x):-9,.2)};cu.ranura=()=>nR.camisa;f.esculpe(cu,[-4,16.4,-4.2,4,20.2,4],.24);
+  for(const s of[-1,1])f.pieza('camisa',m=>m.caja('#fff',2.6,2.3,.42,s*3.4*a,12.6,4.35*a-.35,{b:.18,ry:s*.42}).caja('#fff',2.7,.7,.5,s*3.4*a,13.9,4.4*a-.35,{b:.16,ry:s*.42}),.9)}
+ else if(o.prenda=='sudadera'){/* buzo con capota y bolsillo canguro */const b_=prenda(c,'camisa',(x,y,z)=>.72+pliegue(x,y,z)*1.1+suave01(1,-1.5,y)*.35,(x,y,z)=>Math.max(-2-y,-bol(x,y,z,0,20.2,.55,2.7),roto(x,y,z)));b_.pintar((x,y,z)=>y<-1.2?'camisa2':null);f.esculpe(b_,cj,.33);
+  const ca=new Arcilla().elip('camisa',0,16.9,-3.6,3.7,2.5,1.9,{r:[.35,0,0]}).elip('camisa',0,18.4,-3.4,2.4,1.5,1.5,{k:.8});ca.par(s=>ca.cap('camisa',[s*2.6,18,-2],[s*1.3,15.6,2.9*a],.75,.5,{k:.8}));f.esculpe(ca,[-5.5,12.5,-7,5.5,21,5],.27);
+  f.esculpe(prenda(c,'camisa',1.15,(x,y,z)=>Math.max(Math.abs(x)-3.3+Math.max(0,y-3.5)*.45,y-6.6,1.4-y,-z)),cj,.3,{tono:()=>.93});for(const s of[-1,1])f.pieza('blanco',m=>m.barra('#fff',.13,[s*.8,16.1,3.1*a],[s*.95,12,4.15*a],{s:6}))}
+ else{const manga=o.prenda=='camisa'||o.prenda=='polo',dep=o.prenda=='deportiva',cuello=manga||dep?2.35:F?3.2:2.85,cam=prenda(c,'camisa',(x,y,z)=>.42+pliegue(x,y,z)+(y<0?.18*-y*.25:0),(x,y,z)=>Math.max((zb?.4+dob(x,y):.5)-y,-bol(x,y,z,0,20.2,.55,cuello),roto(x,y,z)));
+  if(dep)cam.pintar((x,y,z)=>{const ax=Math.abs(x),ra=ax-(H*.98-(17.6-y)*.0-Math.max(0,y-11)*.52);if(z>0&&ax<.16&&y>12.6)return'negro';if(Math.abs(ra)<.17&&y>11)return'camisa2';return y<11.4&&ax>H*.62+Math.abs(z)*.1?'camisa2':null});
+  if(o.patron=='cuadros')cam.pintar((x,y,z)=>{const u=Math.atan2(x,z)*4.4,p_=((u%2.2)+2.2)%2.2<.62,q=((y%2.4)+2.4)%2.4<.68;return p_!=q?'camisa2':p_&&q?'interior':null});else if(o.patron=='rayas')cam.pintar((x,y,z)=>((y%2.6)+2.6)%2.6<.9?'camisa2':null);
+  if(zb)cam.pintar(sangre);f.esculpe(cam,cj,.33);
+  if(dep){/* cuello alto con cremallera */const cu=new Arcilla();cu.d=(x,y,z)=>{const r=Math.hypot(x,(z+.35)*.96),t_=2.3+(18.9-y)*.2;return Math.max(tope(Math.abs(r-t_)-.24,Math.abs(y-18.3)-1.25,.15),z>0?.1+(y-17.6)*.28-Math.abs(x):-9)};cu.ranura=(x,y,z)=>y>19.2?nR.camisa2:nR.camisa;f.esculpe(cu,[-4,16.6,-4.2,4,20.2,4],.2);const zf=y=>{let z=6;while(z>0&&c.d(0,y,z)>.55)z-=.1;return z};f.pieza('metal',m=>m.caja('#fff',.3,.7,.16,0,12.5,zf(12.5)+.06,{b:.05})).pieza('blanco',m=>m.caja('#fff',.9,.3,.08,2.6*a,13.6,zf(13.6)-.28,{b:.02,ry:.3}))}
+  else if(manga){const cu=new Arcilla();cu.d=(x,y,z)=>{const r=Math.hypot(x,(z+.35)*.97),t_=2.5+(18.9-y)*.42;return tope(Math.max(Math.abs(r-t_)-.2,Math.abs(y-18.1)-.95),z>0?.35+(18.9-y)*.42-Math.abs(x):-9,.12)};cu.ranura=()=>nR.camisa;f.esculpe(cu,[-4,16.6,-4.2,4,19.6,4],.2);
+   if(!zb){const zf=y=>{let z=6;while(z>0&&c.d(0,y,z)>.55)z-=.1;return z};for(let i=o.prenda=='polo'?3:0;i<5;i++)f.pieza('blanco',m=>m.cil('#fff',.27,.27,.22,.12,3+i*2.9,zf(3+i*2.9)+.05,{rx:Math.PI/2,s:10}),.85);f.pieza('camisa',m=>m.caja('#fff',2.3,2.2,.3,-2.7*a,12.7,zf(12.7)-.15,{b:.12,ry:-.25}),.85)}}
+  else{const rb=prenda(c,'camisa',.6,(x,y,z)=>Math.abs(bol(x,y,z,0,20.2,.55,cuello+.1))-.24);f.esculpe(rb,[-5,14,-5,5,20.5,6],.24,{tono:()=>.86})}}
+ if(o.cadena)f.esculpe(prenda(c,'oro',o.prenda=='esqueleto'?.14:.5,(x,y,z)=>Math.max(Math.abs(bol(x,y,z,0,20.6,.2,3.25))-.15  ,z>-1?-9:0,/deportiva|sudadera/.test(o.prenda)?Math.abs(x)-1.2:-9)),[-5,14,-5,5,20.5,6],.2);
+ if(o.abrigo=='bufanda')f.esculpe(new Arcilla().cap('acento',[-2,18,.2],[2,18,.2],1.5,undefined,{k:.8}).par(()=>{}).elip('acento',0,18,1.2,2.9,1.35,2.5,{k:.8}).elip('acento',0,18.4,-1.4,2.9,1.4,2.4,{k:.9}),[-5,15.5,-5,5,20.6,5],.26);
+ if(o.corte=='deportivo'){const zf=y=>{let z=6;while(z>0&&c.d(0,y,z)>.6)z-=.1;return z};for(const s of[-1,1])f.pieza('acento',m=>m.barra('#fff',.14,[s*.25,.9,zf(.9)+.12],[s*.75,-2.4,zf(-1)+.2],{s:6}))}
+ if(zb){const co=new Arcilla();for(let i=0;i<3;i++)co.cap('hueso',[1.2,6.4+i*1.15,3.2*a],[4,6.9+i*1.15,2.2*a],.26);f.esculpe(co,[0,5,0,5.5,10.5,5],.3)}
+ if(o.mochila!='no'){const m=o.mochila,q=new Arcilla(),chica=m=='botiquin'||m=='escolar',w=chica?7.2:8.8,h=chica?9:11.5,z0=-5.6-(a-1)*3;
+  q.caja('mochila',0,9.6,z0,w,h,3.8,1.3).caja('mochila',0,9.6+h*.42,z0-.1,w+.5,2.6,4.5,1.1,{k:.25}).caja('mochila2',0,chica?7.4:6.9,z0-2.2,w*.74,h*.38,1.7,.6,{k:.15});
+  if(!chica){q.par(s=>q.caja('mochila2',s*(w/2+.35),7.4,z0,1.5,4.6,2.9,.6,{k:.15}));q.cap('mochila2',[-4.4,16.7,z0-.1],[4.4,16.7,z0-.1],1.25,undefined,{k:.12}).par(s=>q.caja('cuero',s*2.7,16.7,z0-.1,.7,2.9,2.9,.3,{k:.05}))}
+  q.par(s=>q.caja('cuero',s*1.9,11,z0-2.35,.55,6.5,.6,.2,{k:.05}));q.deforma=(d,x,y,z)=>d+.07*Math.sin(x*1.4+y*1.1)*Math.sin(y*.9-z);
+  f.esculpe(q,[-6.6,2,-9.8,6.6,18.6,-2.6],.32);
+  const co=prenda(c,'cuero',(x,y,z)=>o.prenda=='chaqueta'?1.25:.86,(x,y,z)=>Math.max(Math.abs(Math.abs(x)-H*.56)-.62,5.5-y,-3.4-z));f.esculpe(co,cj,.3);
+  if(m=='botiquin')f.pieza('blanco',M_=>M_.caja('#fff',3.1,1,.25,0,8.2,z0-3.1,{b:.1}).caja('#fff',1,3.1,.26,0,8.2,z0-3.1,{b:.1}));else for(const s of[-1,1])f.pieza('metal',M_=>M_.caja('#fff',.9,.7,.3,s*1.9,8.6,z0-2.85,{b:.1}))}
+ return f.fin()}
+/* --- Piernas --- */
+function formaMuslo(o,lado){const f=new Forma(o.det),{F,a}=medidas(o),w=Math.sqrt(a),c=new Arcilla(),cj=[-5,-14.6,-5,5,3.8,5];
+ c.cap('piel',[0,-2.1,0],[0,-12,.15],(F?2.85:2.7)*w,1.9*w).elip('piel',0,-4.6,.8,2.35*w,4.8,1.9*w,{k:.8}).elip('piel',0,-5,-.9,2.1*w,4.6,1.7*w,{k:.8});
+ const fal=o.corte=='falda',dep=o.corte=='deportivo',corto=o.corte=='corto'||dep||fal,lar=dep?-9.4:fal?-3.4:-6.6;if(corto)f.esculpe(prenda(c,'piel',0,(x,y,z)=>y-lar-2.2),cj,.32);
+ const pa=prenda(c,'pantalon',(x,y,z)=>(corto?.62-y*(dep?.045:.02):.45)+.13*Math.sin(y*1.7+x*.9)*suave01(-4,-12,y)+.12*Math.sin(y*2.1+z*1.3)*suave01(-3,1,y),(x,y,z)=>corto?lar+(dep?0:Math.sin(x*4+z*3)*.18)-y:-14.4-y);if(o.corte=='corto')pa.pintar((x,y)=>y<-6.2?'blanco':null);if(dep)pa.pintar((x,y,z)=>{const u=z-.4-Math.max(0,-y-5)*.35;return x*lado>1&&Math.abs(u)<.2?'acento':x*lado>1&&Math.abs(u-.42)<.13?'blanco':null});if(o.zombi)pa.pintar((x,y,z)=>Math.sin(y*.9+x)*Math.cos(z*1.2+y*.3)>.72?'sangre':null);f.esculpe(pa,cj,.34);
+ if(o.corte=='cargo')f.esculpe(new Arcilla().caja('pantalon',lado*(3.15*w),-6.6,0,1.25,4.4,3.5,.45,{r:[0,0,lado*.07]}).caja('pantalon',lado*(3.3*w),-4.9,0,1.3,1.3,3.8,.35,{k:.12,r:[0,0,lado*.07]}),cj,.26,{tono:()=>.92});
+ return f.fin()}
+function formaPierna(o){const f=new Forma(o.det),{F,a}=medidas(o),w=Math.sqrt(a)*(F?.93:1),c=new Arcilla(),corto=/corto|deportivo|falda/.test(o.corte),jog=o.corte=='jogger',cz=o.descalzo?'no':o.calzado,cj=[-3.8,-11,-3.8,3.8,2.8,5.4];
+ c.cap('piel',[0,0,.1],[0,-9.2,-.2],1.9*w,1.05*w).elip('piel',0,-3.1,-.75,1.55*w,3.2,1.45*w,{k:.8}).elip('piel',0,.1,.75,1.2,1.4,1.1,{k:.6});
+ if(corto||o.descalzo)f.esculpe(prenda(c,'piel',0,(x,y,z)=>corto?-9.6-y:y+6),cj,.3);
+ if(!corto){const pa=prenda(c,'pantalon',(x,y,z)=>.5+.16*Math.sin(y*1.9+z*.7)*suave01(-3,-8,y)+.12*Math.sin(y*2.3+x)*suave01(-3,1,y)+(jog?-.42*suave01(-7,-8.6,y):y<-6?.2:0),(x,y,z)=>(o.zombi?-8+Math.sin(x*3)*.6+Math.sin(z*4)*.4:-8.5)-y);if(o.zombi)pa.pintar((x,y,z)=>Math.sin(y+x*1.3)*Math.cos(z)>.7?'sangre':null);f.esculpe(pa,cj,.32)}
+ const v0_=f.P.length;const b=new Arcilla(),pie_=cz=='no'||cz=='sandalia',cb=pie_?'piel':'bota';b.cap(cb,[0,-9.15,-.75],[0,-9.45,2.4],pie_?1:cz=='zapato'?1.12:1.3,pie_?.85:cz=='zapato'?.92:1.15).elip(cb,0,-9.45,cz=='zapato'?3.3:3,cz=='zapato'?1.2:1.45,cz=='zapato'?.8:.95,cz=='zapato'?1.8:1.6,{k:.6});
+ if(!pie_){const alto=cz=='bota';b.cap(cb,[0,-9,-.3],[0,alto?corto?-6:-7.4:-8.3,-.35],1.45,alto?1.5:1.32,{k:.5});if(corto||cz!='bota')b.cap('media',[0,alto?-6:-8.6,-.25],[0,alto?-5.3:-6.9,-.2],alto?1.5:1.28,alto?1.45:1.24,{k:.1})}
+ if(cz=='tenis')b.pintar((x,y,z,q)=>q!=nR.bota?null:Math.abs(x)>.75&&z>-.2&&z<2.3&&((z*1.5+y*1.1+20)%1.15)<.42?'calzado2':z<-1.6&&y>-8.6?'calzado2':null);
+ b.deforma=(d,x,y,z)=>tope(d,-(y+10.25),.12);f.esculpe(b,cj,.3,{max:.7});
+ if(cz!='no'){const te=cz=='tenis',s=new Arcilla(),gr=te?.62:cz=='zapato'?.3:.38;s.op((x,y,z)=>{const ex=Math.max(0,Math.hypot(x*(z>1?1:1.12),Math.max(0,z<-.4?z+.4:z>2.7?z-2.7:0))-(te?1.5:1.42));return Math.max(ex,Math.abs(y+10.55-gr-(te?Math.max(0,z-2.4)*.16+Math.max(0,-z-.6)*.1:0))-gr)},te?'suela':'negro',{k:0});if(te)s.pintar((x,y,z)=>y<-10.35?'negro':null);f.esculpe(s,[-2.4,-11,-3,2.4,-9,5.4],.26,{max:.5});
+  if(cz=='bota'||te)for(let i=0;i<(te?4:3);i++)f.pieza('blanco',m=>m.caja('#fff',te?1.25:1.5,.15,.2,0,(te?-8.45:-8)+(te?-i*.2:i*.55-.1),te?.95+i*.42:1.35+(2-i)*.42,{rx:-.6,b:.06}),te?1:.8);if(te)f.pieza('calzado2',m=>m.caja('#fff',1,1.1,.3,0,-7.75,.85,{rx:-.35,b:.13}));
+  if(cz=='sandalia')f.pieza('cuero',m=>{m.toro('#fff',1.28,.17,0,-9.35,1.9,{ry:0,rx:.35,s:18}).toro('#fff',1.2,.15,0,-8.7,-.5,{rx:1.25,s:18})})}
+ /* calzado algo más grande que el pie */for(let i=v0_;i<f.P.length;i+=3){const k=suave01(-6.6,-8.8,f.P[i+1]);f.P[i]*=1+.2*k;f.P[i+2]=f.P[i+2]*(1+.24*k)+.1*k;f.P[i+1]+=(f.P[i+1]+10.9)*.12*k*suave01(-10.9,-10,f.P[i+1])}
+ return f.fin()}
+/* --- Brazos --- */
+function formaBrazo(o){const f=new Forma(o.det),{br:w}=medidas(o),c=new Arcilla(),cj=[-4,-11.6,-4,4,3.6,4];
+ c.elip('piel',0,-1,0,1.95*w,2.3*w,2*w).cap('piel',[0,0,0],[0,-9.2,0],1.62*w,1.22*w,{k:.8}).elip('piel',0,-4.7,.55,1.4*w,2.5,1.25*w,{k:.6}).elip('piel',0,-4.4,-.65,1.3*w,2.7,1.1*w,{k:.6});
+ const largo=/camisa|chaqueta|sudadera/.test(o.prenda)&&o.prenda!='camiseta',corta=/camiseta|polo|deportiva/.test(o.prenda),dep=o.prenda=='deportiva';if(!largo)f.esculpe(prenda(c,'piel',0,(x,y,z)=>corta?y+3.6:-20),cj,.28);
+ if(largo||corta){const g=/chaqueta|sudadera/.test(o.prenda)?.72:.42,s=prenda(c,'camisa',(x,y,z)=>g+(corta?.12*suave01(-2,-5,y):0)+.15*Math.sin(y*1.8+x*1.1)*suave01(-3,-8,y)+.1*Math.sin(y*2.2+z),(x,y,z)=>(corta?-5.2+(o.zombi?Math.sin(x*4+z*2)*.7:0):-11.4)-y);
+  if(o.patron=='cuadros')s.pintar((x,y,z)=>{const u=Math.atan2(x,z)*2,p_=((u%2.1)+2.1)%2.1<.62,q=((y%2.4)+2.4)%2.4<.68;return p_!=q?'camisa2':p_&&q?'interior':null});else if(o.patron=='rayas')s.pintar((x,y)=>((y%2.6)+2.6)%2.6<.9?'camisa2':null);if(dep)s.pintar((x,y,z)=>y<-4.85?'camisa2':z<-.4&&z>-1&&y<-2.6?'blanco':null);else if(corta)s.pintar((x,y)=>y<-4.8&&(o.patron!='liso'||o.prenda=='polo')?'camisa2':null);f.esculpe(s,cj,.3)}
+ return f.fin()}
+function formaAntebrazo(o,lado){const f=new Forma(o.det),{br:w}=medidas(o),c=new Arcilla(),cj=[-3,-13,-3,3,2.4,3.4],zb=o.zombi;
+ c.cap('piel',[0,0,0],[0,-7.7,0],1.24*w,.8*w).elip('piel',0,-2.2,.1,1.5*w,2.7,1.3*w,{k:.6});
+ f.esculpe(c,cj,.26);
+ const h=new Arcilla(),k=.16,cr=zb?.45:1;h.caja('piel',0,-9.1,.05,2.1*Math.sqrt(w),2.7,1.05,.48,{k:.5}).cap('piel',[0,-7,0],[0,-8.2,0],.78*w,.8,{k:.5});
+ for(let i=0;i<4;i++){const x=(i-1.5)*.55,l=[.9,1,.95,.8][i],r=o.det<.5?.4:.29;h.cap('piel',[x,-10.1,.05],[x*1.03,-10.3-.95*l,.45*cr],r,r*.95,{k}).cap('piel',[x*1.03,-10.3-.95*l,.45*cr],[x,-10.4-1.3*l,1.45*cr],r*.95,r*.85,{k:.1})}
+ h.cap('piel',[-lado*.75,-8.6,.2],[-lado*1.35,-9.6,.9],.4,.34,{k:.3}).cap('piel',[-lado*1.35,-9.6,.9],[-lado*1.05,-10.4,1.6],.33,.28,{k:.1});
+ if(zb)h.pintar((x,y)=>y<-10+Math.sin(x*3)*.6?'sangre':null);f.esculpe(h,[-2.6,-13,-1.6,2.6,-6.4,3],.19,{max:.34});
+ if(o.guante)f.esculpe(prenda(h,'cuero',.13,(x,y,z)=>Math.max(-10.75-y,y+7.1)),[-2.6,-11.4,-1.8,2.6,-6.6,2.6],.2);
+ if(/chaqueta|sudadera/.test(o.prenda)||o.prenda=='camisa'){const re=o.prenda=='camisa',g=re?.5:.62,s=prenda(c,'camisa',(x,y,z)=>g+(re&&y<-1.7?.24:0)+.13*Math.sin(y*2+x),(x,y,z)=>(re?-2.9:-6.7)-y);if(o.patron=='cuadros')s.pintar((x,y,z)=>{const u=Math.atan2(x,z)*2,p_=((u%2.1)+2.1)%2.1<.62,q=((y%2.4)+2.4)%2.4<.68;return p_!=q?'camisa2':p_&&q?'interior':null});if(!re)s.pintar((x,y)=>y<-6.1?'camisa2':null);f.esculpe(s,cj,.28)}
+ /* el reloj va en la muñeca derecha y la manilla en la izquierda */
+ if(o.reloj!='no'&&lado<0){const g=o.reloj=='acero';f.pieza(g?'metal':'negro',m=>{m.torno('#fff',[[1.02*w,-.34],[1.12*w,-.3],[1.12*w,.3],[1.02*w,.34]],0,-7.25,0,{s:22}).cil('#fff',g?.66:.6,g?.7:.6,.42,lado*1.12*w,-7.25,0,{rz:Math.PI/2,s:20});if(g){m.toro('#fff',.62,.09,lado*(1.12*w+.22),-7.25,0,{ry:Math.PI/2,s:20}).cil('#fff',.09,.09,.24,lado*1.12*w,-7.25,.74,{rx:Math.PI/2,s:6});for(let i=0;i<12;i++){const q=i/12*6.283;m.caja('#fff',.1,.72,.06,Math.sin(q)*1.13*w,-7.25,Math.cos(q)*1.13*w,{ry:q,b:.02})}}});f.pieza(g?'negro':'iris',m=>m.cil('#fff',.52,.52,.05,lado*(1.12*w+.24),-7.25,0,{rz:Math.PI/2,s:18}));if(g)f.pieza('blanco',m=>m.caja('#fff',.03,.4,.05,lado*(1.12*w+.28),-7.1,0,{b:0}).caja('#fff',.03,.05,.3,lado*(1.12*w+.28),-7.25,.13,{b:0}))}
+ if(o.manilla&&lado>0)f.pieza('negro',m=>{for(let i=0;i<16;i++){const q=i/16*6.283;m.esf('#fff',.21,.21,.21,Math.sin(q)*1.02*w,-7.35+Math.cos(q)*.08,Math.cos(q)*1.02*w,{s:7})}});
+ return f.fin()}
+/* --- Cabeza: cráneo, rostro, ojos con párpados, orejas, pelo, barba y sombreros --- */
+/* rostro: [mandíbula, mentón, nariz, pómulo, largo] */
+const ROSTROS=[[1,1,1,1,1],[1.14,1.18,1.1,.85,.98],[.88,.88,.9,1.2,1.04],[1.06,.92,1.28,1.1,.94],[1.05,1,1.1,1.08,.95]];
+function cuerpoCabeza(o){const F=o.sexo=='m',[mj,mt,nz,pm,lg]=ROSTROS[o.rostro%5],redonda=o.rostro==4,zb=o.zombi,c=new Arcilla(),j=mj*(F?.84:.97);
+ c.elip('piel',0,1,-.35,3.25,3.7,3.85).elip('piel',0,-1.1*lg,.75,2.55*j,3.15*lg,2.75,{k:1.1}).elip('piel',0,-3.5*lg,F?2.2:2.15,mt*(F?.72:1),F?.68:.8,F?.72:.85,{k:F?1.2:.9});
+ c.par(s=>c.elip('piel',s*2,-2.1*lg,.4,.9*j,1.1,1.5,{k:.9}).elip('piel',s*(F?1.6:1.7),F?-.7:-.55,F?2.15:2.25,.95*pm,F?.75:.7,.8,{k:F?1.1:.9}).elip('piel',s*1.45,-1.75*lg,1.75,F?1.02*j:1.08*j,1.3,F?1.3:1.15,{k:1.2}).cap('piel',[s*.35,1.2,3.2],[s*1.9,1.25,2.55],F?.12:.4,F?.1:.34,{k:.8}));
+ if(redonda)c.par(s=>c.elip('piel',s*1.9,-1.5,1.55,.95,1.1,1.05,{k:1.3}));
+ c.par(s=>c.elip('piel',s*1.28,.5,3.75,.78,.6,.75,{k:.6,quita:true}));if(zb)c.par(s=>c.elip('piel',s*2.35,-1.5,2.7,.75,1.2,.8,{k:.9,quita:true}));
+ c.cap('piel',[0,.95,3],[0,-.6,F?3.85:3.95],F?.16:.24,(F?.27:.36)*nz,{k:.55}).elip('piel',0,-.72,F?3.9:3.98,(F?.34:.42)*nz,F?.3:.36,F?.38:.44,{k:.3}).par(s=>c.elip('piel',s*(F?.33:.42)*nz,-.85,3.7,(F?.24:.3)*nz,.26,.38,{k:.2}));
+ /* párpados: una bolita sobre la cuenca con un corte almendrado */
+ c.par(s=>c.elip('piel',s*1.28,.48,2.72,.8,.7,.74,{k:.22}));c.par(s=>c.elip('piel',s*1.28,.44,3.6,F?.66:.6,zb?.36:F?.25:.21,.75,{k:.06,quita:true,r:[0,0,s*(F?.12:.05)]}));
+ if(zb)c.elip('piel',0,-2.55*lg,3.3,.95,.95,1.3,{k:.2,quita:true});
+ else c.elip('labio',0,-1.92*lg,3.12,.92,F?.2:.15,.36,{k:.2}).elip('labio',0,-2.32*lg,3.08,.78,F?.27:.2,.38,{k:.2}).cap('piel',[-.95,-2.1*lg,3.55],[.95,-2.1*lg,3.55],.07,undefined,{k:.12,quita:true});
+ c.par(s=>c.elip('piel',s*3.22,.05,-.35,.36,1.05,.68,{k:.25,r:[0,s*.35,0]}).elip('piel',s*3.62,.15,-.15,.2,.62,.36,{k:.15,quita:true}));
+ c.cap('piel',[0,-2.4,-.7],[0,-6.4,-1],F?1.5:1.95,F?1.4:1.85,{k:.9});if(!F&&!zb)c.elip('piel',0,-4.6,1,.4,.6,.5,{k:.5});
+ /* las cejas se apoyan en la piel: se busca la superficie delante de cada punto */
+ const sup=(x,y)=>{let z=5;for(let i=0;i<40&&z>0;i++){const d=c.d(x,y,z);if(d<.01)break;z-=Math.max(.02,d*.8)}return z};
+ if(!zb){const cejas=[-1,1].map(s=>(F?[[.62,1.4],[1.1,1.62],[1.6,1.62],[2.15,1.36]]:[[.6,1.38],[1.1,1.56],[1.6,1.54],[2.15,1.28]]).map(([x,y])=>[s*x,y,sup(s*x,y)+(F?.0:.03)]));for(const q of cejas)c.mechon('ceja',q,F?.065:.15,F?.035:.08,{k:.05})}
+ if(F&&!zb)c.par(s=>c.mechon('negro',[[s*.7,.5,3.32],[s*1.28,.8,3.36],[s*1.98,.62,2.95]],.05,.07,{k:.03}));
+ if(!zb)c.pintar((x,y,z,q)=>q==nR.labio&&Math.hypot(x/(F?1.06:1.1),(y+2.12*lg)/(F?.46:.4))>1?'piel':null);
+ return c}
+function formaCabeza(o){const f=new Forma(o.det),c=cuerpoCabeza(o),F=o.sexo=='m',zb=o.zombi,cj=[-4.6,-7,-5,4.6,5.4,5.4],[,,,,lg]=ROSTROS[o.rostro%5];
+ if(zb)c.pintar((x,y,z)=>y<-1.3&&z>2.4&&Math.abs(x)<1.5+Math.sin(y*4)*.4||Math.hypot(x+2.4,y-2.4,z-2.2)<1.2?'sangre':null);
+
+ f.esculpe(c,cj,.18,{max:.42,tono:o.barba=='sombra'?(x,y,z)=>1-.34*suave01(-.7+Math.abs(x)*.2,-1.9+Math.abs(x)*.2,y)*suave01(-1.1,.5,z)*suave01(-5,-4.2,y)*suave01(.7,1.05,Math.hypot(x/1.05,(y+2.12*lg)/.42)):0});
+ for(const s of[-1,1])f.pieza('ojo',m=>m.esf('#fff',.62,.6,.6,s*1.28,.46,2.72,{s:16})).pieza('iris',m=>m.esf('#fff',.29,.29,.12,s*1.24,.46,3.25,{s:14}));
+ if(!zb)for(const s of[-1,1])f.pieza('negro',m=>m.esf('#fff',.14,.14,.06,s*1.24,.46,3.35,{s:10})).pieza('blanco',m=>m.esf('#fff',.05,.05,.04,s*1.24+.1,.57,3.38,{s:6}));
+ else f.pieza('hueso',m=>{for(let i=-2;i<=2;i++)m.caja('#fff',.28,.42,.24,i*.34,-1.95,3.25-Math.abs(i)*.12,{b:.06}).caja('#fff',.26,.38,.22,i*.32,-3.05,3.1-Math.abs(i)*.12,{b:.06})});
+ /* barba */
+ if(o.barba=='completa'||o.barba=='candado'){const b=prenda(c,'pelo',(x,y,z)=>.3*suave01(-.7,-1.7,y+(o.barba=='candado'?-.6:0))+.04+.3*suave01(-2,-4,y)+.05*Math.sin(x*9+y*3),(x,y,z)=>{const r=o.barba=='candado'?Math.max(Math.abs(x)-1.35,y+1.25,1.6-z):Math.max(y+1-Math.max(0,Math.abs(x)-2.3)*1.7,-.4-z,-4.75-y);return Math.max(r,1-Math.hypot(x/1.02,(y+2.12*lg)/.42,(z-3.4)/1.4))});f.esculpe(b,[-4,-5.6,-1.4,4,2,5],.18)}
+ /* pelo: casco sobre el cráneo con línea de nacimiento, más mechones según el peinado */
+ const pe=o.peinado,cubre=o.gorro!='no'||o.casco;
+ if(pe!='calvo'){const g={rapado:.13,corto:.5,despeinado:.55,crespo:1.35,cola:.4,largo:.55,trenzas:.4,mono:.4,degradado:.72,afro:2.3,bob:.6,flequillo:.55,rastas:.55,mohicano:.12,entradas:.42}[pe]||.5,h=new Arcilla(),recogido=/cola|mono|trenzas|rastas/.test(pe),suelto=/largo|bob|flequillo/.test(pe),fr0=recogido?3.35:suelto?3.15:pe=='entradas'?3.25:pe=='afro'?2.7:2.9,
+   fr=(x,z)=>fr0+(pe=='entradas'&&z>0?1.15*suave01(.8,2.3,Math.abs(x))-.35*suave01(1,0,Math.abs(x)):0),
+   grosor=(x,y,z)=>pe=='degradado'?.09+.65*suave01(1.4,3.6,y):pe=='entradas'?.16+.28*suave01(1.2,3,y)*(1-.75*suave01(2.6,.8,Math.hypot(x,z+1.6))):pe=='mohicano'?.12+(Math.abs(x)<1.1?1.9*suave01(1.15,.5,Math.abs(x))*suave01(-3,1,y):0):pe=='afro'?g*(.35+.65*suave01(-2.5,2.2,y+Math.max(0,-z)*.5))*suave01(-.3,2.6,y-fr(x,z)+4.6*suave01(2.7,-.9,z)+.9)+.16*Math.sin(x*4.6)*Math.sin(y*4.3)*Math.sin(z*4.7):g+(pe=='crespo'?.2*Math.sin(x*3.4)*Math.sin(y*3.2+1)*Math.sin(z*3.5):0);
+  const linea=(x,z)=>fr(x,z)-4.6*suave01(2.7,-.9,z)-(F?1.6:.9)*suave01(-1,-3,z),casq=prenda(c,'pelo',(x,y,z)=>(cubre?Math.min(grosor(x,y,z),.35):grosor(x,y,z))*(.12+.88*suave01(-.2,recogido?2.6:pe=='mohicano'?.4:1.3,y-linea(x,z))),(x,y,z)=>Math.max(linea(x,z)-y+(Math.abs(x)>2.7&&z<.6&&z>-1.3?Math.min(1.4,(z+1.3)*2):0)*(suelto?0:1),-5-y));
+  if(pe=='afro'&&!cubre)casq.d=(x,y,z)=>{const q=Math.sqrt((x/5.2)**2+((y-2.1)/4.9)**2+((z+1.1)/4.9)**2),b=(q-1)*4.9+.14*Math.sin(x*4.6)*Math.sin(y*4.3)*Math.sin(z*4.7);return tope(b,linea(x,z)-y+(z<.4&&z>-1.2&&Math.abs(x)<3.9&&Math.abs(x)>2.9?1.2:0),1.1)};
+  const extra=new Arcilla();let hay=false;const m_=(...a)=>{hay=true;extra.mechon('pelo',...a)};let q=7;const az=()=>(q=(q*16807)%2147483647)/2147483647;az();az();
+  if(!cubre){if(pe=='corto')for(let i=0;i<13;i++){const x=(i/12-.5)*5;m_([[x,3.9-Math.abs(x)*.25,.4],[x*1.02,4.65-Math.abs(x)*.3+az()*.25,1.9],[x*.95+.3,4.05-Math.abs(x)*.25,3.35+az()*.25]],.62,.22,{k:.3})}
+   if(pe=='degradado')for(let i=0;i<26;i++){const x=((i%7)/6-.5)*4.4,z=(i/7|0)*1.35-1.7;m_([[x,4.35-x*x*.13-Math.max(0,z-1)*.2,z],[x*1.03+az()*.3-.15,4.95-x*x*.13+az()*.35-Math.max(0,z-1)*.25,z+.75],[x+az()*.4-.2,4.8-x*x*.14+az()*.3-Math.max(0,z-1)*.3,z+1.45]],.42,.16,{k:.22})}
+   if(pe=='mohicano')for(let i=0;i<16;i++){const q=(i/15-.32)*3.3;m_([[az()*.5-.25,1+Math.cos(q)*3.6,-.4+Math.sin(q)*-3.9],[az()*.7-.35,1+Math.cos(q)*5.6,-.4+Math.sin(q)*-5.8]],.62,.12,{k:.3})}
+   if(pe=='rastas')for(let i=0;i<30;i++){const an=(i/29-.5)*4.9,sx=Math.sin(an),cz=-Math.cos(an),w=1+(i%2)*.09,l=5.5+az()*2.8;m_([[sx*1.4,4.4,cz*1.5-.2],[sx*3.3,2.3,cz*3.3-.3],[sx*3.9*w,-.8,cz*3.95*w-.4],[sx*3.9*w+az()*.4,-l*.6,cz*3.7-.8],[sx*3.7+az()*.6,-l,cz*3.4-1]],.44,.3,{k:.07})}
+   if(pe=='flequillo')for(let i=0;i<9;i++){const x=(i/8-.5)*4.6;m_([[x*.6,4.5,.8],[x*.95,3.9-Math.abs(x)*.12,3],[x,1.75+Math.abs(x)*.05,3.85-x*x*.13]],.62,.3,{k:.3})}
+   if(pe=='despeinado')for(let i=0;i<34;i++){const an=i*2.4,r=Math.sqrt(i/34)*3.1,x=Math.cos(an)*r,z=Math.sin(an)*r-.5,y=4.3-r*r*.23,l=.8+az()*.8,dx=x*.28+az()-.5,dz=z*.22+az()*.9-.2;m_([[x,y-.5,z],[x+dx*.5*l,y+.45*l,z+dz*.5*l],[x+dx*l,y+.6*l,z+dz*l]],.62,.14,{k:.25})}}
+  if(pe=='cola'){m_([[0,2.6,-3.6],[0,2.7,-5.2],[.2,.2,-6.2],[.1,-3,-6],[0,-5.8,-5.4]],1.15,.25,{k:.4});for(const s of[-1,1])m_([[s*.5,2.4,-4.9],[s*1,-.6,-6],[s*.6,-4.6,-5.6]],.75,.15,{k:.3});f.pieza('cinta',m=>m.toro('#fff',.95,.26,0,2.7,-4.6,{s:16,rx:.2}))}
+  if(suelto)for(let i=0;i<17;i++){const bb=pe=='bob';const an=(i/16-.5)*4.6,sx=Math.sin(an),cz=-Math.cos(an),w=1+az()*.12;m_([[sx*1.5,4.3,cz*1.6-.2],[sx*3,2.4,cz*3-.3],[sx*3.65*w,-.6,cz*3.7*w-.4],bb?[sx*3.65*w,-2.6,cz*3.6-.5]:[sx*3.75*w,-4,cz*3.5-.9],bb?[sx*3.1,-4.1-az()*.3,cz*3.1-.3]:[sx*(3.3+az()*.6),-7.2-az()*1.3,cz*3.1-1.2]],.95,bb?.5:.3,{k:.35})}
+  if(pe=='trenzas')for(const s of[-1,1]){for(let i=0;i<9;i++){hay=true;extra.elip('pelo',s*(3.1+.25*Math.sin(i*1.4)),-1-i*.95,-1.2+(i%2?.18:-.18)+i*.2,.78-i*.035,.72,.72-i*.035,{k:.12})}f.pieza('cinta',m=>m.toro('#fff',.5,.2,s*3.2,-9,.4,{s:12,rx:Math.PI/2}))}
+  if(pe=='mono'){hay=true;extra.elip('pelo',0,3.1,-4.1,1.75,1.6,1.5,{k:.3});extra.deforma=(d,x,y,z)=>d+.09*Math.sin(Math.atan2(x,y-3.1)*3+Math.hypot(x,y-3.1)*5)}
+  h.d=(x,y,z)=>{let d=casq.d(x,y,z);if(hay)d=mezclaS(d,extra.d(x,y,z),.35);if(d<1&&!/rapado|crespo|afro|rastas|entradas/.test(pe))d+=.075*Math.sin(Math.atan2(x,-z+.5)*19+Math.sin(y*1.3)*1.2)*suave01(5,3.5,y)+.06*Math.sin(x*6.5+Math.sin(z*1.2))*suave01(3,4.4,y);return d};h.ranura=()=>nR.pelo;
+  if(zb){const d0=h.d;h.d=(x,y,z)=>{const d=d0(x,y,z);return d<1?Math.max(d,1.3-Math.hypot(x-1.8,y-3.2,z-.6),1-Math.hypot(x+2.6,y-1.6,z+2)):d}}
+  f.esculpe(h,[-6.8,-10,-8,6.8,9.4,6.6],pe=='rapado'?.24:.25,{max:.6})}
+ /* gafas: de fórmula, de sol o deportivas envolventes */
+ if(o.gafas!='no'&&!o.casco){const sol_=o.gafas!='formula',dp_=o.gafas=='deportivas',col=dp_?'negro':sol_?'negro':'metal';f.pieza(col,m=>{for(const s of[-1,1]){if(dp_)m.barra('#fff',.16,[s*.2,1.05,4.35],[s*2.7,1.05,3.2],{s:6});else m.toro('#fff',sol_?.86:.8,sol_?.13:.085,s*1.32,.4,4.12,{s:22,ry:s*.16});m.barra('#fff',.1,[s*(dp_?2.7:2.12),.7,dp_?3.2:3.95],[s*3.45,.75,-.1],{s:5}).barra('#fff',.09,[s*3.45,.75,-.1],[s*3.4,-.25,-.75],{s:5})}m.barra('#fff',.09,[-.5,.62,4.25],[.5,.62,4.25],{s:5})});
+  if(sol_)f.pieza('lente',m=>{for(const s of[-1,1])if(dp_)m.esf('#fff',1.35,.72,.3,s*1.4,.45,3.85,{s:16,ry:s*.42});else m.cil('#fff',.8,.8,.07,s*1.32,.4,4.12,{rx:Math.PI/2,rz:-s*.16,s:22})})}
+ if(o.gorro=='lana'){const g=prenda(c,'gorro',(x,y,z)=>.72+.09*Math.sin(Math.atan2(x,z)*26)+(y<2.4?.22:0),(x,y,z)=>1.35-Math.max(0,-z)*.22-y);f.esculpe(g,[-5,-.5,-5.6,5,6.6,5],.23);f.pieza('cinta',m=>m.pon(racimo(1),'#fff',{y:5.9,z:-.4,sx:.95}))}
+ if(o.casco)f.pieza('casco',m=>m.torno('#fff',[[3.7,-2.8],[4.35,-1],[4.45,1.4],[3.6,4],[1.9,5.2],[0,5.5]],0,.6,-.4,{s:28})).pieza('negro',m=>m.caja('#fff',5.9,2.4,1,0,1,3.65,{b:.4}));
+ if(o.gorro=='vueltiao')f.pieza('gorro',m=>m.torno('#fff',[[2.9,.1],[5,.05],[7.6,.55],[8.1,1.25],[7.7,1.15],[5,.55],[3.7,.6]],0,2.4,-.3,{s:44}).torno('#fff',[[3.72,.45],[3.75,2],[3.6,3.6],[3,4.35],[1.8,4.3],[.7,3.75],[0,3.7]],0,2.4,-.3,{s:36})).pieza('negro',m=>{m.torno('#fff',[[3.76,.6],[3.86,.7],[3.82,1.7],[3.72,1.75]],0,2.4,-.3,{s:36});for(const [r,y] of[[5.1,.62],[6.3,.86],[7.4,1.12]])m.torno('#fff',[[r-.18,y-.03],[r,y+.06],[r+.18,y+.03]],0,2.4,-.3,{s:44});for(let i=0;i<14;i++){const a=i/14*Math.PI*2;m.caja('#fff',.32,.12,.75,Math.sin(a)*5.7,3.18,Math.cos(a)*5.7-.3,{ry:a,b:.04})}});
+ if(o.gorro=='gorra'){const g=new Arcilla();g.elip('gorro',0,2,-.4,3.75,3.55,4.15);const v=new Arcilla().elip('cinta',0,2.45,4.1,2.9,.32,2.7,{r:[.14,0,0]});f.esculpe(prenda(g,'gorro',0,(x,y,z)=>2-y+Math.max(0,-z)*.1),[-4.6,1,-5.2,4.6,6.4,4.6],.24).esculpe(v,[-3.6,1.2,1,3.6,3.8,7.4],.22).pieza('cinta',m=>m.esf('#fff',.35,.2,.35,0,5.55,-.4))}
+ if(o.gorro=='panoleta'){const g=prenda(c,'gorro',(x,y,z)=>.62+.08*Math.sin(x*2+z*3),(x,y,z)=>2.3-Math.max(0,-z)*.32-y);f.esculpe(g,[-4.6,0,-5.4,4.6,6,4.6],.22).esculpe(new Arcilla().elip('gorro',0,1.2,-4.6,.7,.6,.6).cap('gorro',[.2,1,-4.8],[1.2,-1.6,-5.6],.45,.7).cap('gorro',[-.2,1,-4.8],[-1,-2,-5.3],.45,.65),[-2.4,-3.2,-7,2.6,2.4,-3.4],.22)}
+ return f.fin()}
+/* Cada parte se esculpe una vez por combinación de forma; el color va aparte. */
+const CLAVES={cab:['sexo','rostro','peinado','barba','gorro','gafas','casco','zombi','det'],tor:['sexo','ancho','gordo','prenda','patron','mochila','corte','cadena','abrigo','zombi','det'],mus:['sexo','ancho','gordo','corte','zombi','det'],pie:['sexo','ancho','gordo','corte','calzado','zombi','descalzo','det'],bra:['sexo','ancho','gordo','prenda','patron','zombi','det'],ant:['sexo','ancho','gordo','prenda','patron','guante','reloj','manilla','zombi','det']};
+const HACER={cab:formaCabeza,tor:formaTorso,mus:formaMuslo,pie:formaPierna,bra:formaBrazo,ant:formaAntebrazo};
+const paletaDe=o=>({piel:o.piel,camisa:o.camisa,camisa2:o.camisa2,interior:/chaqueta/.test(o.prenda)?o.camisa2:mezclar(o.camisa,o.camisa2,.55),pantalon:o.pantalon,pelo:o.pelo,bota:o.bota,iris:o.zombi?new THREE.Color(o.ojos).multiplyScalar(2.6).addScalar(1.01).toArray():o.ojos,ojo:o.zombi?'#c8c0a0':'#e6e0d6',labio:mezclar(o.piel,o.sexo=='m'?'#a83a3a':'#8a3a34',o.sexo=='m'?.5:.32),cuero:'#33241a',metal:'#b09a62',mochila:o.mochilaC,mochila2:oscurecer(o.mochilaC,.78),negro:'#15120f',sangre:'#2c0706',hueso:'#b7a878',gorro:o.gorroC,cinta:o.gorro=='gorra'?oscurecer(o.gorroC,.6):'#8a1f1f',casco:o.casco||'#ccc',blanco:'#ddd6c8',ceja:oscurecer(o.pelo,.8),barba:mezclar(o.piel,o.pelo,.38),media:'#e4e0d8',lente:'#0c1014',oro:'#d8a83a',acento:o.abrigo=='bufanda'?o.abrigoC:o.acento,suela:'#eceae4',calzado2:mezclar(o.bota,'#ffffff',.72)});
+const formaDe=(n,o,lado)=>{const k_=n+(lado||'')+CLAVES[n].map(q=>q=='casco'?!!o[q]:o[q]).join('|');return[k_,formas[k_]||(formas[k_]=HACER[n](o,lado))]};
+/* --- Esqueleto --- Posiciones de reposo: solo traslaciones, así que la inversa de cada hueso es otra traslación. */
+const HUESOS=['cadera','tronco','cabeza','pierna-1','rodilla-1','pie-1','pierna1','rodilla1','pie1','brazo-1','codo-1','mano-1','brazo1','codo1','mano1'],iH={};HUESOS.forEach((n,i)=>iH[n]=i);
+const reposo=o=>{const m=medidas(o),r={cadera:[0,23,0],tronco:[0,23,0],cabeza:[0,48,.4]};for(const s of[-1,1]){r['pierna'+s]=[s*m.cadera,22.4,0];r['rodilla'+s]=[s*m.cadera,10.4,0];r['pie'+s]=[s*m.cadera,1.2,-.2];r['brazo'+s]=[s*m.hombro,39.4,-.4];r['codo'+s]=[s*m.hombro,30.2,-.4];r['mano'+s]=[s*m.hombro,22.5,-.4]}return r};
+/* Reparto de cada parte entre dos huesos [parte, hueso de origen, (x,y,z) → [hueso A, hueso B, peso de B]] */
+const PESOS={tor:()=>['tronco',(x,y)=>['cadera','tronco',suave01(-2.5,4.5,y)]],cab:()=>['cabeza',(x,y)=>['tronco','cabeza',suave01(-6.2,-3.2,y)]],
+ mus:s=>['pierna'+s,(x,y)=>y>-6?['cadera','pierna'+s,1-.55*suave01(-1.5,3,y)]:['pierna'+s,'rodilla'+s,suave01(-9.8,-14.2,y)]],
+ pie:s=>['rodilla'+s,(x,y)=>y>-5?['pierna'+s,'rodilla'+s,suave01(2.2,-2.2,y)]:['rodilla'+s,'pie'+s,suave01(-8.3,-9.5,y)]],
+ bra:s=>['brazo'+s,(x,y)=>y>-4?['tronco','brazo'+s,1-.6*suave01(.4,3.2,y)]:['brazo'+s,'codo'+s,suave01(-7.4,-11,y)]],
+ ant:s=>['codo'+s,(x,y)=>y>-4?['brazo'+s,'codo'+s,suave01(1.8,-1.8,y)]:['codo'+s,'mano'+s,suave01(-6.9,-8.3,y)]]};
+const cuerpos={};
+/* Junta las diez partes en una malla con pesos. Se guarda por forma; el color va aparte, así 40 infectados comparten geometría. */
+function cuerpoDe(o){const L=[['tor'],['cab'],['mus',-1],['mus',1],['pie',-1],['pie',1],['bra',-1],['bra',1],['ant',-1],['ant',1]].map(([n,s])=>[n,s,...formaDe(n,o,n=='bra'||n=='pie'?undefined:s)]),kf=L.map(q=>q[2]).join('·');if(cuerpos[kf])return cuerpos[kf];
+ let nv=0,ni=0;for(const q of L){nv+=q[3].ran.length;ni+=q[3].idx.count}const re=reposo(o),P=new Float32Array(nv*3),N=new Float32Array(nv*3),T_=new Float32Array(nv),ran=new Uint8Array(nv),ton=new Float32Array(nv),I=new Uint32Array(ni),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4);let v=0,i0=0;
+ for(const [n,s,,f] of L){const [h,peso]=PESOS[n](s),[ox,oy,oz]=re[h],c=f.ran.length,a=f.pos.array;N.set(f.nor.array,v*3);T_.set(f.tip.array,v);ran.set(f.ran,v);ton.set(f.ton,v);for(let i=0;i<c;i++){const x=a[i*3],y=a[i*3+1],z=a[i*3+2],j=v+i,[A,B,w]=peso(x,y,z);P[j*3]=x+ox;P[j*3+1]=y+oy;P[j*3+2]=z+oz;SI[j*4]=iH[A];SI[j*4+1]=iH[B];SW[j*4]=1-w;SW[j*4+1]=w}for(let i=0;i<f.idx.count;i++)I[i0+i]=f.idx.array[i]+v;v+=c;i0+=f.idx.count}
+ const B=THREE.BufferAttribute;return cuerpos[kf]={kf,pos:new B(P,3),nor:new B(N,3),tip:new B(T_,1),idx:new B(I,1),ran,ton,si:new B(SI,4),sw:new B(SW,4)}}
+function geoPersona(o){const f=cuerpoDe(o),kc=o.det<.5&&f.kf+JSON.stringify(paletaDe(o));if(kc&&geosCuerpo[kc])return geosCuerpo[kc];const g=colorear(f,paletaDe(o));g.setAttribute('skinIndex',f.si);g.setAttribute('skinWeight',f.sw);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,26,0),44);if(kc)geosCuerpo[kc]=g;return g}
+/* Cadera, pies y manos se acomodan solos según el resto de la pose, justo antes de calcular las matrices. */
+function rematarPose(u){const h=u.h,t_=h.tronco,c_=h.cadera;c_.position.copy(t_.position);c_.rotation.set(t_.rotation.x*.3,t_.rotation.y*.25,t_.rotation.z*.4);for(const s of[-1,1]){const p_=h['pierna'+s],r=h['rodilla'+s];h['pie'+s].rotation.x=Math.max(-.55,Math.min(.75,-(p_.rotation.x+r.rotation.x)*.8));h['mano'+s].rotation.x=h['codo'+s].rotation.x*.12}}
+/* Crea el esqueleto. ext = [pierna, brazo, pierna, brazo] (impar = brazos; índice 1 es la derecha del personaje). */
+function persona(op){const o={...BASE_PERSONA,...op},raiz=new THREE.Group(),h={};for(const n of HUESOS){h[n]=new THREE.Bone();h[n].name=n}
+ raiz.add(h.cadera,h.tronco,h['pierna-1'],h.pierna1);h.tronco.add(h.cabeza,h['brazo-1'],h.brazo1);const ext=[];[-1,1].forEach((s,i)=>{h['pierna'+s].add(h['rodilla'+s]);h['rodilla'+s].add(h['pie'+s]);h['brazo'+s].add(h['codo'+s]);h['codo'+s].add(h['mano'+s]);h['pierna'+s].userData={parte:'pierna',limbo:i*2,art:h['rodilla'+s]};h['brazo'+s].userData={parte:'brazo',limbo:i*2+1,art:h['codo'+s]};h['brazo'+s].rotation.order='YXZ';ext.push(h['pierna'+s],h['brazo'+s])});
+ const malla=new THREE.SkinnedMesh(new THREE.BufferGeometry(),matCuerpo);malla.castShadow=malla.receiveShadow=true;raiz.add(malla);
+ raiz.userData={ext,tronco:h.tronco,cabeza:h.cabeza,h,malla,telas:[]};raiz.rotation.order='YXZ';vestirPersona(raiz,o);raiz.updateMatrixWorld=function(f){rematarPose(this.userData);THREE.Object3D.prototype.updateMatrixWorld.call(this,f)};S.add(raiz);return raiz}
+/* Cambia cuerpo y ropa sin tocar el esqueleto: lo que cuelga de los huesos (el arma) se conserva. */
+function vestirPersona(raiz,op){const o={...BASE_PERSONA,...op},u=raiz.userData,g=geoPersona(o),re=reposo(o),h=u.h;if(u.op&&u.op.det>=.5&&u.malla.geometry!==g)u.malla.geometry.dispose();u.malla.geometry=g;
+ const de={cadera:0,tronco:0,cabeza:'tronco'};for(const s of[-1,1]){de['pierna'+s]=0;de['rodilla'+s]='pierna'+s;de['pie'+s]='rodilla'+s;de['brazo'+s]='tronco';de['codo'+s]='brazo'+s;de['mano'+s]='codo'+s}for(const n of HUESOS){const p_=de[n]?re[de[n]]:[0,0,0];h[n].position.set(re[n][0]-p_[0],re[n][1]-p_[1],re[n][2]-p_[2])}
+ if(u.malla.skeleton)u.malla.skeleton.dispose();u.malla.bind(new THREE.Skeleton(HUESOS.map(n=>h[n]),HUESOS.map(n=>new THREE.Matrix4().makeTranslation(-re[n][0],-re[n][1],-re[n][2]))),new THREE.Matrix4());
+ u.op=o;u.escala=ESCALA_PERSONA*o.talla;raiz.scale.setScalar(u.escala);if(u.telas)coserTelas(raiz);return raiz}
+/* Un miembro suelto: las mismas partes, sin esqueleto, para que salga volando */
+function miembro(raiz,limbo){const u=raiz.userData,o=u.op,s=limbo<2?-1:1,b=limbo%2,h=u.ext[limbo],g=new THREE.Group(),pal=paletaDe(o),pieza=(n,l)=>{const m=new THREE.Mesh(colorear(formaDe(n,o,l)[1],pal),matCuerpoSuelto);m.castShadow=true;return m};g.add(pieza(b?'bra':'mus',b?undefined:s));const art=new THREE.Group();art.position.copy(h.userData.art.position);art.rotation.copy(h.userData.art.rotation);art.add(pieza(b?'ant':'pie',b?s:undefined));g.add(art);h.updateWorldMatrix(true,false);h.matrixWorld.decompose(g.position,g.quaternion,g.scale);g.scale.setScalar(u.escala);return g}
+const cortar=(h,si)=>h.scale.setScalar(si?1e-4:1);
+/* Cápsulas de choque de cada hueso: [hueso, a, b, radio, parte, limbo]. Sirven para las balas y para la tela. */
+const CAPSULAS=[['tronco',[0,-1,0],[0,14.5,0],5.1,'torso'],['cabeza',[0,-1.6,.3],[0,1.6,-.1],3.9,'cabeza'],...[-1,1].flatMap((s,i)=>[['pierna'+s,[0,0,0],[0,-12,0],2.9,'pierna',i*2],['rodilla'+s,[0,0,0],[0,-10.6,.6],2.1,'pierna',i*2],['brazo'+s,[0,.4,0],[0,-9.2,0],2,'brazo',i*2+1],['codo'+s,[0,0,0],[0,-10.6,.3],1.6,'brazo',i*2+1]])];
+/* Marcha: zancada, balanceo de cadera y contrapeso de brazos. f = fase, v = intensidad 0..1.5 */
+function andar(o,f,v=1){const u=o.userData,[pi,bi,pd,bd]=u.ext,s=Math.sin(f)*.62*v,c_=Math.cos(f);
+ pi.rotation.set(s,0,0);pd.rotation.set(-s,0,0);bi.rotation.set(-s*.85,0,-.07);bd.rotation.set(s*.85,0,.07);
+ pi.userData.art.rotation.x=.08+Math.max(0,-c_)*1.2*v;pd.userData.art.rotation.x=.08+Math.max(0,c_)*1.2*v;
+ bi.userData.art.rotation.x=-.22-Math.max(0,s)*.9-v*.3;bd.userData.art.rotation.x=-.22-Math.max(0,-s)*.9-v*.3;
+ u.tronco.rotation.set(.05+v*.1,s*.16,0);u.tronco.position.y=23+Math.abs(Math.sin(f))*.9*v-.4*v;u.cabeza.rotation.set(-v*.07,-s*.12,0)}
+const TIPOS_Z={
+ deambulante:{n:'Deambulante',prob:.6,v:[.55,1.1],h:6,plata:15,talla:1,encorva:.28},
+ agresivo:{n:'Agresivo',prob:.82,v:[2.6,3.3],h:5,plata:30,talla:.98,encorva:.42,rapido:true,ojos:'#ff2a14'},
+ acechador:{n:'Acechador',prob:.9,v:[3.4,3.9],h:4,plata:35,talla:.95,encorva:.75,rapido:true,quieto:true,ojos:'#ffc02a'},
+ resonante:{n:'Resonante',prob:.96,v:[.8,1],h:8,plata:50,talla:1.02,encorva:.1,grita:true,ojos:'#9ad0ff'},
+ terminal:{n:'Terminal',prob:1,v:[1,1.3],h:22,plata:90,talla:1.16,encorva:.35,gordo:1.18,ojos:'#ff7a2a'}};
+function tipoZombi(){const r=Math.random();for(const k_ in TIPOS_Z)if(r<TIPOS_Z[k_].prob)return k_}
+const ropaZ=[['#5b4a3a','#3c3a34'],['#56606b','#2e3238'],['#6b3f3f','#35302a'],['#4a5a44','#4a4030'],['#7a7060','#2a3040'],['#5e4a62','#38332c']],pielZ=['#7d8c62','#8b8a6c','#6f7f68','#94866a'];let nZ=0;
+/* Pocas formas y muchos colores: los infectados comparten mallas y no se esculpe nada en plena partida. */
+const formasZ=[{sexo:'h',peinado:'rapado',prenda:'camisa'},{sexo:'h',peinado:'entradas',prenda:'deportiva',corte:'deportivo',calzado:'tenis'},{sexo:'m',peinado:'largo',prenda:'camiseta'},{sexo:'h',peinado:'despeinado',prenda:'camiseta',descalzo:true},{sexo:'m',peinado:'cola',prenda:'esqueleto'}];
+const opZombi=(i,q)=>{const [camisa,pantalon]=ropaZ[i%6],f=q.gordo?formasZ[0]:formasZ[i%5];return{...f,zombi:true,camisa,camisa2:oscurecer(camisa,.7),pantalon,piel:pielZ[(i>>1)%4],pelo:i%3?'#1c1a12':'#4a4640',ojos:q.ojos||'#ff5a28',talla:q.talla,gordo:q.gordo||1,det:.23*calidadCuerpo}};
+function crearZombi(e){return persona(opZombi(nZ++,TIPOS_Z[e.tipo||'deambulante']))}
+const ropaC=[['#2e86c1','#2f3a4a'],['#d4b03f','#3a2f28'],['#8e44ad','#2f4a73'],['#dedad0','#4a4030'],['#c86a22','#2a2e34'],['#16a085','#3a3444']];let nC=0;
+function crearCivil(q){const i=nC++,[camisa,pantalon]=ropaC[i%6],m=i%2;return persona({sexo:m?'m':'h',camisa,pantalon,calzado:'tenis',bota:['#d8d4cc','#2a3a5a','#3a2a1e'][i%3],corte:['largo','falda','deportivo','largo'][i%4]=='falda'&&!m?'largo':['largo','corto','deportivo','largo'][i%4],piel:['#b98260','#8f5e40','#c99874'][i%3],pelo:['#1c130d','#3a2416'][i%2],peinado:m?['cola','bob'][i%4>1?1:0]:['corto','degradado'][i%4>1?1:0],prenda:['camiseta','polo'][i%4>1?1:0],casco:q.casco||false,det:.23*calidadCuerpo})}
+/* El protagonista. "personaje" es lo que se elige en el creador y se guarda con la partida. */
+const PERSONAJE_BASE={nombre:'Alex',sexo:'h',ancho:1,talla:1,rostro:0,peinado:'despeinado',barba:'sombra',prenda:'chaqueta',patron:'liso',corte:'cargo',gorro:'no',mochila:'militar',guante:true,piel:'#b98260',pelo:'#1c130d',ojos:'#3a2416',camisa:'#2c3440',camisa2:'#6a6f74',pantalon:'#2a2c30',bota:'#2e241c',gorroC:'#e4d3a4',mochilaC:'#5a4a30',calzado:'bota',gafas:'no',reloj:'no',manilla:false,cadena:false,abrigo:'no',abrigoC:'#8a3a2a',acento:'#c8202a',mascota:'mateo'};
+let personaje={...PERSONAJE_BASE};
+const heroe=persona({...personaje,det:DET_HEROE*calidadCuerpo});
+function vestirHeroe(op){personaje={...PERSONAJE_BASE,...op};vestirPersona(heroe,{...personaje,det:DET_HEROE*calidadCuerpo})}
+const flecha=new THREE.Mesh(new Molde().pon(new THREE.ConeGeometry(5,13,4).rotateX(Math.PI/2),'#ffc21a',{z:5,sy:.35,luz:.9}).caja('#ffc21a',3,1.4,10,0,0,-5,{luz:.9}).geo(),matMate);S.add(flecha);
 const vivos=new Map();
-function sincronizar(lista,crear,poner){for(const o of lista){if(!vivos.has(o)){const m=crear(o);m.userData.lista=lista===z?'z':lista===balas?'b':'c';vivos.set(o,m)}poner(o,vivos.get(o))}}
-const rayo=new THREE.Raycaster(),suelo=new THREE.Plane(new THREE.Vector3(0,1,0),-6),punto=new THREE.Vector3();
-function angulo(){rayo.setFromCamera({x:mira.x/c.clientWidth*2-1,y:1-mira.y/c.clientHeight*2},C);
- suelo.constant=-(alturaTerreno(p.x,p.y)+6);return rayo.ray.intersectPlane(suelo,punto)?Math.atan2(punto.z-p.y,punto.x-p.x):-Math.PI/2}
+function sincronizar(lista,crear,poner){for(const o of lista){if(!vivos.has(o))vivos.set(o,crear(o));poner(o,vivos.get(o))}}
 let ax=0,ay=0;

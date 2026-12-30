@@ -1,21 +1,30 @@
-var fuego=false,derecho=false,tiro=false;
-c.onmousedown=e=>{e.preventDefault();if(e.button==2)derecho=true;if(e.button==0){fuego=tiro=true}};
+var fuego=false,derecho=false,tiro=false,tactil=matchMedia('(pointer:coarse)').matches;
+document.body.classList.toggle('tactil',tactil);
+const conCaptura=()=>vista!='iso'||modo==2;
+c.onmousedown=e=>{e.preventDefault();if(pausa||ruedaAbierta)return;if(e.button==2)derecho=true;if(e.button==0){fuego=tiro=true}};
 onmouseup=e=>{if(e.button==2)derecho=false;if(e.button==0)fuego=false};
-onkeydown=e=>{const n=e.key.toLowerCase();if(n=='m'&&!e.repeat&&!pausa){e.preventDefault();abrirMapa();return}
+onkeydown=e=>{const n=traducir(e);usarMando(false);if(n=='tab'&&!pausa){e.preventDefault();if(!e.repeat)abrirRueda();return}
+ if(tiendaAbierta){if(n=='escape'||(n=='e'&&!e.repeat)){e.preventDefault();e.mapaHandled=true;e.stopImmediatePropagation();cerrarTienda()}return}
+ if(n=='m'&&!e.repeat&&!pausa){e.preventDefault();abrirMapa();return}
  if(mapaVisible&&(n=='m'||n=='escape')){e.preventDefault();e.mapaHandled=true;e.stopImmediatePropagation();cerrarMapa();return}
- if(!pausa){k[n]=1;if(n=='e')accion();if(n==' '&&!e.repeat)saltar();if(n==' '||n.startsWith('arrow'))e.preventDefault()}};
-onkeyup=e=>delete k[e.key.toLowerCase()];onblur=()=>{for(const i in k)delete k[i];fuego=derecho=false};
+ if(pausa||e.ctrlKey||e.metaKey)return;k[n]=1;if(n==' '||n.startsWith('arrow'))e.preventDefault();if(e.repeat)return;
+ if(n=='e')accion();else if(n==' ')saltar();else if(n=='c')esquivar();else if(n=='r')recargarArma();else if(n=='q')girarIso(e.shiftKey?-1:1);else if(n=='v'&&modo==0)cambiarVista();else if(n=='l'){linterna=!linterna}else if(n=='+'||n=='=')zoomMeta=Math.max(38,zoomMeta-8);else if(n=='-')zoomMeta=Math.min(115,zoomMeta+8);
+ else if(n>='1'&&n<='8')elegirArma(ORDEN_ARMAS[n-1])};
+onkeyup=e=>{const n=traducir(e);if(n=='tab')cerrarRueda();delete k[n]};onblur=()=>{for(const i in k)delete k[i];fuego=derecho=false;cerrarRueda()};
 c.oncontextmenu=e=>e.preventDefault();
+c.addEventListener('wheel',e=>{e.preventDefault();if(pausa||modo!=0)return;if(e.shiftKey)zoomMeta=Math.max(38,Math.min(115,zoomMeta+Math.sign(e.deltaY||e.deltaX)*8));else if(Math.abs(e.deltaY)>3&&performance.now()-ultRueda>90){ultRueda=performance.now();cambiarArma(Math.sign(e.deltaY))}},{passive:false});let ultRueda=0;
 let giraId=null,gx=0,gy=0;
-function mirar(dx,dy){if(modo==2){const f=apunta?.0007:.003;th-=dx*f;incl=Math.max(-1.2,Math.min(.2,incl-dy*f));return}th-=dx*(apunta?.0018:.0035);incl=Math.max(-.6,Math.min(.35,incl-dy*(apunta?.0015:.003)))}
-c.onpointerdown=e=>{if(e.pointerType=='mouse'){try{const r=c.requestPointerLock&&c.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}return}
+function mirar(dx,dy){dx*=AJ.sensMouse;dy*=AJ.sensMouse*(AJ.invertirY?-1:1);if(modo==2){const f=apunta?.0007:.003;th-=dx*f;incl=Math.max(-1.2,Math.min(.2,incl-dy*f));return}if(vista=='iso')return;th-=dx*(apunta?.0018:.0035);incl=Math.max(-.6,Math.min(.35,incl-dy*(apunta?.0015:.003)))}
+c.onpointerdown=e=>{if(e.pointerType=='mouse'){if(!conCaptura()||pausa)return;try{const r=c.requestPointerLock&&c.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}return}
+ if(!tactil){tactil=true;document.body.classList.add('tactil')}
  c.setPointerCapture(e.pointerId);if(e.clientX>c.clientWidth/2){giraId=e.pointerId;gx=e.clientX;gy=e.clientY}else toque={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY}};
-c.onpointermove=e=>{if(e.pointerType=='mouse'){if(pausa)return;mirar(e.movementX,e.movementY);
-  borde=document.pointerLockElement?0:e.clientX<c.clientWidth*.07?1:e.clientX>c.clientWidth*.93?-1:0}
- else if(e.pointerId==giraId){mirar((e.clientX-gx)*1.5,e.clientY-gy);gx=e.clientX;gy=e.clientY}else if(toque&&e.pointerId==toque.id){toque.x=e.clientX;toque.y=e.clientY}};
+addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)usarMando(false);if(conMando)return;if(tactil&&(e.movementX||e.movementY)){tactil=false;document.body.classList.remove('tactil')}if(!document.pointerLockElement){cursorX=e.clientX/c.clientWidth*2-1;cursorY=1-e.clientY/c.clientHeight*2}if(ruedaAbierta)moverRueda(e.movementX,e.movementY)});
+c.onpointermove=e=>{if(e.pointerType=='mouse'){if(pausa||ruedaAbierta)return;mirar(e.movementX,e.movementY);
+  borde=document.pointerLockElement||!conCaptura()?0:e.clientX<c.clientWidth*.07?1:e.clientX>c.clientWidth*.93?-1:0}
+ else if(e.pointerId==giraId){if(enIso()&&Math.abs(e.clientX-gx)>90){girarIso(e.clientX>gx?-1:1);gx=e.clientX}else if(!enIso()){mirar((e.clientX-gx)*1.5,e.clientY-gy);gx=e.clientX;gy=e.clientY}}else if(toque&&e.pointerId==toque.id){toque.x=e.clientX;toque.y=e.clientY}};
 c.onpointerleave=()=>borde=0;
 c.onpointerup=c.onpointercancel=e=>{if(e.pointerId==giraId)giraId=null;if(toque&&e.pointerId==toque.id)toque=null};
-function tecla(txt,abajo,der,baja){const b=document.createElement('button');b.textContent=txt;b.style.cssText='position:absolute;right:'+der+'px;bottom:'+baja+'px;touch-action:none';b.onpointerdown=abajo;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(txt=='Disparar')fuego=false};document.getElementById('j').append(b)}
-tecla('Apuntar',()=>boton=!boton,8,90);tecla('Disparar',()=>fuego=true,8,36);
-const laser=new THREE.Mesh(cubo,new THREE.MeshBasicMaterial({color:'#ff2020'}));laser.scale.set(.25,.25,1);S.add(laser);
+function tecla(txt,abajo,der,baja){const b=document.createElement('button');b.textContent=txt;b.className='tecla';b.style.cssText='position:absolute;right:'+der+'px;bottom:'+baja+'px;touch-action:none';b.onpointerdown=abajo;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(txt=='Disparar')fuego=false};document.getElementById('j').append(b)}
+tecla('Armas',()=>ruedaAbierta?cerrarRueda():abrirRueda(),116,36);tecla('Esquivar',()=>esquivar(),116,90);tecla('Apuntar',()=>boton=!boton,8,90);tecla('Disparar',()=>fuego=true,8,36);
+const laser=new THREE.Mesh(cubo,new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,.12,.08),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));laser.scale.set(.25,.25,1);S.add(laser);
 const punto_=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),laser.material);S.add(punto_);

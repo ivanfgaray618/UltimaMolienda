@@ -9,29 +9,60 @@
 <body>
   <div id="j"><canvas id="c"></canvas><div id="hud"></div><div id="caja"></div></div>
   <div id="credito">Mapa © colaboradores de OpenStreetMap · Relieve Copernicus DEM GLO-30</div>
+  <!-- El título va en el HTML para que se vea mientras carga lo demás -->
+  <div id="menu" class="cargando" data-pantalla="titulo">
+    <img class="fondo-menu" src="public/textures/menu-fondo.jpg" alt="">
+    <main class="titulo">
+      <h1><img src="public/textures/logo.webp" alt="Villeta: la última molienda. Sobrevive, explora, decide."></h1>
+      <p class="carga" role="status">Cargando Villeta…</p>
+      <nav class="lista-titulo" aria-label="Menú principal"></nav>
+      <img class="marca" src="public/textures/pie-villeta.webp" alt="Villeta, Cundinamarca. Nuestra tierra, nuestra historia.">
+    </main>
+    <section class="panel"></section>
+  </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- El orden importa: los archivos comparten el ámbito global -->
+  <script src="src/systems/ajustes.js"></script>
   <script src="src/core/mapa.js"></script>
   <script src="src/systems/colisiones.js"></script>
   <script src="src/systems/terreno-datos.js"></script>
   <script src="src/systems/terreno.js"></script>
+  <script src="src/core/materiales.js"></script>
+  <script src="src/core/modelador.js"></script>
+  <script src="src/core/escultor.js"></script>
   <script src="src/core/escena.js"></script>
+  <script src="src/core/luces.js"></script>
+  <script src="src/entities/carroceria.js"></script>
   <script src="src/world/pueblo.js"></script>
   <script src="src/world/iglesia.js"></script>
   <script src="src/world/plaza.js"></script>
   <script src="src/systems/historia.js"></script>
   <script src="src/systems/estado.js"></script>
-  <script src="src/entities/armas.js"></script>
   <script src="src/systems/fisica.js"></script>
+  <script src="src/core/sonido.js"></script>
+  <script src="src/systems/clima.js"></script>
   <script src="src/systems/oleadas.js"></script>
+  <script src="src/systems/tela.js"></script>
   <script src="src/entities/personajes.js"></script>
+  <script src="src/core/efectos.js"></script>
+  <script src="src/entities/armas.js"></script>
+  <script src="src/entities/motos.js"></script>
+  <script src="src/systems/destruccion.js"></script>
+  <script src="src/entities/balistica.js"></script>
+  <script src="src/entities/mascotas.js"></script>
+  <script src="src/systems/tienda.js"></script>
+  <script src="src/core/post.js"></script>
   <script src="src/core/render.js"></script>
+  <script src="src/core/calidad.js"></script>
+  <script src="src/systems/guardado.js"></script>
+  <script src="src/ui/rueda.js"></script>
   <script src="src/ui/controles.js"></script>
+  <script src="src/ui/mando.js"></script>
   <script src="src/ui/menu.js"></script>
+  <script src="src/ui/creador.js"></script>
   <script src="src/entities/rifle.js"></script>
   <script src="src/core/cielo.js"></script>
   <script src="src/ui/minimapa.js"></script>
-  <script src="src/core/efectos.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>
