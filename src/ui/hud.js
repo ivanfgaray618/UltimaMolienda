@@ -52,7 +52,7 @@ function minimapa(){const g=mini.getContext('2d'),W_=mini.width,H_=mini.height,c
  if(ruta_.length>1){g.strokeStyle='#ffb52e';g.lineWidth=15;g.beginPath();ruta_.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
  g.setTransform(1,0,0,1,0,0);const pto=(x,y,r,col)=>{const [u,v]=aqui(x,y);if(u<-9||v<-9||u>W_+9||v>H_+9)return;g.fillStyle='#0009';g.beginPath();g.arc(u,v,r+2,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(u,v,r,0,7);g.fill()};
  for(const o of cajas)pto(o.x,o.y,4,colorCaja[o.tipo]);for(const q of motos)if(q!==p.moto)pto(q.x,q.y,q.mia||q.usada?7:4,q.mia||q.usada?'#fff':'#a58ae0');for(const q of civ)pto(q.x,q.y,5,'#40c8ff');for(const q of z)pto(q.x,q.y,q.alerta?6:4,q.alerta?'#ff3a2e':'#a8463e');
- if(typeof personasHistoria!='undefined')for(const q of personasHistoria)if(q.m.visible)pto(q.x,q.y,7,'#5fd0ff');
+ if(typeof personasHistoria!='undefined')for(const q of personasHistoria)if(q.visible)pto(q.x,q.y,7,'#5fd0ff');if(p.mis&&p.mis.sec.foto==1)pto(...pozo(),8,'#c58bff');
  for(const q of tiendas){const [u,v]=aqui(q.x,q.y);g.fillStyle='#0d0c0c';g.fillRect(u-11,v-11,22,22);g.fillStyle=q.tipo=='armas'?'#ff5a3a':'#4ad0ff';g.fillRect(u-8,v-8,16,16)}
  const borde_=(x,y,m)=>{let [u,v]=aqui(x,y);const du=u-cx,dv=v-cy,f=Math.min(1,du?((du>0?W_-m-cx:cx-m)/Math.abs(du)):9,dv?((dv>0?H_-m-cy:cy-m)/Math.abs(dv)):9);return[cx+du*f,cy+dv*f]},l=objetivoActual();
  {const [u,v]=borde_(X,Y-1e5,17);g.fillStyle='#0d0c0cd0';g.beginPath();g.arc(u,v,13,0,7);g.fill();g.fillStyle='#fff';g.font='700 19px "Barlow Condensed"';g.textAlign='center';g.fillText('N',u,v+7)}

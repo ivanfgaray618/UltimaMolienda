@@ -18,7 +18,7 @@ function campanario(){apunta=!!(derecho||k.f||boton);recarga--;avisoT--;
  civ=civ.filter(q=>!q.fuera);
  if(!civ.length){const n=salvados;p.mun.pistola+=n*5;p.plata+=n*40;modo=2;z=[];decir('Fin de la oleada','Salvaste a '+n+' de 6 civiles. Ganas '+n*5+' balas de pistola y '+pesos(n*40)+'.',[['Bajar',bajarCampanario],['Otra oleada',oleada]])}}
 /* Un tick de simulación: 1/60 s, sin importar la tasa de refresco del monitor. */
-function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}p.psalto=salto;if(dolor>0)dolor--;avanzarHora();avanzarEfectos();avanzarCadaveres();avanzarLanzados();avanzarBalas();avanzarDestruccion();salpicar();{const w=modo==0&&(p.nada||enAgua(p.x,p.y));UNI.agua.value.set(w?alturaTerreno(p.x,p.y)+ALTURA_AGUA:UNI.agua.value.x,w?1:0)}retroceso*=.84;if(golpeM>0)golpeM--;
+function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}if(plano&&modo==0){p.vx=p.vy=0;avanzarHora();avanzarEfectos();avanzarCadaveres();avanzarLanzados();avanzarDestruccion();if(!p.moto&&!p.agarre)avanzarInfectados();avanzarMascotas();return}p.psalto=salto;if(dolor>0)dolor--;avanzarHora();avanzarEfectos();avanzarCadaveres();avanzarLanzados();avanzarBalas();avanzarDestruccion();salpicar();{const w=modo==0&&(p.nada||enAgua(p.x,p.y));UNI.agua.value.set(w?alturaTerreno(p.x,p.y)+ALTURA_AGUA:UNI.agua.value.x,w?1:0)}retroceso*=.84;if(golpeM>0)golpeM--;
  if(modo==1){sube+=1/45;const i=Math.min(3,sube|0),f=Math.min(1,sube-i),a=ruta[i],b=ruta[i+1];[p.x,p.y]=mundo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);p.alt=alturaTerreno(p.x,p.y)+a[2]+(b[2]-a[2])*f;anda+=.8;
   if(sube>=4){modo=2;p.alt=0;th=CR+.9;incl=-.6;recargando=0;oleada();decir('El campanario','Hay un rifle apoyado en la baranda. Seis civiles corren hacia la puerta: protégelos. Clic derecho para la mira telescópica, clic para disparar, E para bajar.')}return}
  if(modo==2)return campanario();
@@ -32,12 +32,7 @@ function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}p.psalto=sa
  cajas=cajas.filter(o=>{if(Math.hypot(o.x-p.x,o.y-p.y)>9)return true;abrirCaja(o);return false});
  if(t%300==0&&cajas.length<44){const q=cercaDe(150,700);if(q)cajas.push({...q,tipo:cajaAzar(t/300)})}
  if(p.h<=0){sonarMotor(null);enPartida=false;anotar(e=>{e.muertes++;e.bajas+=p.bajas});return decir('Te alcanzaron','Villeta necesita que lo intentes otra vez.',[...(listaPartidas().length?[['Cargar última partida',()=>cargarPartida(listaPartidas()[0].r)]]:[]),['Volver a empezar',nuevo],['Menú principal',irAlTitulo]])}
- const l=lugares[capitulos[cap]?capitulos[cap][0]:5];
- if(Math.hypot(l[1]-p.x,l[2]-p.y)<60){cap++;p.h=100;p.mun.pistola+=20;p.plata+=150;
-  if(cap<5){decir('Capítulo '+(cap+1),textoCap(cap));autoguardar(true)}
-  else{finCap=true;decir('El salto','Rosa está viva. La cura solo alcanza a prepararse una vez: ¿qué haces?',[
-   ['Echarla al acueducto',()=>terminar('pueblo','Amanecer dulce','El pueblo despierta sin recordar nada. La abuela vuelve a su puesto en el parque. Fin.')],
-   ['Llevarla a Bogotá',()=>terminar('bogota','El último bus','Salvas la fórmula para todo el país, pero Villeta tendrá que resistir hasta que vuelvas. Fin.')]])}}}
+ empujarDePersonas();vigilarMision()}
 function terminar(cual,tit,txt){enPartida=false;anotar(e=>{if(!e.finales.includes(cual))e.finales.push(cual);e.bajas+=p.bajas});decir(tit,txt,[['Jugar de nuevo',nuevo],['Menú principal',irAlTitulo]])}
 /* En pantallas táctiles el disparo busca al infectado más cercano. */
 function apuntarSolo(){let m,d=170;for(const e of z){const q=Math.hypot(e.x-p.x,e.y-p.y);if(q<d){d=q;m=e}}miraIso=m?{e:m,parte:'torso',punto:new THREE.Vector3(m.x,pisoEn(m.x,m.y)+6,m.y)}:null;if(m)th=Math.atan2(m.x-p.x,m.y-p.y)}

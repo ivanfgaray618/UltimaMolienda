@@ -10,7 +10,7 @@ function alertar(e,x,y){if(!e.alerta){e.alerta=true;const T_=TIPOS_Z[e.tipo];e.s
 /* Golpes fuertes tumban; una pierna destrozada puede dejarlos arrastrándose. */
 function derribar(e,emp,r){if(e.sin[0]&&e.sin[2])e.repta=true;else if((e.sin[0]||e.sin[2])&&e.repta===undefined)e.repta=Math.random()<.6;if(e.repta||e.caido>0||e.tipo=='terminal'&&emp<2.4)return;
  if(emp>=1.9||r.parte=='pierna'&&Math.random()<.4){const a=Math.atan2(e.kx||.01,e.ky||.01)-(e.r||0);e.caido=e.caidoT=120+Math.random()*50|0;e.caeA=Math.cos(a)>0?1:-1;if(p.agarre&&p.agarre.e===e)p.agarre=null}}
-function percibir(e,T_,dx,dy,q){const cerca=q<(T_.quieto?40:26),vel=Math.hypot(p.vx,p.vy);if(cerca||(!p.moto&&vel>.3&&q<46))return true;
+function percibir(e,T_,dx,dy,q){if(plano)return false;const cerca=q<(T_.quieto?40:26),vel=Math.hypot(p.vx,p.vy);if(cerca||(!p.moto&&vel>.3&&q<46))return true;
  const lim=(T_.quieto?70:luzNoche>.5?linterna||p.moto?230:150:250)*(e.alerta?1.35:1);if(q>lim)return false;let a=Math.atan2(dx,dy)-(e.r||0);a=Math.abs(((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);return a<(e.alerta?1.9:1.05)&&lineaLibre(e.x,e.y,p.x,p.y)}
 /* A dónde va cuando nadie lo molesta: tras un cuerpo, con la manada o a la deriva */
 function deambular(e){const c_=cadaveres.find(q=>q.civil&&q.x!==undefined&&Math.hypot(q.x-e.x,q.z-e.y)<150);if(c_&&Math.random()<.5){e.tx=c_.x+azarE(-4,4);e.ty=c_.z+azarE(-4,4);e.presa=c_;return}e.presa=null;
@@ -46,7 +46,7 @@ function avanzarInfectados(){if(p.sinAgarre>0)p.sinAgarre--;avanzarAgarre();if(t
   if(e.alerta&&T_.rapido&&q<120&&q>10&&t%5==0&&!cojo&&s>.6){const m=vivos.get(e);if(m)estela(m,'#7a1010',9,.13)}
   if(e.alerta&&T_.grita&&q<170&&--e.espera<0){e.espera=620;e.grito=50;sonar('grito',e.x,e.y);sacudir(.25*(1-q/200));ruidoCerca(420,e.x,e.y);for(let i=0;i<26;i++){const a=i/26*6.28;brasas.echar(e.x,pisoEn(e.x,e.y)+7,e.y,{vx:Math.cos(a)*1.1,vz:Math.sin(a)*1.1,color:'#7ab8ff',luz:1.4,tam:2,vida:34,roce:.98,alfa:.4})}aviso='Un Resonante grita tu nombre…';avisoT=110}
   if(Math.random()<(e.alerta?.0016:.0005))sonar('grunido',e.x,e.y);
-  const alcanza=p.moto?Math.hypot(p.vx,p.vy)<.7:salto<4;if((p.moto&&p.moto.mo.carro?distVeh(p.moto,e.x,e.y)<4:q<9)&&alcanza&&!(e.golpe>0)&&!(e.susto>0)){if(!(e.muerde>0)){e.ataca=11;e.muerde=34;const da=(e.sin[1]&&e.sin[3])?2.5:(e.sin[1]||e.sin[3])?5:e.tipo=='terminal'?14:8;if(p.moto&&p.moto.mo.carro){p.moto.salud-=da*.35;sonar('metal',e.x,e.y);lastimar(p.moto.id=='willys'?da*.6:da*.18)}else lastimar(da)}}}}
+  const alcanza=!plano&&(p.moto?Math.hypot(p.vx,p.vy)<.7:salto<4);if((p.moto&&p.moto.mo.carro?distVeh(p.moto,e.x,e.y)<4:q<9)&&alcanza&&!(e.golpe>0)&&!(e.susto>0)){if(!(e.muerde>0)){e.ataca=11;e.muerde=34;const da=(e.sin[1]&&e.sin[3])?2.5:(e.sin[1]||e.sin[3])?5:e.tipo=='terminal'?14:8;if(p.moto&&p.moto.mo.carro){p.moto.salud-=da*.35;sonar('metal',e.x,e.y);lastimar(p.moto.id=='willys'?da*.6:da*.18)}else lastimar(da)}}}}
 /* --- Agarre: hay que sacudírselo pulsando rápido --- */
 function agarrar(e){p.agarre={e,n:0,f:0};e.salta=0;p.vx=p.vy=0;fuego=tiro=false;recargando=0;sonar('grunido');sacudir(.4);vibrar(.6)}
 function forcejear(){const a=p.agarre;if(!a)return false;a.f++;sacudir(.14);vibrar(.3);if(a.f>=6)soltarse(false);return true}

@@ -31,6 +31,7 @@ function interaccion(){if(pausa||p.entra||plano)return null;if(modo==2)return{tx
  if(p.agarre)return{txt:'¡Sacúdetelo! Pulsa rápido (E)',f:forcejear};
  if(p.moto)return Math.hypot(p.moto.vx,p.moto.vy)<1.1?{txt:'Bajarte (E)',f:()=>bajarMoto()}:null;
  
+ {const q=interaccionMision();if(q)return q}
  let m=null,d=12;for(const q of motos){const e=distVeh(q,p.x,p.y)+(q.mo.carro?4:2);if(e<d&&q.salud>0){d=e;m=q}}
  const s=tiendas.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<12);if(s&&!p.robando&&(!m||Math.hypot(s.x-p.x,s.y-p.y)<=d+1))return{txt:(s.tipo=='armas'?'Entrar a la armería':'Ver vehículos')+' (E)',f:()=>abrirTienda(s)};
  if(m){if(m.piloto)return{txt:m.mo.carro?'Bajar al conductor (E)':'Bajar al motociclista (E)',f:()=>{tumbarPiloto(m);subirse(m)}};if(m.mia||m.usada)return{txt:(m.rosa?'Subirte al Willys de Rosa':(m.mo.carro?'Subirte: ':'Subirte a la ')+m.mo.n)+' (E)',f:()=>subirse(m)};return{txt:p.robando===m?'Haciendo puente… '+Math.round(p.robo/80*100)+' %':(m.mo.carro?'Robar: ':'Robar la ')+m.mo.n+' (E)',f:()=>{if(p.robando===m)return;p.robando=m;p.robo=0;if(m.alarma){m.alarma=false;sonar('alarma',m.x,m.y);aviso='¡La alarma! Vienen hacia ti';avisoT=120;ruidoCerca(480,m.x,m.y)}}}}

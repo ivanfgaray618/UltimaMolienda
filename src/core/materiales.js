@@ -186,7 +186,7 @@ alt_=x_.a*b_.x+y_.a*b_.y+z_.a*b_.z;alt_=mix(alt_,det_.a,.22);float mugre_=textur
 float man_=uMan,fue_=uFue;
 #ifdef CUERPO
 /* 0 tela, 1 piel, 2 pelo, 3 cuero, 4 ojo, 5 metal */
-piel_=1.-smoothstep(.2,.8,abs(vTipo-1.));pelo_=1.-smoothstep(.2,.8,abs(vTipo-2.));cuero_=1.-smoothstep(.2,.8,abs(vTipo-3.));float liso_=smoothstep(3.3,3.8,vTipo);man_*=1.-piel_*.8-pelo_*.4-cuero_*.4-liso_;fue_*=1.-piel_*.8-pelo_*.6-cuero_*.3-liso_;
+piel_=1.-smoothstep(.2,.8,abs(vTipo-1.));pelo_=1.-smoothstep(.2,.8,abs(vTipo-2.));cuero_=1.-smoothstep(.2,.8,abs(vTipo-3.));float liso_=smoothstep(3.3,3.8,vTipo);man_*=1.-piel_*.8-pelo_*.4-cuero_*.4-liso_;fue_*=1.-piel_*.97-pelo_*.6-cuero_*.3-liso_;
 /* poros, pecas y venas: tono irregular de la piel */
 if(piel_>.01){float p_=texture2D(uRuido,vPm.xy*.9+vPm.z*.4).a,r_=texture2D(uRuido,vPm.zy*.23+vPm.x*.3).a;diffuseColor.rgb*=1.+piel_*((p_-.5)*.16+(det_.a-.5)*.1);diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.96,.94),piel_*smoothstep(.45,.75,r_));}
 /* hebras del pelo: brillo que sigue el mechón */

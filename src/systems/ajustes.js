@@ -10,7 +10,7 @@ const TARJETA=(()=>{try{const cv=document.createElement('canvas'),g=cv.getContex
 const tarjetaCorta=()=>{const m=TARJETA.match(/ANGLE \([^,]*, (.*?)(?: \(0x[0-9a-f]+\))?(?: Direct3D| OpenGL| Vulkan|,|\))/i);return(m?m[1]:TARJETA)||'desconocida'};
 const SIN_GPU=/swiftshader|basic render|llvmpipe|software/i.test(TARJETA),INTEGRADA=/intel|uhd|iris|radeon\(tm\) graphics|vega \d|adreno|mali|powervr/i.test(TARJETA)&&!/arc|nvidia|geforce|rtx|gtx|radeon rx/i.test(TARJETA);
 const calidadSugerida=SIN_GPU?'baja':INTEGRADA?'media':'alta';
-const AJ={calidad:calidadSugerida,...PRESETS[calidadSugerida],tiempo:'real',clima:'real',dinamica:true,botones:'auto',fps:0,verFps:false,volumen:80,ambiente:60,ayuda:0,sacudida:true,golpe:true,vista:'iso',sensMouse:1,sensMando:1,invertirY:false,vibracion:true,zona:.18,teclas:{},mandos:{},...ALMACEN.leer('ajustes',{})};
+const AJ={calidad:calidadSugerida,...PRESETS[calidadSugerida],tiempo:'real',clima:'real',dinamica:true,botones:'auto',fps:0,verFps:false,volumen:80,ambiente:60,ayuda:0,cine:true,voces:'murmullo',sacudida:true,golpe:true,vista:'iso',sensMouse:1,sensMando:1,invertirY:false,vibracion:true,zona:.18,teclas:{},mandos:{},...ALMACEN.leer('ajustes',{})};
 const guardarAjustes=()=>ALMACEN.poner('ajustes',AJ);
 /* Teclas: cada acción tiene una tecla de fábrica, que es la que entiende el resto del código. */
 const ACCIONES=[['w','Avanzar o acelerar'],['s','Retroceder o frenar'],['a','Izquierda'],['d','Derecha'],['shift','Correr'],[' ','Saltar o freno de mano'],['c','Esquivar'],['e','Interactuar'],['r','Recargar'],['tab','Rueda de armas'],['f','Apuntar'],['q','Girar la cámara'],['v','Cambiar de cámara'],['x','Cambiar de hombro'],['l','Linterna'],['h','Pitar en vehículo'],['m','Mapa']];

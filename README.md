@@ -1,6 +1,6 @@
 # Villeta: la última molienda
 
-Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en vista isométrica y se puede cambiar a tercera persona. Antes de empezar creas a tu personaje, mujer u hombre. Trae ocho armas con balística propia, catorce motos y carros que se roban o se compran, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
+Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en vista isométrica y se puede cambiar a tercera persona. Antes de empezar creas a tu personaje, mujer u hombre. Trae ocho armas con balística propia que se personalizan en el taller, una historia en cinco capítulos con personajes que conversan, catorce motos y carros que se roban o se compran, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
 
 ## Ejecutar
 Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
@@ -28,10 +28,12 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Saltar / esquivar | Espacio / C |
 | Recargar | R |
 | Elegir arma | 1 a 8, rueda del mouse, o mantener Tab para la rueda de armas |
-| Robar o subir a una moto o carro, bajarse, tiendas, campanario, consentir a la mascota | E |
+| Hablar, robar o subir a una moto o carro, bajarse, tiendas, campanario, consentir a la mascota | E |
 | Girar la cámara isométrica | Q y Shift+Q |
 | Acercar o alejar | + y -, o Shift + rueda del mouse |
-| Isométrica / tercera persona | V |
+| Cambiar de cámara (isométrica, cenital, tercera, lejana, hombro, primera; en vehículo, capó y cine) | V |
+| Nadar rápido / bucear / subir | Shift / C / Espacio |
+| Pitar en vehículo | H |
 | Linterna | L |
 | Mapa / menú | M / Esc |
 
@@ -53,6 +55,13 @@ En moto o carro, RT acelera, LT frena, A es el freno de mano y RB dispara.
 ### Vehículos y celular
 En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, apuntar, disparar y cambiar de arma.
 
+## Historia y personajes
+Cada capítulo se divide en etapas: hablar con alguien, buscar algo o resistir una oleada. La gente del pueblo está siempre en su sitio: Valentina (enfermera, cura), Julián (expolicía, reparte munición), Tobías (sacristán), don Efraín (panelero), Sebastián (mecánico, repara vehículos), doña Carmenza (encargo del álbum en el río) y la abuela Rosa. Lo que decides cambia la confianza de cada quien, las pruebas que reúnes y los finales, que son tres.
+
+Con E empiezas a hablar; E, Enter, clic o A en el mando avanzan; los números eligen respuesta. También puedes escribir tus propias preguntas. Las respuestas salen de lo que cada personaje sabe, escrito en `src/systems/dialogos.js`: no es una inteligencia artificial en línea y nada de lo que escribes sale del navegador. No se puede hablar con infectados cerca.
+
+Las escenas de cine y las voces se ajustan en Configuración › Juego.
+
 ## Mascotas
 Shyru (gato) y Mateo (perro) se eligen en el creador, pestaña Mascota. Siguen al personaje, avisan, muerden y encuentran provisiones. Consentirlos devuelve algo de salud. En la calle hay otros perros y gatos.
 
@@ -60,11 +69,11 @@ Shyru (gato) y Mateo (perro) se eligen en el creador, pestaña Mascota. Siguen a
 En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en este momento o quedar fijos. El clima viene de Open-Meteo: solo se envían las coordenadas del municipio. Sin internet, el juego usa su propio clima.
 
 ## Estructura
-- `src/core`: escena, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
+- `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
 - `src/world`: pueblo, iglesia y plaza
 - `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, motos y rifle del campanario
-- `src/systems`: colisiones, terreno Copernicus, física, historia, estado, oleadas, clima, tela, destrucción, tiendas, ajustes y guardado
-- `src/ui`: controles, mando, rueda de armas, menú, creador de personaje y minimapa
+- `src/systems`: colisiones, terreno Copernicus, física, historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes y guardado
+- `src/ui`: controles, mando, rueda de armas, HUD, conversaciones, taller, menú, creador de personaje y minimapa
 - `src/main.js`: arranque y bucle principal (simulación fija a 60 Hz)
 - `public`: imágenes del menú y tipografía. Los modelos, el relieve de los materiales y los sonidos se generan por código
 

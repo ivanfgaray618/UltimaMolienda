@@ -117,8 +117,9 @@ function cuerpoCabeza(o){const F=o.sexo=='m',[mj,mt,nz,pm,lg]=ROSTROS[o.rostro%5
  const sup=(x,y)=>{let z=5;for(let i=0;i<40&&z>0;i++){const d=c.d(x,y,z);if(d<.01)break;z-=Math.max(.02,d*.8)}return z};
  if(!zb){const cejas=[-1,1].map(s=>(F?[[.62,1.4],[1.1,1.62],[1.6,1.62],[2.15,1.36]]:[[.6,1.38],[1.1,1.56],[1.6,1.54],[2.15,1.28]]).map(([x,y])=>[s*x,y,sup(s*x,y)+(F?.0:.03)]));c.cejas=cejas}
  
- if(!zb)c.pintar((x,y,z,q)=>q==nR.labio&&Math.hypot(x/(F?1.06:1.1),(y+2.12*lg)/(F?.46:.4))>1?'piel':null);
+ c.sup=sup;if(!zb)c.pintar((x,y,z,q)=>q==nR.labio?'piel':null);
  return c}
+function laminaLabios(sup,y0,w,arr,aba){const A=20,B=8,P=[],I=[];for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const u=i/A*2-1,q=1-u*u,x=u*w,t_=arr*Math.pow(q,.85)*(1-.2*Math.exp(-u*u*38)),b=aba*Math.pow(q,.75),c_=y0-.05*u*u,y=c_-b+(t_+b)*j/B,v=j/B*2-1;P.push(x,y,sup(x,y)+.02+.05*(1-v*v)*q)}for(let j=0;j<B;j++)for(let i=0;i<A;i++){const a=j*(A+1)+i;I.push(a,a+1,a+A+1,a+1,a+A+2,a+A+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);g.computeVertexNormals();return g}
 function formaCabeza(o){const f=new Forma(o.det),c=cuerpoCabeza(o),F=o.sexo=='m',zb=o.zombi,cj=[-4.6,-7,-5,4.6,5.4,5.4],[,,,,lg]=ROSTROS[o.rostro%5];
  if(zb)c.pintar((x,y,z)=>y<-1.3&&z>2.4&&Math.abs(x)<1.5+Math.sin(y*4)*.4||Math.hypot(x+2.4,y-2.4,z-2.2)<1.2?'sangre':null);
 
@@ -127,7 +128,8 @@ function formaCabeza(o){const f=new Forma(o.det),c=cuerpoCabeza(o),F=o.sexo=='m'
  if(!zb)for(const s of[-1,1])f.pieza('negro',m=>m.esf('#fff',.14,.14,.06,s*1.24,.46,3.35,{s:10})).pieza('blanco',m=>m.esf('#fff',.05,.05,.04,s*1.24+.1,.57,3.38,{s:6}));
  else f.pieza('hueso',m=>{for(let i=-2;i<=2;i++)m.caja('#fff',.28,.42,.24,i*.34,-1.95,3.25-Math.abs(i)*.12,{b:.06}).caja('#fff',.26,.38,.22,i*.32,-3.05,3.1-Math.abs(i)*.12,{b:.06})});
  /* cejas y pestañas: trazos finos apoyados en la piel */if(c.cejas)f.pieza('ceja',m=>{for(const q of c.cejas)for(let i=1;i<q.length;i++){const r=(F?.085:.16)*(1-(i-1)*.2);for(const dy of F?[0]:[0,.13])m.barra('#fff',r,[q[i-1][0],q[i-1][1]+dy,q[i-1][2]],[q[i][0],q[i][1]+dy*.4,q[i][2]],{s:6})}});
- if(F&&!zb)f.pieza('negro',m=>{for(const s of[-1,1]){const l=[[s*.66,.46,3.4],[s*.95,.72,3.44],[s*1.35,.8,3.38],[s*1.75,.72,3.2],[s*2.08,.6,2.92]];for(let i=1;i<l.length;i++)m.barra('#fff',.055+i*.008,l[i-1],l[i],{s:5});m.barra('#fff',.05,l[4],[s*2.3,.78,2.8],{s:4})}});
+ if(F&&!zb)f.pieza('negro',m=>{for(const s of[-1,1]){const l=[[s*.66,.46,3.4],[s*.95,.72,3.44],[s*1.35,.8,3.38],[s*1.75,.72,3.2],[s*2,.62,c.sup(s*2,.62)+.03]];for(let i=1;i<l.length;i++)m.barra('#fff',.055+i*.008,l[i-1],l[i],{s:5})}});
+ /* labios: una lámina fina con su contorno, apoyada en la piel */if(!zb)f.pieza('labio',m=>m.pon(laminaLabios(c.sup,-2.11*lg,F?.98:.95,F?.3:.16,F?.36:.23),'#fff',{})).pieza('sangre',m=>{const w=F?.9:.88,y=-2.11*lg;for(let i=0;i<8;i++){const q=i=>{const x=(i/4-1)*w;return[x,y-.05*(x/w)*(x/w),c.sup(x,y)+.028]};m.barra('#fff',.022,q(i),q(i+1),{s:4})}});
  /* barba */
  if(o.barba=='completa'||o.barba=='candado'){const b=prenda(c,'pelo',(x,y,z)=>.3*suave01(-.7,-1.7,y+(o.barba=='candado'?-.6:0))+.04+.3*suave01(-2,-4,y)+.05*Math.sin(x*9+y*3),(x,y,z)=>{const r=o.barba=='candado'?Math.max(Math.abs(x)-1.35,y+1.25,1.6-z):Math.max(y+1-Math.max(0,Math.abs(x)-2.3)*1.7,-.4-z,-4.75-y);return Math.max(r,1-Math.hypot(x/1.02,(y+2.12*lg)/.42,(z-3.4)/1.4))});f.esculpe(b,[-4,-5.6,-1.4,4,2,5],.18)}
  /* pelo: casco sobre el cráneo con línea de nacimiento, más mechones según el peinado */

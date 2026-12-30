@@ -31,4 +31,3 @@ function avanzarMira(){const a=armaActual(),pide=apunta&&!a.cuerpo&&!(recargando
 let cruzR=0,cruzK='';
 function dibujarCruz(iso,a){const oculta=ruedaAbierta||plano||p.moto&&!iso&&!apunta&&!fuego||modo==2&&alzar>.1||!iso&&modo==0&&(a.tele&&ads>.6||enPrimera()&&ads>.55&&!a.cuerpo)||iso&&tactil,mv=Math.hypot(p.vx,p.vy),err=a.cuerpo||a.lanza?0:(a.disp*(1.35*a.cadera-(1.35*a.cadera-.55)*ads)*(1+mv*.8)*(1+culata.calor*.5));cruzR+=((iso?6:5+Math.min(60,err*c.clientHeight/(2*Math.tan(C.fov*Math.PI/360))))-cruzR)*.35;
  const enemigo=iso?!!(miraIso&&miraIso.e):false,k_=[oculta,Math.round(cruzR),marca>0,enemigo,a.cuerpo||a.lanza].join();if(k_==cruzK)return;cruzK=k_;cruz.style.display=oculta?'none':'';cruz.style.setProperty('--r',Math.round(cruzR)+'px');cruz.classList.toggle('acierto',marca>0);cruz.classList.toggle('enemigo',enemigo);cruz.classList.toggle('sola',!!(a.cuerpo||a.lanza))}
-function camaraPlano(){}

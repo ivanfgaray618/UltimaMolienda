@@ -35,6 +35,7 @@ function dibujarMapaGrande(){
  puntoMapa(g,lugares[0][1],lugares[0][2],'#ff9e46','Flota Águila','square');
  for(const s of tiendas)puntoMapa(g,s.x,s.y,s.tipo=='armas'?'#ff5a3a':'#4ad0ff',s.tipo=='armas'?'Armería':'Motos','square');
  for(const m of motos)if(m.mia||m.usada)puntoMapa(g,m.x,m.y,'#fff',m.mo.carro?'Tu carro':'Tu moto');
+ if(p.mis&&p.mis.sec.foto==1)puntoMapa(g,...pozo(),'#c58bff','Álbum');
  puntoMapa(g,p.x,p.y,'#ff6048','Tú','jugador',true);
  if(mision)puntoMapa(g,mision[1],mision[2],'#ffcf4a','Objetivo','square')
 }
