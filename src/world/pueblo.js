@@ -10,6 +10,8 @@ lugares.forEach((l,i)=>marcar(l[1],l[2],i===0?175:60,2));
 /* edificios reales */
 for(let x=-44;x<=340;x+=16)for(let z=0;z<=446;z+=16)marcar(...mundoLocal(x,z),17,2);
 marcar(AL.x,AL.z,125,2);
+/* frentes del parque: 44 de fondo, más el ala de ARA y el edificio detrás de Paga Todo */
+for(const n in FRENTES){const [ax,az,bx,bz]=FRENTES[n],l=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/l,uz=(bz-az)/l;for(let s=2;s<=l;s+=9)for(let d=4;d<=(n=='calle5'&&s<46?112:n=='cra6'&&s>225?84:42);d+=9)marcar(...mundoLocal(ax+ux*s+uz*d,az+uz*s-ux*d),7,2)}
 [lugares[1][1],lugares[1][2]]=mundoLocal(186,206);
 const iglesia=pm(0,18);for(let s=-120;s<=80;s+=20)marcar(iglesia[0]+s*.45,iglesia[1]+s*.89,60,2);
 const matReal=superficie('#ffffff',{tipo:'estuco',esc:.045,fue:.9,man:.42,nocturno:true,muro:true,porVertice:true},{vertexColors:true});

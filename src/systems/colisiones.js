@@ -7,6 +7,10 @@ const dentro=(x,y)=>x>0&&y>0&&x<W&&y<W;
 function marcar(cx,cy,r,v){for(let x=cx-r;x<=cx+r;x+=10)for(let y=cy-r;y<=cy+r;y+=10)if(dentro(x,y)&&Math.hypot(x-cx,y-cy)<=r)grid[idx(x,y)]=v}
 const CI=[3500,3590],CR=-2.68,cs=Math.cos(CR),sn=Math.sin(CR);
 const local=(x,y)=>[(x-CI[0])*cs-(y-CI[1])*sn,(x-CI[0])*sn+(y-CI[1])*cs];
+/* La Calle 5 se parte en la Cra. 5: la cuadra del parque es peatonal. */
+{const i=MAPA.calles.findIndex(([,q])=>q.length==4&&q.every(v=>{const b=local(...v)[1];return b>430&&b<490})),q=MAPA.calles[i][1];MAPA.calles.push([MAPA.calles[i][0],q.slice(2)]);MAPA.calles[i][1]=q.slice(0,3)}
+/* Frentes que rodean el parque, en coordenadas de la iglesia: [inicio x,z, fin x,z] de izquierda a derecha de quien los mira. */
+const FRENTES={cra5:[-119,434,-99.5,157],calle5:[342,507.4,-67,491],cra6:[394.3,141,386.3,453],norte:[-126,488,-190,485.4],oeste:[472,513,385.5,509.4],este:[-172,107,-97.6,99],sur:[395.5,83.6,464,81.4]};
 const muro=[[-50,0,5,200],[50,0,5,200],[0,-100,105,5],[-44,100,12,5],[-17,100,14,5],[17.5,100,15,5],[44.5,100,11,5]];
 const bancas=[];for(let z=-45;z<=65;z+=22)for(const x of z>30?[27]:[-27,27])bancas.push([x,z,30,6]);
 const altar=[0,-90,34,10];
@@ -17,7 +21,7 @@ const ARCOS_ALCALDIA=Array.from({length:11},(_,i)=>(i-5)*13.9),columnas=[[-76,-5
 const salaCine=[[141,55,2,90],[175,55,2,90],[158,11.5,36,3],[146.5,99,11,3],[169.5,99,11,3]],extra=[[87,55,72,90],[132,55,17,88],[184.5,54,15,84],...salaCine];
 const bajos=[];for(const z of[34,46,58])bajos.push([148.5,z,12,6],[167.5,z,12,6]);
 const troncos={},cubetas={},enRect=(x,z,[cx,cz,w,d])=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<d/2;
-const reales=MAPA.casas.filter(q=>Math.hypot(q[0][0]-AL.x,q[0][1]-AL.z)>160);
+/* el contorno de ARA se levanta en marco.js */const reales=MAPA.casas.filter(q=>Math.hypot(q[0][0]-AL.x,q[0][1]-AL.z)>160&&!q.some(v=>{const [a,b]=local(...v);return Math.abs(a-166)<4&&Math.abs(b-489)<4}));
 const cajasReales=reales.map(q=>[Math.min(...q.map(a=>a[0])),Math.max(...q.map(a=>a[0])),Math.min(...q.map(a=>a[1])),Math.max(...q.map(a=>a[1]))]);
 /* Obstáculos sueltos (carros abandonados, postes, barricadas): se guardan en todas las cubetas que tocan. */
 const obstaculos={};

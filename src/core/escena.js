@@ -136,8 +136,8 @@ const cajasCalle=MAPA.calles.map(([a,q])=>[Math.min(...q.map(v=>v[0]))-a,Math.ma
 function enOtraCalle(x,z,propia,margen=0){for(let j=0;j<MAPA.calles.length;j++){if(j==propia)continue;const c_=cajasCalle[j];if(x<c_[0]||x>c_[1]||z<c_[2]||z>c_[3])continue;const [a,q]=MAPA.calles[j],r=a/2+margen;
   for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],dx=q[i][0]-ax,dz=q[i][1]-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-ax-dx*f,z-az-dz*f)<r)return true}}return false}
 function tramosLibres(secciones,lateral,propia){const r=[];let a=[];for(const s of secciones){const [x,z]=puntoSeccion(s,lateral,0);if(enOtraCalle(x,z,propia,1)){if(a.length>1)r.push(a);a=[]}else a.push(s)}if(a.length>1)r.push(a);return r}
-/* La Calle 4 frente a la iglesia es peatonal: adoquín a nivel, sin andén ni línea. */
-const PEATONALES=new Set(MAPA.calles.map(([,q],i)=>q.every(([x,y])=>{const [a,b]=local(x,y);return a>-80&&a<380&&b>95&&b<135})?i:-1).filter(i=>i>=0));
+/* Las cuatro cuadras del parque son peatonales: adoquín a nivel, sin andén ni línea. */
+const PEATONALES=new Set(MAPA.calles.map(([,q],i)=>q.every(([x,y])=>{const [a,b]=local(x,y);return a>-100&&a<372&&b>95&&b<485})?i:-1).filter(i=>i>=0));
 function tramos(lineas,agua=false){
  let indice=0;
  for(const [ancho,q] of lineas){
@@ -147,7 +147,7 @@ function tramos(lineas,agua=false){
   else{
    if(indiceTramo===52)agregarPuenteCune(secciones,ancho);
    else{
-    const pea=!agua&&PEATONALES.has(indiceTramo);agregarCinta(pea?'#8f5c4b':ancho<20?'#a58f70':'#555653',secciones,pea?mitad+5:mitad,pea?-mitad-5:-mitad,ALTURA_CALLE);
+    const pea=!agua&&PEATONALES.has(indiceTramo);agregarCinta(pea?'#8f5c4b':ancho<20?'#a58f70':'#555653',secciones,pea?mitad+11:mitad,pea?-mitad-11:-mitad,ALTURA_CALLE+(pea?.08:0));
     if(ancho>=24&&!pea)for(const lado of[-1,1])for(const secciones of tramosLibres(secciones_,lado*(mitad+ANCHO_ANDEN/2),indiceTramo)){
      const borde=lado*mitad;for(let i=1;i<secciones.length;i++)for(let f=0;f<1;f+=.2)for(let q_=.6;q_<ANCHO_ANDEN;q_+=1.2){const [a,b]=puntoSeccion(secciones[i-1],lado*(mitad+q_),0),[a2,b2]=puntoSeccion(secciones[i],lado*(mitad+q_),0);pisarVereda(a+(a2-a)*f,b+(b2-b)*f,1)}
      agregarCaraBordillo(secciones,borde);agregarCaraVertical('#877f71',secciones,lado*(mitad+ANCHO_ANDEN),-1.6,ALTURA_ANDEN);
