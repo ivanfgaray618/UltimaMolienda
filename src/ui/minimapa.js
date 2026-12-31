@@ -1,56 +1,80 @@
-/* Mapa grande (tecla M) */
+/* Mapa grande (tecla M): el plano real de Villeta con relieve, calles con nombre, barrios, casas y negocios. Se arrastra, se acerca con la
+   rueda y con un clic se pone un marcador que traza la ruta. */
 const J=document.getElementById('j'),nodo=(tag,css)=>{const n=document.createElement(tag);n.style.cssText=css;J.insertBefore?J.insertBefore(n,caja):J.append(n);return n};
-const base=document.createElement('canvas');base.width=base.height=1400;
-{const g=base.getContext('2d');g.scale(.2,.2);g.fillStyle='#3c5a30';g.fillRect(0,0,W,W);g.lineCap=g.lineJoin='round';
- for(const [lista,col] of [[MAPA.agua,'#4aa3d0'],[MAPA.calles,'#cfc8ba']])for(const [a,q] of lista){g.strokeStyle=col;g.lineWidth=a;g.beginPath();q.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
- g.fillStyle='#b98a5a';for(const P of PREDIOS)if(!P.e.k){g.beginPath();[[-1,0],[1,0],[1,1],[-1,1]].forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](...deLocal(P,a*P.w/2,-b*P.d)));g.fill()}}
 const panelMapa=nodo('div','');panelMapa.className='mapa-overlay';panelMapa.hidden=true;
-const tarjetaMapa=document.createElement('section');tarjetaMapa.className='mapa-tarjeta';panelMapa.append(tarjetaMapa);
-const encabezadoMapa=document.createElement('header');encabezadoMapa.className='mapa-encabezado';
-const tituloMapa=document.createElement('div');tituloMapa.innerHTML='<strong>Mapa de Villeta</strong><small>N arriba · Pulsa M o Esc para cerrar</small>';
-const cerrarMapaBtn=document.createElement('button');cerrarMapaBtn.type='button';cerrarMapaBtn.textContent='Cerrar mapa';cerrarMapaBtn.onclick=()=>cerrarMapa();
-encabezadoMapa.append(tituloMapa,cerrarMapaBtn);tarjetaMapa.append(encabezadoMapa);
-const mapaGrande=document.createElement('canvas');mapaGrande.className='mapa-lienzo';mapaGrande.width=base.width;mapaGrande.height=base.height;
-mapaGrande.setAttribute('aria-label','Mapa con tu ubicación, la iglesia y la estación de policía');tarjetaMapa.append(mapaGrande);
-const leyendaMapa=document.createElement('div');leyendaMapa.className='mapa-leyenda';
-leyendaMapa.innerHTML='<span><i class="marca-jugador"></i>Tu ubicación</span><span><i class="marca-objetivo"></i>Objetivo actual</span><span><i class="marca-flota"></i>Flota Águila</span><span><i class="marca-iglesia"></i>Iglesia de San Miguel Arcángel</span><span><i class="marca-policia"></i>Estación de Policía · Carrera 7</span>';
-tarjetaMapa.append(leyendaMapa);
-// Google Maps pin projected relative to the church's in-game anchor.
-const estacionPolicia=(P=>P?deLocal(P,P.E,16):[iglesia[0]-733,iglesia[1]+325])(PREDIOS.find(P=>P.e.u=='policia'));
-let mapaVisible=false;
-function puntoMapa(g,x,z,color,texto,forma='circle',etiquetaIzquierda=false){
- const px=x*.2,py=z*.2;
- if(px<0||py<0||px>mapaGrande.width||py>mapaGrande.height)return;
- g.save();g.translate(px,py);g.fillStyle=color;g.strokeStyle='#172018';g.lineWidth=4;
- if(forma=='jugador'){g.rotate(Math.PI-th);g.beginPath();g.moveTo(0,-14);g.lineTo(10,11);g.lineTo(0,6);g.lineTo(-10,11);g.closePath();g.fill();g.stroke()}
- else if(forma=='square'){g.fillRect(-10,-10,20,20);g.strokeRect(-10,-10,20,20)}
- else{g.beginPath();g.arc(0,0,10,0,Math.PI*2);g.fill();g.stroke()}
- const tx=etiquetaIzquierda?-16:16;g.font='bold 21px Georgia';g.textAlign=etiquetaIzquierda?'right':'left';g.lineWidth=5;g.strokeStyle='#172018';g.strokeText(texto,tx,-8);g.fillStyle='#fff';g.fillText(texto,tx,-8);g.restore()
-}
-function dibujarMapaGrande(){
- const g=mapaGrande.getContext('2d');g.clearRect(0,0,mapaGrande.width,mapaGrande.height);g.drawImage(base,0,0);
- g.fillStyle='#fff';g.font='bold 24px Georgia';g.textAlign='center';g.fillText('N',42,42);g.beginPath();g.moveTo(42,49);g.lineTo(34,65);g.lineTo(50,65);g.closePath();g.fill();
- const mision=objetivoActual();if(!enHistoria()){const m=modoJ();if(m.mapa)m.mapa(g,(x,y)=>[x*.2,y*.2],.2);for(const q of combs)if(q.estado!='muerto'&&(!enemigos(yo,q)||m.verTodos))puntoMapa(g,q.x,q.y,'#5fd0ff',q.n)}if(ruta_.length>1){g.strokeStyle='#ffb52e';g.lineWidth=5;g.lineJoin='round';g.beginPath();ruta_.forEach(([x,y],i)=>i?g.lineTo(x*.2,y*.2):g.moveTo(x*.2,y*.2));g.stroke()}
- puntoMapa(g,iglesia[0],iglesia[1],'#d895ff','Iglesia','circle');
- puntoMapa(g,estacionPolicia[0],estacionPolicia[1],'#40b9ff','Policía','square');
- puntoMapa(g,ESTADIO.x,ESTADIO.z,'#7fe08a','Estadio');puntoMapa(g,...enEstadio(-378,0),'#e0a83a','Coliseo','square',true);
- puntoMapa(g,lugares[0][1],lugares[0][2],'#ff9e46','Flota Águila','square');
- for(const s of conTiendas()?tiendas:[])puntoMapa(g,s.x,s.y,s.tipo=='armas'?'#ff5a3a':'#4ad0ff',s.tipo=='armas'?'Armería':'Motos','square');
- if(conTiendas()){for(const T of talleres)puntoMapa(g,T.x,T.y,'#ffb52e','Taller','square');for(const P of PISTAS)puntoMapa(g,P.ins[0],P.ins[1],'#7fe08a',P.n)}if(carrera){g.strokeStyle='#7fe08a';g.lineWidth=5;g.beginPath();carrera.P.l.forEach(([x,y],i)=>i?g.lineTo(x*.2,y*.2):g.moveTo(x*.2,y*.2));if(carrera.P.vuelta)g.closePath();g.stroke()}
- for(const m of motos)if(m.mia||m.usada)puntoMapa(g,m.x,m.y,'#fff',m.mo.carro?'Tu carro':'Tu moto');
- if(p.mis&&p.mis.sec.foto==1)puntoMapa(g,...pozo(),'#c58bff','Álbum');
- puntoMapa(g,p.x,p.y,'#ff6048','Tú','jugador',true);
- if(mision)puntoMapa(g,mision[1],mision[2],'#ffcf4a','Objetivo','square')
-}
-function abrirMapa(){
- if(pausa)return;
- mapaVisible=true;pausa=true;panelMapa.hidden=false;dibujarMapaGrande();
- for(const i in k)delete k[i];
- fuego=derecho=tiro=false;
- if(document.exitPointerLock)document.exitPointerLock();
-}
-function cerrarMapa(){
- if(!mapaVisible)return;
- mapaVisible=false;panelMapa.hidden=true;pausa=false;
-}
+panelMapa.innerHTML='<section class="mapa-tarjeta"><header class="mapa-encabezado"><div><strong>Mapa de Villeta</strong><small>Arrastra para moverte, rueda para acercar, clic para marcar un destino</small></div><div class="mapa-botones"><button type="button" data-a="menos" aria-label="Alejar">−</button><button type="button" data-a="mas" aria-label="Acercar">+</button><button type="button" data-a="yo">Mi ubicación</button><button type="button" data-a="todo">Todo el pueblo</button><button type="button" data-a="cerrar">Cerrar</button></div></header><canvas class="mapa-lienzo" aria-label="Mapa de Villeta con calles, barrios y lugares"></canvas><div class="mapa-leyenda"></div></section>';
+const mapaGrande=panelMapa.querySelector('canvas'),leyendaMapa=panelMapa.querySelector('.mapa-leyenda');
+/* categoría: [nombre, color, letra o símbolo, acercamiento desde el que sale] */
+const CATS={comida:['Comida','#ef7d3a','🍴',.2],hotel:['Hoteles','#b07ae8','🛏',.2],rumba:['Bares y cine','#e05aa8','♪',.2],tienda:['Comercio','#5fb0e8','🛍',.24],salud:['Salud','#f0504a','✚',0],colegio:['Colegios','#e8c23a','✎',.14],iglesia:['Iglesias','#d895ff','✝',.12],publico:['Edificios públicos','#c9b48a','⚑',0],policia:['Policía','#40b9ff','★',0],bus:['Terminales','#ff9e46','B',0],gasolina:['Gasolina','#5fd08a','⛽',.1],mercado:['Mercado','#ff9e46','◆',0],taller:['Talleres y ferreterías','#c0a060','⚙',.26],banco:['Bancos','#7fd0a0','$',.16],deporte:['Deporte','#7fe08a','●',.08],piscina:['Piscinas','#3ac0d8','≈',.12],parque:['Parques','#6ab85a','♣',.1],cementerio:['Cementerio','#d8d2c4','✟',0],otro:['Otros servicios','#a8a69c','•',.3]};
+const catOcultas=new Set(['otro']),PREF_VIA={p:3,a:2,c:1,r:1,s:0,t:0,f:0};
+/* Lugares fijos que el juego levanta por su cuenta y los que vienen del mapa. Los repetidos con otro nombre no se vuelven a poner. */
+const centroPoli=q=>[q.reduce((a,b)=>a+b[0],0)/q.length,q.reduce((a,b)=>a+b[1],0)/q.length];
+const sitiosMapa=(()=>{const l=[['Iglesia de San Miguel Arcángel','iglesia',iglesia[0],iglesia[1],1],['Alcaldía Municipal','publico',AL.x,AL.z,1],['Estación de Policía','policia',...(P=>P?deLocal(P,P.E,16):[iglesia[0]-733,iglesia[1]+325])(PREDIOS.find(P=>P.e.u=='policia')),1],['Flota Águila','bus',lugares[0][1],lugares[0][2],1],['Estadio Municipal','deporte',ESTADIO.x,ESTADIO.z,1],['Coliseo Municipal','deporte',...enEstadio(-378,0),1],['Parque principal','parque',...mundoLocal(150,300),1],['Trapiche panelero','otro',lugares[3][1],lugares[3][2],1]];
+ for(const [t_,n,q] of MUNDO_V.areas){const [x,y]=centroPoli(q);if(t_=='cementerio')l.push(['Cementerio de Villeta','cementerio',x,y,1]);else if(t_=='piscina')l.push(['Piscina','piscina',x,y]);else if(t_=='parque'&&n&&!/^Parque de Villeta/.test(n))l.push([n,'parque',x,y]);else if(t_!='parque'&&t_!='soccer')l.push([{tennis:'Cancha de tenis',basketball:'Cancha de baloncesto'}[t_]||'Cancha','deporte',x,y])}
+ for(const [n,,cat,x,y,i] of MUNDO_V.lugares){if(l.some(q=>q[4]&&q[1]==cat&&Math.hypot(q[2]-x,q[3]-y)<(cat=='publico'?300:200))||/^(Iglesia Cat[oó]lica|Alcald[ií]a|Estadio|Coliseo|Cementerio)/i.test(n))continue;const q=LUGAR_DE.get(i);l.push([n,cat,q&&q.casa?q.casa[0]:x,q&&q.casa?q.casa[1]:y,/^Hospital/.test(n)?1:0])}
+ return l})();
+/* Fondo con sombras del relieve: sale del mismo suelo que se pisa */
+let fondoMapa=null;function pintarFondoMapa(){if(!alturasTerreno)return;const cv=document.createElement('canvas');cv.width=TNX;cv.height=TNZ;const g=cv.getContext('2d'),d=g.createImageData(TNX,TNZ),h=alturasTerreno;for(let j=0;j<TNZ;j++)for(let i=0;i<TNX;i++){const k_=j*TNX+i,dx=(h[k_+(i<TNX-1?1:0)]-h[k_-(i?1:0)])/40,dz=(h[k_+(j<TNZ-1?TNX:0)]-h[k_-(j?TNX:0)])/40,l=Math.max(.45,Math.min(1.35,1+(dx+dz)*.75)),a=Math.max(0,Math.min(1,(h[k_]+240)/1300));d.data.set([(52+a*62)*l,(76+a*34)*l,(44+a*22)*l,255],k_*4)}g.putImageData(d,0,0);fondoMapa=cv}
+alActualizarTerreno(pintarFondoMapa);
+const trazo2D=(q,c_)=>{const p_=new Path2D();q.forEach(([x,y],i)=>i?p_.lineTo(x,y):p_.moveTo(x,y));if(c_)p_.closePath();return p_};
+const viasMapa=MAPA.calles.filter(([,q])=>q.some(v=>dentro(...v))).map(([a,q,n,c_])=>{/* el nombre va sobre el tramo recto más largo */let m=0,t_=null;for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(l>m&&dentro(...q[i])&&dentro(...q[i-1])){m=l;t_=[(q[i][0]+q[i-1][0])/2,(q[i][1]+q[i-1][1])/2,Math.atan2(q[i][1]-q[i-1][1],q[i][0]-q[i-1][0])]}}let L=0;for(let i=1;i<q.length;i++)L+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);return{a,p:trazo2D(q),n:n||'',c:c_||'c',t:t_,L,m}}).sort((a,b)=>PREF_VIA[a.c]-PREF_VIA[b.c]||a.L-b.L);
+const aguaMapa=MAPA.agua.map(([a,q],i)=>[CAUCES[i][3]*2,trazo2D(q)]),COLOR_AREA={cementerio:'#8f9484',piscina:'#3ab4d8',parque:'#4f8a42',soccer:'#5a9a4a'};
+const areasMapa=MUNDO_V.areas.map(([t_,,q])=>[COLOR_AREA[t_]||'#b07a4a',trazo2D(q,1)]);
+const casasMapa=(()=>{const p_=new Path2D(),n=new Path2D(),caja_=(d,x,z,r,w,f)=>{const c_=Math.cos(r),s=Math.sin(r);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b],i)=>{const u=a*f/2,v=b*w/2,X=x+u*c_+v*s,Y=z-u*s+v*c_;i?d.lineTo(X,Y):d.moveTo(X,Y)});d.closePath()};for(const q of casas)caja_(q.lugar?n:p_,q[0],q[1],q[2],q.w,q.d);for(const P of PREDIOS)if(!P.e.k){const [x,z]=deLocal(P,0,-P.d/2);caja_(P.e.r?n:p_,x,z,P.r-Math.PI/2,P.w,P.d)}for(const q of reales)n.addPath(trazo2D(q,1));for(const f in FRENTES){const [a,b,c_,d]=FRENTES[f],l=Math.hypot(c_-a,d-b),ux=(c_-a)/l,uz=(d-b)/l;n.addPath(trazo2D([[a,b],[c_,d],[c_+uz*44,d-ux*44],[a+uz*44,b-ux*44]].map(v=>mundoLocal(...v)),1))}n.addPath(trazo2D([[-50,-100],[50,-100],[50,100],[-50,100]].map(v=>mundoLocal(...v)),1));caja_(n,AL.x,AL.z,.479,156,132);return[p_,n]})();
+/* --- Vista --- */
+const vistaM={x:3000,y:3400,e:.2,listo:false};let mapaVisible=false,marcaMapa=null,dprM=1;const E_MIN=.045,E_MAX=1.3;
+const aMapa=(x,z)=>[(x-vistaM.x)*vistaM.e+mapaGrande.width/2,(z-vistaM.y)*vistaM.e+mapaGrande.height/2],deMapa=(u,v)=>[(u-mapaGrande.width/2)/vistaM.e+vistaM.x,(v-mapaGrande.height/2)/vistaM.e+vistaM.y];
+const rotuloM_=(g,t_,x,y,tam,color,peso='600')=>{g.font=peso+' '+tam+'px "Barlow Condensed",Arial';g.lineWidth=tam*.26;g.lineJoin='round';g.strokeStyle='#10170fd8';g.strokeText(t_,x,y);g.fillStyle=color;g.fillText(t_,x,y)};
+function puntoMapa(g,x,z,color,texto,forma='circle',izquierda=false){const [u,v]=aMapa(x,z),k_=dprM;if(u<-20||v<-20||u>mapaGrande.width+20||v>mapaGrande.height+20)return;g.save();g.translate(u,v);g.fillStyle=color;g.strokeStyle='#10170f';g.lineWidth=2.5*k_;
+ if(forma=='jugador'){g.rotate(Math.PI-th);g.beginPath();g.moveTo(0,-12*k_);g.lineTo(9*k_,9*k_);g.lineTo(0,5*k_);g.lineTo(-9*k_,9*k_);g.closePath();g.stroke();g.fill();g.rotate(th-Math.PI)}
+ else{g.beginPath();if(forma=='square')g.rect(-7*k_,-7*k_,14*k_,14*k_);else g.arc(0,0,7*k_,0,7);g.stroke();g.fill()}
+ if(texto){g.textAlign=izquierda?'right':'left';g.textBaseline='middle';rotuloM_(g,texto,(izquierda?-12:12)*k_,0,14*k_,'#fff','700')}g.restore()}
+function dibujarMapaGrande(){const r=mapaGrande.getBoundingClientRect(),W_=Math.max(200,Math.round(r.width*dprM)),H_=Math.max(200,Math.round(r.height*dprM));if(mapaGrande.width!=W_||mapaGrande.height!=H_){mapaGrande.width=W_;mapaGrande.height=H_}
+ const g=mapaGrande.getContext('2d'),e=vistaM.e,k_=dprM,z_=e/k_,ox=W_/2-vistaM.x*e,oy=H_/2-vistaM.y*e;g.setTransform(1,0,0,1,0,0);g.fillStyle='#2c3a26';g.fillRect(0,0,W_,H_);g.setTransform(e,0,0,e,ox,oy);g.imageSmoothingEnabled=true;
+ if(fondoMapa)g.drawImage(fondoMapa,MX0-PASO_T/2,MZ0-PASO_T/2,TNX*PASO_T,TNZ*PASO_T);g.save();g.beginPath();g.rect(MX0,MZ0,MW,MD);g.clip();g.lineCap=g.lineJoin='round';
+ for(const [c_,p_] of areasMapa){g.fillStyle=c_;g.fill(p_)}for(const [a,p_] of aguaMapa){g.strokeStyle='#2f7fb0';g.lineWidth=a;g.stroke(p_)}
+ g.fillStyle='#b9a98f';g.fill(casasMapa[0]);g.fillStyle='#d8a86a';g.fill(casasMapa[1]);
+ const COL={p:'#f0c25a',a:'#f4ead0',c:'#e6e0d2',r:'#d2c6a8',s:'#c4beb0',t:'#a08a64',f:'#a08a64'};for(const v of viasMapa){if(z_<.09&&'stf'.includes(v.c))continue;g.strokeStyle='#1a2016a0';g.lineWidth=v.a+Math.min(14,2.4/z_);g.stroke(v.p)}for(const v of viasMapa){if(z_<.09&&'stf'.includes(v.c))continue;g.strokeStyle=COL[v.c];g.lineWidth=Math.max(v.a*.9,(v.c=='p'?2.6:v.c=='a'?1.8:1.1)/z_);g.stroke(v.p)}
+ if(ruta_.length>1){g.strokeStyle='#ff8a1a';g.lineWidth=Math.max(16,4.5/z_);g.beginPath();ruta_.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+ if(carrera){g.strokeStyle='#7fe08a';g.lineWidth=Math.max(14,4/z_);g.beginPath();carrera.P.l.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(carrera.P.vuelta)g.closePath();g.stroke()}g.restore();g.setTransform(1,0,0,1,0,0);
+ /* rótulos: primero lo importante; lo que se encima con algo ya puesto no sale */
+ const puestos=[],cabe=(x,y,w,h)=>{if(x+w<0||y+h<0||x-w>W_||y-h>H_)return false;if(puestos.some(q=>Math.abs(q[0]-x)<q[2]+w&&Math.abs(q[1]-y)<q[3]+h))return false;puestos.push([x,y,w,h]);return true};
+ const mision=objetivoActual();puestos.push([...aMapa(p.x,p.y),12*k_,12*k_]);if(mision)puestos.push([...aMapa(mision[1],mision[2]),12*k_,12*k_]);
+ g.textAlign='center';g.textBaseline='middle';const vb=new Map();for(const [n,x,y] of MUNDO_V.barrios){const q=vb.get(n)||[0,0,0];vb.set(n,[q[0]+x,q[1]+y,q[2]+1])}
+ for(const [n,[x,y,c_]] of vb){const [u,v]=aMapa(x/c_,y/c_),t_=n.toUpperCase(),s=(z_<.09?11.5:z_<.3?14:17)*k_;g.font='700 '+s+'px "Barlow Condensed",Arial';if(z_<.75&&cabe(u,v,g.measureText(t_).width/2+4,s*.7)){g.globalAlpha=.94;rotuloM_(g,t_,u,v,s,'#ffe9b0','700');g.globalAlpha=1}}
+ const ico=sitiosMapa.filter(q=>!catOcultas.has(q[1])&&(q[4]||z_>=CATS[q[1]][3])).sort((a,b)=>(b[4]||0)-(a[4]||0));
+ for(const [n,cat,x,y,imp] of ico){const [u,v]=aMapa(x,y),s=(imp?9:7.4)*k_;if(!cabe(u,v,s,s))continue;const [,col,sim]=CATS[cat];g.fillStyle='#10170f';g.beginPath();g.arc(u,v,s+1.6*k_,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(u,v,s,0,7);g.fill();g.fillStyle='#14180f';g.font='700 '+s*1.25+'px "Segoe UI Symbol","Barlow Condensed",Arial';g.textAlign='center';g.fillText(sim,u,v+s*.08);
+  if(imp&&z_>=.07||z_>=.34){const f=(imp?13:12)*k_;g.font='600 '+f+'px "Barlow Condensed",Arial';const w=g.measureText(n).width/2;if(cabe(u,v+s+f*.75,w,f*.5))rotuloM_(g,n,u,v+s+f*.75,f,'#fff')}}
+ if(z_>=.12)for(let i=viasMapa.length-1;i>=0;i--){const v=viasMapa[i];if(!v.n||!v.t||z_<.3&&!'pa'.includes(v.c)&&v.L<700)continue;const f=(v.c=='p'?13:12)*k_,[x,y]=aMapa(v.t[0],v.t[1]);g.font='600 '+f+'px "Barlow Condensed",Arial';const w=g.measureText(v.n).width;if(v.m*e<w*.8&&v.L*e<w*1.6)continue;let a=v.t[2];if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;const c_=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));if(!cabe(x,y,w/2*c_+f*.6*s,w/2*s+f*.6*c_))continue;g.save();g.translate(x,y);g.rotate(a);g.textAlign='center';rotuloM_(g,v.n,0,0,f,'#fff');g.restore()}
+ /* lo del juego va siempre encima */
+ if(!enHistoria()){const m=modoJ();if(m.mapa)m.mapa(g,aMapa,e);for(const q of combs)if(q.estado!='muerto'&&(!enemigos(yo,q)||m.verTodos))puntoMapa(g,q.x,q.y,'#5fd0ff',q.n)}
+ const det=z_>.1;if(conTiendas()){for(const s of tiendas)puntoMapa(g,s.x,s.y,s.tipo=='armas'?'#ff5a3a':'#4ad0ff',det?s.tipo=='armas'?'Armería':'Motos y carros':'','square');for(const T of talleres)puntoMapa(g,T.x,T.y,'#ffb52e',z_>.2?'Taller de personalización':'','square');for(const P of PISTAS)puntoMapa(g,P.ins[0],P.ins[1],'#7fe08a',det?'Carrera: '+P.n:'')}
+ for(const m of motos)if(m.mia||m.usada)puntoMapa(g,m.x,m.y,'#fff',det?m.mo.carro?'Tu carro':'Tu moto':'');if(p.mis&&p.mis.sec.foto==1)puntoMapa(g,...pozo(),'#c58bff','Álbum');
+ if(marcaMapa){const [u,v]=aMapa(...marcaMapa);g.fillStyle='#ff8a1a';g.strokeStyle='#10170f';g.lineWidth=2.5*k_;g.beginPath();g.moveTo(u,v);g.bezierCurveTo(u-14*k_,v-16*k_,u-9*k_,v-29*k_,u,v-29*k_);g.bezierCurveTo(u+9*k_,v-29*k_,u+14*k_,v-16*k_,u,v);g.stroke();g.fill();g.fillStyle='#10170f';g.beginPath();g.arc(u,v-19*k_,4*k_,0,7);g.fill()}
+ if(mision&&!marcaMapa)puntoMapa(g,mision[1],mision[2],'#ffcf4a','Objetivo','square');puntoMapa(g,p.x,p.y,'#ff6048','Tú','jugador',true);
+ /* norte y escala */{const x=26*k_,y=30*k_;g.textAlign='center';rotuloM_(g,'N',x,y,18*k_,'#fff','700');g.fillStyle='#fff';g.beginPath();g.moveTo(x,y-22*k_);g.lineTo(x-6*k_,y-11*k_);g.lineTo(x+6*k_,y-11*k_);g.fill();const m=[50,100,200,500].find(m=>m*5*e>70*k_)||500,l=m*5*e,X=W_-l-18*k_,Y=H_-16*k_;g.fillStyle='#10170fb0';g.fillRect(X-8*k_,Y-20*k_,l+16*k_,28*k_);g.fillStyle='#fff';g.fillRect(X,Y,l,2.5*k_);g.fillRect(X,Y-5*k_,2*k_,7*k_);g.fillRect(X+l-2*k_,Y-5*k_,2*k_,7*k_);g.font='600 '+12*k_+'px "Barlow Condensed",Arial';g.fillText(m+' m',X+l/2,Y-10*k_)}}
+let pideMapa=false;const refrescarMapa=()=>{if(!pideMapa){pideMapa=true;requestAnimationFrame(()=>{pideMapa=false;if(mapaVisible)dibujarMapaGrande()})}};
+const topeM=()=>{vistaM.e=Math.max(E_MIN*dprM,Math.min(E_MAX*dprM,vistaM.e));vistaM.x=Math.max(MX0,Math.min(MX1,vistaM.x));vistaM.y=Math.max(MZ0,Math.min(MZ1,vistaM.y))};
+function acercarMapa(f,u=mapaGrande.width/2,v=mapaGrande.height/2){const [x,y]=deMapa(u,v);vistaM.e*=f;topeM();const [a,b]=deMapa(u,v);vistaM.x+=x-a;vistaM.y+=y-b;topeM();refrescarMapa()}
+const accionMapa={mas:()=>acercarMapa(1.5),menos:()=>acercarMapa(1/1.5),yo(){vistaM.x=p.x;vistaM.y=p.y;vistaM.e=Math.max(vistaM.e,.36*dprM);topeM();refrescarMapa()},todo(){const r=mapaGrande;vistaM.x=(MX0+MX1)/2;vistaM.y=(MZ0+MZ1)/2;vistaM.e=Math.min(r.width/MW,r.height/MD);topeM();refrescarMapa()},cerrar:()=>cerrarMapa()};
+panelMapa.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)accionMapa[b.dataset.a]();const c_=e.target.closest('[data-c]');if(c_){const k_=c_.dataset.c;catOcultas.has(k_)?catOcultas.delete(k_):catOcultas.add(k_);c_.setAttribute('aria-pressed',!catOcultas.has(k_));refrescarMapa()}});
+leyendaMapa.innerHTML=Object.entries(CATS).filter(([k_])=>sitiosMapa.some(q=>q[1]==k_)).map(([k_,[n,col,s]])=>'<button type="button" data-c="'+k_+'" aria-pressed="'+!catOcultas.has(k_)+'"><i style="background:'+col+'">'+s+'</i>'+n+'</button>').join('');
+{const dedos=new Map();let movido=0,sep=0;const pos_=e=>{const r=mapaGrande.getBoundingClientRect();return[(e.clientX-r.left)*dprM,(e.clientY-r.top)*dprM]};
+ mapaGrande.addEventListener('pointerdown',e=>{mapaGrande.setPointerCapture(e.pointerId);dedos.set(e.pointerId,pos_(e));movido=dedos.size>1?99:0;sep=0});
+ mapaGrande.addEventListener('pointermove',e=>{const a=dedos.get(e.pointerId);if(!a)return;const b=pos_(e);dedos.set(e.pointerId,b);if(dedos.size==2){const [q,r]=[...dedos.values()],d=Math.hypot(q[0]-r[0],q[1]-r[1]);if(sep)acercarMapa(d/sep,(q[0]+r[0])/2,(q[1]+r[1])/2);sep=d;return}movido+=Math.hypot(b[0]-a[0],b[1]-a[1]);vistaM.x-=(b[0]-a[0])/vistaM.e;vistaM.y-=(b[1]-a[1])/vistaM.e;topeM();refrescarMapa()});
+ const suelta=e=>{if(!dedos.delete(e.pointerId))return;sep=0;if(e.type=='pointerup'&&movido<6*dprM){const [x,y]=deMapa(...pos_(e));if(dentro(x,y)){marcaMapa=marcaMapa&&Math.hypot(marcaMapa[0]-x,marcaMapa[1]-y)<16*dprM/vistaM.e?null:[x,y];rutaO=null;avanzarRuta(marcaMapa?destinoMarca():objetivoActual());refrescarMapa()}}};
+ mapaGrande.addEventListener('pointerup',suelta);mapaGrande.addEventListener('pointercancel',suelta);mapaGrande.addEventListener('wheel',e=>{e.preventDefault();acercarMapa(Math.exp(-e.deltaY*.0016),...pos_(e))},{passive:false})}
+/* El marcador manda sobre la ruta hasta que se llega o se quita */
+let _dm=null;function destinoMarca(){if(!marcaMapa)return null;if(Math.hypot(marcaMapa[0]-p.x,marcaMapa[1]-p.y)<45){marcaMapa=null;aviso='Llegaste a tu marcador';avisoT=90;return null}if(!_dm||_dm[1]!=marcaMapa[0]||_dm[2]!=marcaMapa[1])_dm=['Tu marcador',...marcaMapa];return _dm}
+function abrirMapa(){if(pausa)return;mapaVisible=true;pausa=true;panelMapa.hidden=false;dprM=Math.min(2,devicePixelRatio||1);if(!vistaM.listo){vistaM.listo=true;vistaM.e=.2*dprM}vistaM.x=p.x;vistaM.y=p.y;topeM();dibujarMapaGrande();for(const i in k)delete k[i];fuego=derecho=tiro=false;if(document.exitPointerLock)document.exitPointerLock()}
+function cerrarMapa(){if(!mapaVisible)return;mapaVisible=false;panelMapa.hidden=true;pausa=false}
 function alternarMapa(){if(mapaVisible)cerrarMapa();else abrirMapa()}
+addEventListener('resize',refrescarMapa);
+/* --- Letrero de barrio y calle: aparece al entrar, como en los juegos de mundo abierto --- */
+const letreroB=nodo('div','');letreroB.className='letrero-barrio';letreroB.setAttribute('role','status');letreroB.innerHTML='<strong></strong><span></span>';let barrioV='',calleV='',barrioT=0,letreroT=0,cuentaB=0;
+function barrioEn(x,y){let m='',d=950;for(const [n,a,b] of MUNDO_V.barrios){const e=Math.hypot(a-x,b-y);if(e<d){d=e;m=n}}return m||(y<-1500?'Salida a Guaduas':x>6900?'Vía a Tobia':x<-2600?'Vereda Cune':y>7400?'Salida a Sasaima':'Afueras de Villeta')}
+const rejaVia=new Map();MAPA.calles.forEach(([a,q,n])=>{if(!n)return;for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],[bx,bz]=q[i],l=Math.ceil(Math.hypot(bx-ax,bz-az)/60),v=new Set();for(let j=0;j<=l;j++){const x=ax+(bx-ax)*j/(l||1),z_=az+(bz-az)*j/(l||1);if(dentro(x,z_))for(const u of[-1,1])for(const w of[-1,1])v.add(llaveR(x+u*50,z_+w*50))}for(const c_ of v)rejaVia.has(c_)?rejaVia.get(c_).push([ax,az,bx-ax,bz-az,n,a]):rejaVia.set(c_,[[ax,az,bx-ax,bz-az,n,a]])}});
+function calleEn(x,y){let m='',d=60;for(const [ax,az,dx,dz,n,a] of rejaVia.get(llaveR(x,y))||[]){const f=Math.max(0,Math.min(1,((x-ax)*dx+(y-az)*dz)/(dx*dx+dz*dz||1))),e=Math.hypot(x-ax-dx*f,y-az-dz*f)-a/2;if(e<d){d=e;m=n}}return m}
+function avanzarLetrero(){if(modo!=0||plano||p.fuera||p.enBus){letreroB.classList.remove('ver');return}if(++cuentaB%20)return;const a=performance.now(),b=barrioEn(p.x,p.y),L=localEn(p.x,p.y),s=L&&L.nombre||calleEn(p.x,p.y);
+ /* un barrio cuenta cuando se está en él un segundo: así no parpadea sobre el límite */if(b!=barrioV){if(!barrioT)barrioT=a;else if(a-barrioT>900){barrioV=b;barrioT=0;calleV=s;letreroB.classList.remove('calle');letreroB.firstChild.textContent=b;letreroB.lastChild.textContent=s;letreroB.classList.add('ver');letreroT=a+4600}}
+ else{barrioT=0;if(s&&s!=calleV&&a>letreroT){calleV=s;letreroB.classList.add('calle');letreroB.firstChild.textContent=s;letreroB.lastChild.textContent=b;letreroB.classList.add('ver');letreroT=a+2400}}if(a>letreroT)letreroB.classList.remove('ver')}

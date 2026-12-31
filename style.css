@@ -11,20 +11,27 @@ button{font:inherit;background:var(--acento);color:var(--fondo);border:0;border-
 #credito{position:fixed;right:6px;bottom:2px;font-size:11px;pointer-events:none}
 .mapa-overlay{position:absolute;z-index:20;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:#101710e8}
 .mapa-overlay[hidden]{display:none}
-.mapa-tarjeta{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:96vw;max-height:96vh;padding:12px;background:var(--fondo);border:2px solid var(--acento);border-radius:8px;box-shadow:0 8px 32px #0009}
-.mapa-encabezado{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%}
+.mapa-tarjeta{display:flex;flex-direction:column;gap:10px;width:min(1500px,96vw);height:94vh;padding:12px;background:var(--fondo);border:2px solid var(--acento);border-radius:8px;box-shadow:0 8px 32px #0009}
+.mapa-encabezado{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
 .mapa-encabezado strong,.mapa-encabezado small{display:block}
-.mapa-encabezado small{font-size:12px;opacity:.8}
-.mapa-lienzo{width:min(78vw,68vh);height:min(78vw,68vh);max-width:100%;border:1px solid var(--acento);background:#3c5a30}
-.mapa-leyenda{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:13px}
-.mapa-leyenda span{display:flex;align-items:center;gap:6px}
-.mapa-leyenda i{display:inline-block;width:12px;height:12px;border:1px solid #172018;border-radius:50%}
-.marca-jugador{background:#ff6048}
-.marca-objetivo{background:#ffcf4a;border-radius:2px!important}
-.marca-flota{background:#ff9e46;border-radius:2px!important}
-.marca-iglesia{background:#d895ff}
-.marca-policia{background:#40b9ff;border-radius:2px!important}
-@media(max-width:600px){.mapa-tarjeta{gap:6px;padding:8px}.mapa-lienzo{width:min(88vw,65vh);height:min(88vw,65vh)}.mapa-leyenda{font-size:11px;gap:4px 10px}}
+.mapa-encabezado strong{font-size:20px}
+.mapa-encabezado small{font-size:13px;opacity:.8}
+.mapa-botones{display:flex;flex-wrap:wrap;gap:6px}
+.mapa-botones button{min-width:40px;min-height:40px;padding:0 14px;font-size:15px}
+.mapa-lienzo{flex:1;min-height:0;width:100%;border:1px solid var(--acento);background:#2c3a26;cursor:grab;touch-action:none}
+.mapa-lienzo:active{cursor:grabbing}
+.mapa-leyenda{display:flex;flex-wrap:wrap;gap:5px}
+#j .mapa-leyenda button{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px 2px 4px;font-size:13px;font-weight:600;background:#ffffff14;color:inherit;border:1px solid #ffffff2e;border-radius:15px}
+#j .mapa-leyenda button[aria-pressed=false]{opacity:.42}
+.mapa-leyenda i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#14180f;font-style:normal;font-size:12px}
+.letrero-barrio{position:absolute;left:26px;bottom:calc(var(--h,16px)*17);text-align:left;color:#fff;pointer-events:none;opacity:0;translate:-14px 0;transition:opacity .5s,translate .5s;text-shadow:0 2px 6px #000c,0 0 18px #0009}
+.letrero-barrio.ver{opacity:1;translate:0 0}
+.letrero-barrio strong{display:block;font-size:clamp(26px,3.4vw,46px);font-weight:700;line-height:1;color:#ffd98a}
+.letrero-barrio span{font-size:clamp(14px,1.4vw,19px);opacity:.92}
+.letrero-barrio.calle strong{font-size:clamp(18px,1.9vw,26px);color:#fff}
+.letrero-barrio.calle span{font-size:14px;opacity:.75}
+@media(prefers-reduced-motion:reduce){.letrero-barrio{transition:none}}
+@media(max-width:600px){.mapa-tarjeta{gap:6px;padding:8px}.mapa-encabezado small{display:none}.mapa-leyenda{flex-wrap:nowrap;overflow-x:auto}#j .mapa-leyenda button{flex:none}.letrero-barrio{left:12px;bottom:44%}}
 
 /* Juego: panel de arma, avisos, rueda y tiendas */
 .rueda{position:absolute;inset:0;z-index:10;margin:auto;width:min(82vmin,600px);height:min(82vmin,600px);border-radius:50%;background:radial-gradient(circle,#0b0907f2 0 22%,#15100ccc 22.5% 69%,#0000 70%);touch-action:none}

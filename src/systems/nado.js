@@ -5,8 +5,8 @@ const aguaEn=(x,z_)=>Math.max(0,profundidadCauce(x,z_)+ALTURA_AGUA);
 /* Suelo del jugador: al nadar bajo un puente cuenta el lecho, no la calle de arriba */
 const pisoJugador=(x,z_)=>p.nada?alturaTerreno(x,z_)-profundidadCauce(x,z_):pisoEn(x,z_);
 /* Sentido de la corriente: a lo largo del tramo más cercano, hacia donde baja el terreno */
-let sentidoRio=0;alActualizarTerreno(()=>{const q=cauceCune[1],a=q[0],b=q[q.length-1];sentidoRio=alturaTerreno(...a)>=alturaTerreno(...b)?1:-1});
-function corriente(x,z_){const q=cauceCune[1];let d=1e18,r=[0,0];for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],dx=q[i][0]-ax,dz=q[i][1]-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z_-az)*dz)/l2)),e=(x-ax-dx*f)**2+(z_-az-dz*f)**2;if(e<d){d=e;const l=Math.sqrt(l2);r=[dx/l*sentidoRio,dz/l*sentidoRio]}}return r}
+let sentidoRio=[];alActualizarTerreno(()=>{sentidoRio=MAPA.agua.map(([,l])=>{const q=l.filter(v=>dentro(...v));return q.length<2||alturaTerreno(...q[0])>=alturaTerreno(...q[q.length-1])?1:-1})});
+function corriente(x,z_){let d=1e18,r=[0,0];for(const [ax,az,dx,dz,n] of rejaRio.get(llaveR(x,z_))||[]){const l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z_-az)*dz)/l2)),e=(x-ax-dx*f)**2+(z_-az-dz*f)**2;if(e<d){d=e;const l=Math.sqrt(l2);r=[dx/l*sentidoRio[n],dz/l*sentidoRio[n]]}}return r}
 function salpicadura(n=26,f=1){const y=alturaTerreno(p.x,p.y)+ALTURA_AGUA;for(let i=0;i<n;i++){const a=Math.random()*6.3,v=azarE(.05,.4)*f;humos.echar(p.x+Math.cos(a)*2,y+.3,p.y+Math.sin(a)*2,{vx:Math.cos(a)*v,vy:azarE(.2,.75)*f,vz:Math.sin(a)*v,color:'#bcd6d4',tam:azarE(.5,1.2),vida:34,grav:.035,alfa:.6})}}
 function salirDelAgua(){p.nada=false;hondo=vHondo=0;salto=Math.max(0,salto);vy=0}
 let brazada_=0;
@@ -37,6 +37,6 @@ function posarNado(u,e,dt){const v=Math.hypot(p.vx,p.vy),T_=UNI.tiempo.value,baj
  for(const id of ORDEN_ARMAS)enMano[id].visible=false}
 /* Vista bajo el agua */
 const veloAgua=document.createElement('div');veloAgua.className='bajo-agua';veloAgua.hidden=true;c.after(veloAgua);const _cBajo=new THREE.Color('#1d4a48');let sumergida=false;
-function vistaBajoAgua(){const q=C.position;sumergida=!enIso()&&modo==0&&aguaEn(q.x,q.z)>.2&&q.y<alturaTerreno(q.x,q.z)+ALTURA_AGUA-.1;veloAgua.hidden=!sumergida;if(sumergida){_cBajo.setRGB(.05,.17,.16).multiplyScalar(1-luzNoche*.7);S.fog.color.copy(_cBajo);colorNiebla.copy(_cBajo);S.fog.near=6;S.fog.far=115}else{S.fog.near=650;S.fog.far=2100}}
+function vistaBajoAgua(){const q=C.position;sumergida=!enIso()&&modo==0&&aguaEn(q.x,q.z)>.2&&q.y<alturaTerreno(q.x,q.z)+ALTURA_AGUA-.1;veloAgua.hidden=!sumergida;if(sumergida){_cBajo.setRGB(.05,.17,.16).multiplyScalar(1-luzNoche*.7);S.fog.color.copy(_cBajo);colorNiebla.copy(_cBajo);S.fog.near=6;S.fog.far=115}else{/* despejado se ve hasta los cerros; con bruma o lluvia se cierra */const b=Math.min(1,clima.bruma*.85+clima.lluvia*.35);S.fog.near=1500-1200*b;S.fog.far=9000-7000*Math.sqrt(b)*Math.min(1,.35+b)}}
 /* La cámara de quien nada baja con él, sin salirse del cauce */
 function camaraNado(X,Z,fx,fz,D,y){if(!p.nada)return D;for(let d=D;d>4;d-=1.5){const x=X-fx*d,z_=Z-fz*d;if(alturaTerreno(x,z_)-profundidadCauce(x,z_)+1.2<y)return d}return 4}

@@ -1,4 +1,4 @@
-const R=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'}),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,1,1,4000);
+const R=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'}),S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,1,1,10000);
 /* Cámara isométrica verdadera: ortográfica, 45° de giro y 35,26° de inclinación. */
 const CIso=new THREE.OrthographicCamera(-100,100,60,-60,1,1500);
 let vista=AJ.vista;
@@ -7,39 +7,39 @@ let escalaPixel=Math.min(devicePixelRatio,1.75);R.setPixelRatio(escalaPixel);R.i
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const cubo=cuboBase;
 function caj(col,w,h,d,x,y,z,padre){const men=Math.min(w,h,d),bis=men>1.2?Math.min(.9,men*.12):0,m=new THREE.Mesh(bis?geoBisel(w,h,d,bis):cubo,M(col));if(!bis)m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(padre||S).add(m);if(!padre&&(x||z))apoyarEnTerreno(m,x,z,y);return m}
-const terrenoGeo=new THREE.PlaneGeometry(W,W,RESOLUCION_TERRENO,RESOLUCION_TERRENO);
-terrenoGeo.rotateX(-Math.PI/2);terrenoGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(terrenoGeo.attributes.position.count*3).fill(1),3));
-const terrenoMalla=new THREE.Mesh(terrenoGeo,superficie('#ffffff',{tipo:'hierba',esc:.032,fue:1.1,man:.75,mundo:true,oculta:false,suelo:true,brillo:6},{vertexColors:true}));terrenoMalla.position.set(W/2,0,W/2);terrenoMalla.receiveShadow=true;S.add(terrenoMalla);
+/* El suelo va en bloques de 1000 × 1000 con tres niveles de detalle; solo se dibujan los que caen en la vista. Una falda tapa las uniones. */
+const matSuelo=superficie('#ffffff',{tipo:'hierba',esc:.032,fue:1.1,man:.75,mundo:true,oculta:false,suelo:true,brillo:6},{vertexColors:true}),BLOQUE=50,NIVELES_T=[[1,0],[2,1.2],[5,3.5]],bloquesT=[],terrenoVertices=TNX*TNZ;
+const colorT=new Float32Array(TNX*TNZ*3),normalT=new Float32Array(TNX*TNZ*3),alturaT=new Float32Array(TNX*TNZ),indiceT=NIVELES_T.map(([s])=>{const n=BLOQUE/s,L=n+3,r=[];for(let j=0;j<n+2;j++)for(let i=0;i<n+2;i++){const a=j*L+i;r.push(a,a+L,a+1,a+1,a+L,a+L+1)}return new THREE.BufferAttribute(new Uint16Array(r),1)});
+for(let bz=0;bz<(TNZ-1)/BLOQUE;bz++)for(let bx=0;bx<(TNX-1)/BLOQUE;bx++){const B={x:MX0+(bx+.5)*BLOQUE*PASO_T,z:MZ0+(bz+.5)*BLOQUE*PASO_T,m:[],bx,bz};
+ NIVELES_T.forEach(([s],k)=>{const L=BLOQUE/s+3,q=new THREE.BufferGeometry();for(const a of['position','normal','color'])q.setAttribute(a,new THREE.BufferAttribute(new Float32Array(L*L*3),3));q.setIndex(indiceT[k]);const m=new THREE.Mesh(q,matSuelo);m.receiveShadow=true;m.visible=!k;S.add(m);B.m.push(m)});bloquesT.push(B)}
+function verTerreno(x,z){for(const B of bloquesT){const d=Math.max(Math.abs(B.x-x),Math.abs(B.z-z))-500,k_=d<420?0:d<1500?1:2;B.m.forEach((m,i)=>m.visible=i==k_)}}
 let profundidadesCauceMalla;
 /* La cancha y sus alrededores no llevan losa encima: ahí el suelo no se hunde */
 function enLoteEstadio(x,z){if(typeof ESTADIO=='undefined')return false;const c_=Math.cos(ESTADIO.r),s=Math.sin(ESTADIO.r),u=x-ESTADIO.x,w=z-ESTADIO.z,a=u*c_-w*s,b=u*s+w*c_;return a>-490&&a<270&&Math.abs(b)<322&&!enOtraCalle(x,z,-1,22)}
 function actualizarMallaTerreno(){
- const v=terrenoGeo.attributes.position;
- if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(v.count);for(let i=0;i<v.count;i++){const x=W/2+v.getX(i),z=W/2+v.getZ(i);let d=profundidadCauce(x,z);/* la malla es gruesa: junto al río se hunde toda para no asomar sobre el talud, y la ribera tapa el borde */if(!enOtraCalle(x,z,-1,14))for(let a=0;a<8;a++)d=Math.max(d,profundidadCauce(x+Math.cos(a*.785)*15,z+Math.sin(a*.785)*15));profundidadesCauceMalla[i]=d}}
+ const nx=TNX,nz=TNZ,xz=i=>[MX0+i%nx*PASO_T,MZ0+(i/nx|0)*PASO_T];
+ if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(terrenoVertices);for(let i=0;i<terrenoVertices;i++){const [x,z]=xz(i);if(!juntoRio(x,z))continue;let d=profundidadCauce(x,z);/* la malla es gruesa: junto al río se hunde toda para no asomar sobre el talud, y la ribera tapa el borde */if(!enOtraCalle(x,z,-1,14))for(let a=0;a<8;a++)d=Math.max(d,profundidadCauce(x+Math.cos(a*.785)*15,z+Math.sin(a*.785)*15));profundidadesCauceMalla[i]=d}}
  /* Bajo las calles el suelo se hunde un poco para que nunca asome entre dos vértices. */
- const cerca2=(x,z)=>{for(const a of[-16,0,16])for(const b of[-16,0,16])if(dentro(x+a,z+b)&&grid[idx(x+a,z+b)]==2&&!enLoteEstadio(x+a,z+b))return 1;return 0};
- const hs=new Float32Array(v.count);
- for(let i=0;i<v.count;i++){const x=W/2+v.getX(i),z=W/2+v.getZ(i);hs[i]=alturaTerreno(x,z);v.setY(i,hs[i]-profundidadesCauceMalla[i]-.15-cerca2(x,z)*1.1)}
- v.needsUpdate=true;terrenoGeo.computeVertexNormals();
- /* Color por altura y curvatura: valles húmedos y oscuros, lomas secas; las hondonadas se ensombrecen. */
- const L=RESOLUCION_TERRENO+1,k_=terrenoGeo.attributes.color,bajo=new THREE.Color('#34482a'),medio=new THREE.Color('#4c6034'),seco=new THREE.Color('#736a40'),barro=new THREE.Color('#4a3d2b'),q=new THREE.Color();
- for(let i=0;i<v.count;i++){const x=i%L,z=(i/L)|0,h=hs[i],prom=x&&z&&x<L-1&&z<L-1?(hs[i-1]+hs[i+1]+hs[i-L]+hs[i+L])/4:h;
-  q.copy(bajo).lerp(medio,Math.max(0,Math.min(1,(h+260)/260))).lerp(seco,Math.max(0,Math.min(1,(h-60)/420)));
-  if(profundidadesCauceMalla[i]>0)q.lerp(barro,.8);const s_=Math.max(.6,Math.min(1.3,1+(h-prom)*.16));k_.setXYZ(i,q.r*s_,q.g*s_,q.b*s_)}
- k_.needsUpdate=true
+ const cerca2=(x,z)=>{for(const a of[-16,0,16])for(const b of[-16,0,16])if(dentro(x+a,z+b)&&grid[idx(x+a,z+b)]==2&&!enLoteEstadio(x+a,z+b))return 1;return 0},hs=alturasTerreno||new Float32Array(terrenoVertices);
+ for(let i=0;i<terrenoVertices;i++){const [x,z]=xz(i);alturaT[i]=hs[i]-profundidadesCauceMalla[i]-.15-cerca2(x,z)*1.1}
+ /* Color por altura, pendiente y curvatura: valles húmedos, lomas secas, tierra a la vista donde es muy empinado; las hondonadas se ensombrecen. */
+ const bajo=new THREE.Color('#34482a'),medio=new THREE.Color('#4c6034'),seco=new THREE.Color('#6c6a3c'),barro=new THREE.Color('#4a3d2b'),tierra=new THREE.Color('#7a5a3a'),q=new THREE.Color(),cl=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+ for(let i=0;i<terrenoVertices;i++){const x=i%nx,z=i/nx|0,o=x?i-1:i,e=x<nx-1?i+1:i,n=z?i-nx:i,s=z<nz-1?i+nx:i,h=hs[i],a=(alturaT[o]-alturaT[e])/((e-o)*PASO_T||1),b=(alturaT[n]-alturaT[s])/((s-n)/nx*PASO_T||1),l=Math.hypot(a,1,b);normalT.set([a/l,1/l,b/l],i*3);
+  const prom=(hs[o]+hs[e]+hs[n]+hs[s])/4,mancha=Math.sin(x*.21+z*.13)*Math.sin(x*.07-z*.17)*.5+.5;q.copy(bajo).lerp(medio,cl(h,-240,0)*.7+mancha*.3).lerp(seco,cl(h,60,620)*.7).lerp(tierra,cl(Math.hypot(a,b),.62,1.15)*.75);
+  if(profundidadesCauceMalla[i]>0)q.lerp(barro,.8);const s_=Math.max(.6,Math.min(1.3,1+(h-prom)*.16));colorT.set([q.r*s_,q.g*s_,q.b*s_],i*3)}
+ for(const B of bloquesT)NIVELES_T.forEach(([s,baja],k)=>{const L=BLOQUE/s+3,g=B.m[k].geometry,P=g.attributes.position.array,N_=g.attributes.normal.array,K=g.attributes.color.array;for(let j=0;j<L;j++)for(let i=0;i<L;i++){const I=Math.max(0,Math.min(L-3,i-1)),J_=Math.max(0,Math.min(L-3,j-1)),falda=I!=i-1||J_!=j-1,X=B.bx*BLOQUE+I*s,Z=B.bz*BLOQUE+J_*s,f=(Z*nx+X)*3,o=(j*L+i)*3;P[o]=MX0+X*PASO_T;P[o+1]=alturaT[f/3]-baja-(falda?16+s*5:0);P[o+2]=MZ0+Z*PASO_T;for(let c_=0;c_<3;c_++){N_[o+c_]=normalT[f+c_];K[o+c_]=colorT[f+c_]}}
+  for(const a in g.attributes)g.attributes[a].needsUpdate=true;g.computeBoundingSphere()})
 }
 /* calles y agua reales */
 const superficies={},ANCHO_ANDEN=7,ALTURA_CALLE=.12,ALTURA_ANDEN=.82,ALTURA_AGUA=-4.3;
 const cauceCune=MAPA.agua[0],RADIO_AGUA_CUNE=26,RADIO_CAUCE=17,ANCHO_TALUD=13,PROFUNDIDAD_CAUCE=14;
-function profundidadCauce(x,z){
- let distancia2=Infinity;const puntos=cauceCune[1],radio=RADIO_CAUCE+ANCHO_TALUD;
- for(let i=1;i<puntos.length;i++){const [ax,az]=puntos[i-1],[bx,bz]=puntos[i],minX=Math.min(ax,bx)-radio,maxX=Math.max(ax,bx)+radio,minZ=Math.min(az,bz)-radio,maxZ=Math.max(az,bz)+radio;if(x<minX||x>maxX||z<minZ||z>maxZ)continue;
-  const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))),px=ax+dx*t,pz=az+dz*t,ex=x-px,ez=z-pz;distancia2=Math.min(distancia2,ex*ex+ez*ez)}
- const distancia=Math.sqrt(distancia2);
- if(distancia<=RADIO_CAUCE)return PROFUNDIDAD_CAUCE;
- if(distancia>=RADIO_CAUCE+ANCHO_TALUD)return 0;
- const t=(distancia-RADIO_CAUCE)/ANCHO_TALUD,suave=t*t*(3-2*t);
- return PROFUNDIDAD_CAUCE*(1-suave)
+/* Cada río con su cauce: [mitad del lecho, ancho del talud, hondura, mitad del agua]. El primero es la quebrada Cune; los demás, el río Dulce. */
+const CAUCES=MAPA.agua.map((_,i)=>i?[40,24,22,54]:[RADIO_CAUCE,ANCHO_TALUD,PROFUNDIDAD_CAUCE,RADIO_AGUA_CUNE]),rejaRio=new Map(),LR=100,llaveR=(x,z)=>Math.floor(x/LR)*4096+Math.floor(z/LR);
+MAPA.agua.forEach(([,q],n)=>{const R_=CAUCES[n][0]+CAUCES[n][1]+16;for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],[bx,bz]=q[i];if(Math.max(ax,bx)<MX0-500||Math.min(ax,bx)>MX1+500||Math.max(az,bz)<MZ0-500||Math.min(az,bz)>MZ1+500)continue;const l=Math.ceil(Math.hypot(bx-ax,bz-az)/50),v=new Set();for(let k_=0;k_<=l;k_++)for(const a of[-1,0,1])for(const b of[-1,0,1])v.add(llaveR(ax+(bx-ax)*k_/l+a*R_,az+(bz-az)*k_/l+b*R_));for(const c_ of v)rejaRio.has(c_)?rejaRio.get(c_).push([ax,az,bx-ax,bz-az,n]):rejaRio.set(c_,[[ax,az,bx-ax,bz-az,n]])}});
+const juntoRio=(x,z)=>rejaRio.has(llaveR(x,z));
+function profundidadCauce(x,z){const l=rejaRio.get(llaveR(x,z));if(!l)return 0;let h=0;
+ for(const [ax,az,dx,dz,n] of l){const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-ax-dx*t,z-az-dz*t),[R_,T,P]=CAUCES[n];if(d>=R_+T)continue;if(d<=R_){h=Math.max(h,P);continue}const f=(d-R_)/T;h=Math.max(h,P*(1-f*f*(3-2*f)))}
+ return h
 }
 function agregarCuadricula(color,puntos){
  const d=superficies[color]||(superficies[color]={vertices:[],indices:[]}),i=d.vertices.length/3;
@@ -104,11 +104,11 @@ function agregarPuenteCune(secciones,ancho){
  }
 }
 function agregarMargenesCune(){
- const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),altura=(s,lateral)=>{const [x,z]=puntoSeccion(s,lateral,0);return .05-profundidadCauce(x,z)},talud=(s,l)=>altura(s,l)+(Math.abs(l)<RADIO_CAUCE+ANCHO_TALUD-.1?1.1:-.6);
+ MAPA.agua.forEach(([,ruta],nr)=>{const [RADIO_CAUCE,ANCHO_TALUD]=CAUCES[nr],secciones=seccionesRuta(rutaDensa(ruta.filter(([x,z])=>x>MX0-900&&x<MX1+900&&z>MZ0-900&&z<MZ1+900),nr?20:12)),altura=(s,lateral)=>{const [x,z]=puntoSeccion(s,lateral,0);return .05-profundidadCauce(x,z)},talud=(s,l)=>altura(s,l)+(Math.abs(l)<RADIO_CAUCE+ANCHO_TALUD-.1?1.1:-.6);
  agregarCinta('#70695b',secciones,RADIO_CAUCE,-RADIO_CAUCE,(s,l)=>altura(s,l)+.3);
- for(const lado of[-1,1])for(const [a,b] of[[30,40],[40,52],[52,64]])for(const tr of tramosLibres(secciones,lado*(a+b)/2,-1))agregarCinta('#574a34',tr,lado>0?b:-a,lado>0?a:-b,(s,l)=>Math.abs(l)>60?-1.2:.3);
+ for(const lado of[-1,1])for(const [a,b] of[[0,10],[10,22],[22,34]].map(q=>q.map(v=>v+RADIO_CAUCE+ANCHO_TALUD)))for(const tr of tramosLibres(secciones,lado*(a+b)/2,-1))agregarCinta('#574a34',tr,lado>0?b:-a,lado>0?a:-b,(s,l)=>Math.abs(l)>RADIO_CAUCE+ANCHO_TALUD+30?-1.2:.3);
  /* El talud va en tres franjas que siguen la curva del corte, un poco por encima de la malla del terreno. */
- for(let i=0;i<3;i++){const a=RADIO_CAUCE+ANCHO_TALUD*(i+1)/3,b=RADIO_CAUCE+ANCHO_TALUD*i/3;agregarCinta('#574a34',secciones,a,b,talud);agregarCinta('#574a34',secciones,-b,-a,talud)}
+ for(let i=0;i<3;i++){const a=RADIO_CAUCE+ANCHO_TALUD*(i+1)/3,b=RADIO_CAUCE+ANCHO_TALUD*i/3;agregarCinta('#574a34',secciones,a,b,talud);agregarCinta('#574a34',secciones,-b,-a,talud)}})
 }
 function agregarMurosCune(){
  const secciones=seccionesRuta(rutaDensa(cauceCune[1],12)),puente=[2787,2026];
@@ -140,16 +140,20 @@ function enOtraCalle(x,z,propia,margen=0){for(let j=0;j<MAPA.calles.length;j++){
 function tramosLibres(secciones,lateral,propia){const r=[];let a=[];for(const s of secciones){const [x,z]=puntoSeccion(s,lateral,0);if(enOtraCalle(x,z,propia,1)){if(a.length>1)r.push(a);a=[]}else a.push(s)}if(a.length>1)r.push(a);return r}
 /* Las cuatro cuadras del parque son peatonales: adoquín a nivel, sin andén ni línea. */
 const PEATONALES=new Set(MAPA.calles.map(([,q],i)=>q.every(([x,y])=>{const [a,b]=local(x,y);return a>-100&&a<372&&b>95&&b<485})||i==1?i:-1).filter(i=>i>=0));
+/* Donde una vía pasa sobre el agua: losa con canto, vigas, pilas y barandas */
+function puenteCorriente(secciones,ancho){const mitad=ancho/2,peat=ancho<24,ext=mitad+(peat?0:ANCHO_ANDEN),sobre=secciones.map(s=>profundidadCauce(s.x,s.z)>1);for(let i=0;i<secciones.length;i++){if(!sobre[i])continue;let j=i;while(j+1<secciones.length&&sobre[j+1])j++;const tr=secciones.slice(Math.max(0,i-1),j+2);i=j+1;if(tr.length<2)continue;const alto=peat?ALTURA_CALLE:ALTURA_ANDEN;
+  for(const l of[-1,1]){agregarCaraVertical('#77746c',tr,l*ext,-3.2,alto);agregarCaraVertical('#6f6b63',tr,l*(mitad-2.3),-4.6,-1);agregarBarandalesPuente(tr,l*(ext-.4),()=>alto)}agregarCinta('#77746c',tr,ext,-ext,-3.2);
+  const m=tr.filter(s=>profundidadCauce(s.x,s.z)>20);if(m.length>2)for(const f of[.18,.82]){const s=m[Math.round((m.length-1)*f)];for(const l of[-.6,.6]){const [x,z]=puntoSeccion(s,l*mitad,0);caj('#85837c',4.4,24,4.4,x,-14.5,z)}}}}
 function tramos(lineas,agua=false){
  let indice=0;
  for(const [ancho,q] of lineas){
   const indiceTramo=indice++;
-  const puntos=rutaDensa(q,agua&&indiceTramo===0?12:!agua&&indiceTramo===52?6:agua?30:10);if(puntos.length<2)continue;const secciones=seccionesRuta(puntos),secciones_=secciones,mitad=ancho/2;
-  if(agua){const mitadAgua=indiceTramo===0?RADIO_AGUA_CUNE:mitad;agregarCinta(indiceTramo===0?'#748575':'#3d8fae',secciones,mitadAgua,-mitadAgua,indiceTramo===0?ALTURA_AGUA:ALTURA_CALLE)}
+  if(!q.some(([x,z])=>x>MX0-700&&x<MX1+700&&z>MZ0-700&&z<MZ1+700))continue;const puntos=rutaDensa(q,agua&&indiceTramo===0?12:!agua&&indiceTramo===52?6:agua?30:10);if(puntos.length<2)continue;const secciones=seccionesRuta(puntos),secciones_=secciones,mitad=ancho/2;
+  if(agua){const mitadAgua=CAUCES[indiceTramo][3];agregarCinta('#748575',secciones,mitadAgua,-mitadAgua,ALTURA_AGUA)}
   else{
    if(indiceTramo===52)agregarPuenteCune(secciones,ancho);
    else{
-    const pea=!agua&&PEATONALES.has(indiceTramo);agregarCinta(pea?'#8f5c4b':ancho<20?'#a58f70':'#555653',secciones,pea?mitad+11:mitad,pea?-mitad-11:-mitad,ALTURA_CALLE+(pea?.08:0));
+    const pea=!agua&&PEATONALES.has(indiceTramo);agregarCinta(pea?'#8f5c4b':ancho<20?'#9a7f5c':'#555653',secciones,pea?mitad+11:mitad,pea?-mitad-11:-mitad,ALTURA_CALLE+(pea?.08:0));
     if(ancho>=24&&!pea)for(const lado of[-1,1])for(const secciones of tramosLibres(secciones_,lado*(mitad+ANCHO_ANDEN/2),indiceTramo)){
      const borde=lado*mitad;for(let i=1;i<secciones.length;i++)for(let f=0;f<1;f+=.2)for(let q_=.6;q_<ANCHO_ANDEN;q_+=1.2){const [a,b]=puntoSeccion(secciones[i-1],lado*(mitad+q_),0),[a2,b2]=puntoSeccion(secciones[i],lado*(mitad+q_),0);pisarVereda(a+(a2-a)*f,b+(b2-b)*f,1)}
      agregarCaraBordillo(secciones,borde);agregarCaraVertical('#877f71',secciones,lado*(mitad+ANCHO_ANDEN),-1.6,ALTURA_ANDEN);
@@ -157,6 +161,7 @@ function tramos(lineas,agua=false){
      else{agregarCinta('#b7b2a7',secciones,-mitad,-mitad-1,ALTURA_ANDEN);agregarCinta('#b7b2a7',secciones,-mitad-1,-mitad-ANCHO_ANDEN,ALTURA_ANDEN)}
     }
    }
+   if(indiceTramo!==52)puenteCorriente(secciones_,ancho);
    if(ancho>=30&&indiceTramo!==52&&!PEATONALES.has(indiceTramo))for(let i=1;i+1<secciones.length;i+=3)if(!enOtraCalle(secciones[i].x,secciones[i].z,indiceTramo,4))agregarCinta('#c9a43a',[secciones[i],secciones[i+1]],.45,-.45,ALTURA_CALLE+.07);
    for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],[bx,bz]=q[i],l=Math.hypot(bx-ax,bz-az);if(l<.001)continue;
     for(let s=0;s<=l;s+=10)marcar(ax+(bx-ax)*s/l,az+(bz-az)*s/l,ancho/2,2)}
@@ -164,7 +169,7 @@ function tramos(lineas,agua=false){
  }
 }
 tramos(MAPA.agua,true);tramos(MAPA.calles);agregarMargenesCune();agregarMurosCune();
-const opcionesSuperficie={'#8f5c4b':{tipo:'ladrillo',esc:.05,fue:1,man:.6,charcos:true,brillo:18},'#555653':{tipo:'asfalto',esc:.024,fue:.8,man:.5,charcos:true,brillo:26,env:.5},'#a58f70':{tipo:'asfalto',esc:.02,fue:1.4,man:.6,charcos:true},'#b7b2a7':{tipo:'ladrillo',esc:.045,fue:1,man:.5,brillo:20,charcos:true},'#70695b':{tipo:'piedra',esc:.05,fue:1.2,man:.6,causticas:true},'#574a34':{tipo:'piedra',esc:.05,fue:1.2,man:.6,causticas:true},'#c9a43a':{tipo:'asfalto',esc:.05,fue:.6,man:.9}};
+const opcionesSuperficie={'#8f5c4b':{tipo:'ladrillo',esc:.05,fue:1,man:.6,charcos:true,brillo:18},'#555653':{tipo:'asfalto',esc:.024,fue:.8,man:.5,charcos:true,brillo:26,env:.5},'#9a7f5c':{tipo:'asfalto',esc:.02,fue:1.4,man:.6,charcos:true},'#b7b2a7':{tipo:'ladrillo',esc:.045,fue:1,man:.5,brillo:20,charcos:true},'#70695b':{tipo:'piedra',esc:.05,fue:1.2,man:.6,causticas:true},'#574a34':{tipo:'piedra',esc:.05,fue:1.2,man:.6,causticas:true},'#c9a43a':{tipo:'asfalto',esc:.05,fue:.6,man:.9}};
 /* Agua: lecho refractado que se absorbe con la profundidad, cáusticas, reflejo planar, anillos de lluvia, espuma y sol o luna. */
 const uRio={tiempo:UNI.tiempo,rel:{value:relieve('hoja')},lecho:{value:relieve('piedra')},nube:{value:relieve('nube')},sol:{value:SOL},colSol:UNI.colorSol,cieloAgua:{value:new THREE.Color('#6a5a78')},lluvia:UNI.lluvia,reflejo:UNI.reflejo,matRef:UNI.matReflejo,conRef:UNI.conReflejo,noche:UNI.noche};
 const matRio=new THREE.ShaderMaterial({uniforms:uRio,side:THREE.DoubleSide,
@@ -184,14 +189,13 @@ matRio.transparent=true;matRio.side=THREE.DoubleSide;
 const mallasSuelo=[];
 function construirSuperficies(){
  for(const color in superficies){
-  const datos=superficies[color],posiciones=new Float32Array(datos.vertices.length);
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(posiciones,3));geo.setIndex(datos.indices);
-  const op=opcionesSuperficie[color]||{tipo:'piedra',esc:.03},agua_=color=='#3d8fae'||color=='#748575';
-  const mat=agua_?matRio:superficie(color,{mundo:true,oculta:false,...op},{side:THREE.DoubleSide});
-  const m=new THREE.Mesh(geo,mat);m.receiveShadow=!agua_;S.add(m);mallasSuelo.push(m);
-  const actualizar=()=>{const v=geo.attributes.position;for(let i=0;i<datos.vertices.length;i+=3){v.setXYZ(i/3,datos.vertices[i],alturaTerreno(datos.vertices[i],datos.vertices[i+1])+datos.vertices[i+2],datos.vertices[i+1])}
-   v.needsUpdate=true;geo.computeVertexNormals()};
-  actualizar();alActualizarTerreno(actualizar)
+  const datos=superficies[color],op=opcionesSuperficie[color]||{tipo:'piedra',esc:.03},agua_=color=='#748575',mat=agua_?matRio:superficie(color,{mundo:true,oculta:false,...op},{side:THREE.DoubleSide}),V=datos.vertices,I=datos.indices,losas=new Map();
+  /* cada color se reparte en losas de 1200 para no dibujar las calles que quedan a la espalda */
+  for(let i=0;i<I.length;i+=3){const a=I[i]*3,k_=Math.floor(V[a]/1200)+','+Math.floor(V[a+1]/1200);losas.has(k_)?losas.get(k_).push(I[i],I[i+1],I[i+2]):losas.set(k_,[I[i],I[i+1],I[i+2]])}
+  for(const l of losas.values()){const nuevo=new Map(),v=[],ind=new Uint32Array(l.length);l.forEach((o,i)=>{let n=nuevo.get(o);if(n===undefined){n=v.length/3;nuevo.set(o,n);v.push(V[o*3],V[o*3+1],V[o*3+2])}ind[i]=n});
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(v.length),3));geo.setIndex(new THREE.BufferAttribute(ind,1));const m=new THREE.Mesh(geo,mat);m.receiveShadow=!agua_;S.add(m);mallasSuelo.push(m);
+   const actualizar=()=>{const q=geo.attributes.position;for(let i=0;i<v.length;i+=3)q.setXYZ(i/3,v[i],alturaTerreno(v[i],v[i+1])+v[i+2],v[i+1]);q.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()};
+   actualizar();alActualizarTerreno(actualizar)}
  }
 }
 construirSuperficies();

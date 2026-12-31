@@ -1,15 +1,15 @@
 /* Interiores: cada edificación del pueblo tiene al menos una sala a la que se entra caminando, sin pantalla de carga.
    Un "local" es esa sala con sus muros, puertas y muebles. Marco propio: x a lo ancho de la fachada y +z hacia la calle; la fachada está en z=0.
    mapaL dice en una sola lectura en qué local cae un punto, así que choca() y pisoEn() cuestan lo mismo con una casa que con tres mil. */
-const locales=[null],mapaL=new Uint16Array(LV*LV);
+const locales=[null],mapaL=new Uint16Array(LVX*LVZ);
 const enLocal=(L,x,z)=>{const a=x-L.x,b=z-L.z;return[a*L.c-b*L.s,a*L.s+b*L.c]},deLocal=(L,u,v)=>[L.x+u*L.c+v*L.s,L.z-u*L.s+v*L.c];
 /* {x,z,r (mundo), w,d, techo, alto, piso, base:[x,z] donde se mide el terreno, muros:[[x,z,w,d]], muebles:[[x,z,w,d,alto?]], puertas:[{x,z,w,h,c}], tipo} */
 function nuevoLocal(o){const L={techo:18,alto:26,piso:.9,muros:[],muebles:[],puertas:[],tipo:'vivienda',c:Math.cos(o.r),s:Math.sin(o.r),y:0,...o};L.base=L.base||[L.x+L.s*2,L.z+L.c*2];L.id=locales.push(L)-1;
- const [cx,cz]=deLocal(L,0,-L.d/2),R_=Math.hypot(L.w,L.d)/2;for(let i=Math.max(0,(cx-R_)/2.5|0);i<=(cx+R_)/2.5&&i<LV;i++)for(let j=Math.max(0,(cz-R_)/2.5|0);j<=(cz+R_)/2.5&&j<LV;j++){const [u,v]=enLocal(L,i*2.5+1.25,j*2.5+1.25);if(Math.abs(u)<L.w/2&&v<0&&v>-L.d)mapaL[j*LV+i]=L.id}
+ const [cx,cz]=deLocal(L,0,-L.d/2),R_=Math.hypot(L.w,L.d)/2;for(let i=Math.max(0,(cx-R_-MX0)/2.5|0);i<=(cx+R_-MX0)/2.5&&i<LVX;i++)for(let j=Math.max(0,(cz-R_-MZ0)/2.5|0);j<=(cz+R_-MZ0)/2.5&&j<LVZ;j++){const [u,v]=enLocal(L,MX0+i*2.5+1.25,MZ0+j*2.5+1.25);if(Math.abs(u)<L.w/2&&v<0&&v>-L.d)mapaL[j*LVX+i]=L.id}
  ponerNivel(L);return L}
 const ponerNivel=L=>{L.y=(L.nivel?nivelPlaza():alturaTerreno(...L.base))+L.piso};
 alActualizarTerreno(()=>{for(let i=1;i<locales.length;i++)ponerNivel(locales[i])});
-function localEn(x,z){if(!(x>0&&z>0&&x<W&&z<W))return null;return locales[mapaL[(z/2.5|0)*LV+(x/2.5|0)]]}
+function localEn(x,z){return dentro(x,z)?locales[mapaL[celdaV(x,z)]]:null}
 /* true o false si el punto está dentro del local; undefined si la celda lo toca pero el punto queda fuera */
 function chocaLocal(L,x,z,salta){const [u,v]=enLocal(L,x,z);if(Math.abs(u)>L.w/2||v>0||v<-L.d)return undefined;for(const m of L.muros)if(Math.abs(u-m[0])<m[2]/2&&Math.abs(v-m[1])<m[3]/2)return true;for(const m of L.muebles)if((!salta||m[4])&&Math.abs(u-m[0])<m[2]/2&&Math.abs(v-m[1])<m[3]/2)return true;return false}
 /* Muro de x0 a x1 en z con huecos [[centro,ancho]]: devuelve los pedazos macizos */
@@ -111,7 +111,7 @@ const _ch=new THREE.Color(),lucesL=[0,1,2].map(()=>{const f={x:0,y:-999,z:0,colo
 /* Los locales a la vista: se recalculan de a ratos y con una rejilla gruesa */
 const rejaL={};function localesCerca(x,z,r){const o=[];for(let i=(x-r)/120|0;i<=((x+r)/120|0);i++)for(let j=(z-r)/120|0;j<=((z+r)/120|0);j++)for(const L of rejaL[i+','+j]||[])if(Math.hypot(L.x-x,L.z-z)<r)o.push(L);return o}
 function armarRejaL(){for(const L of locales)if(L){const k_=(L.x/120|0)+','+(L.z/120|0);(rejaL[k_]=rejaL[k_]||[]).push(L)}}
-function terminarLocales(){armarRejaL();const d=new Uint8Array(LV*LV);for(let i=0;i<d.length;i++)if(mapaL[i])d[i]=255;const t_=new THREE.DataTexture(d,LV,LV,THREE.RedFormat);t_.unpackAlignment=1;t_.needsUpdate=true;UNI.hueco.value=t_}
+function terminarLocales(){armarRejaL();const d=new Uint8Array(LVX*LVZ);for(let i=0;i<d.length;i++)if(mapaL[i])d[i]=255;const t_=new THREE.DataTexture(d,LVX,LVZ,THREE.RedFormat);t_.unpackAlignment=1;t_.needsUpdate=true;UNI.hueco.value=t_}
 function dibujarLocales(dt){if(--cercaT<=0){cercaT=20;for(const q of salasLejos)q[0].visible=Math.hypot(q[1]-p.x,q[2]-p.y)<200;cercaL=localesCerca(p.x,p.y,230).map(L=>[L,Math.hypot(...enLocal(L,p.x,p.y).map((v,i)=>i?v+L.d/2:v))]).sort((a,b)=>a[1]-b[1]).map(q=>q[0]);
   lucesL.forEach((f,i)=>{const L=cercaL.filter(L=>L.sala&&!L.ruina)[i];if(!L||modo==2){f.f=0;return}const [a,b,g,h]=L.sala;[f.x,f.z]=deLocal(L,(a+b)/2,(g+h)/2);f.y=L.y+L.techo-L.piso-4.5;f.f=(L.id*7%5==0?1.7:2.5);f.parpadeo=L.id%6==0})}
  let n=0;for(const L of cercaL){for(const q of L.puertas){if(!q.c||n>=N_HOJAS)continue;const [x,z_]=deLocal(L,q.x,q.z);let abre=0;if(Math.hypot(x-p.x,z_-p.y)<9.5&&salto<9&&!p.moto)abre=1;else for(const l of[z,combs,civ])for(const e of l)if(Math.abs(e.x-x)<8&&Math.abs(e.y-z_)<8){abre=1;break}

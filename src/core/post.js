@@ -12,9 +12,9 @@ function pintar(mat,destino){triangulo.material=mat;R.setRenderTarget(destino);R
 let texAlturas=new THREE.DataTexture(new Uint16Array(4),1,1,THREE.RedFormat,THREE.HalfFloatType);texAlturas.needsUpdate=true;
 /* Dos canales: altura del suelo y humedad (1 sobre el río, 0 a 200 unidades), para que la niebla se junte en el agua. */
 function humedadDe(x,z){let d2=4e4;for(const [,q] of MAPA.agua)for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],dx=q[i][0]-ax,dz=q[i][1]-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),u=x-ax-dx*f,v=z-az-dz*f;d2=Math.min(d2,u*u+v*v)}const h=1-Math.sqrt(d2)/200;return h*h*(3-2*h)}
-alActualizarTerreno(()=>{if(!alturasTerreno||!G2)return;const L=RESOLUCION_TERRENO+1,d=new Uint16Array(L*L*2),a=THREE.DataUtils.toHalfFloat,/* la humedad cambia despacio: se calcula en una malla cuatro veces más gruesa y se interpola */M=(L-1)/4+1,h=new Float32Array(M*M);for(let i=0;i<M*M;i++)h[i]=humedadDe(i%M*W/(M-1),(i/M|0)*W/(M-1));
- for(let i=0;i<L*L;i++){const x=i%L/4,y=(i/L|0)/4,x0=Math.min(M-2,x|0),y0=Math.min(M-2,y|0),u=x-x0,v=y-y0,j=y0*M+x0;d[i*2]=a(alturasTerreno[i]);d[i*2+1]=a((h[j]*(1-u)+h[j+1]*u)*(1-v)+(h[j+M]*(1-u)+h[j+M+1]*u)*v)}
- texAlturas=new THREE.DataTexture(d,L,L,THREE.RGFormat,THREE.HalfFloatType);texAlturas.internalFormat='RG16F';texAlturas.minFilter=texAlturas.magFilter=THREE.LinearFilter;texAlturas.needsUpdate=true;uNiebla.tAlt.value=texAlturas});
+alActualizarTerreno(()=>{if(!alturasTerreno||!G2)return;const d=new Uint16Array(TNX*TNZ*2),a=THREE.DataUtils.toHalfFloat,/* la humedad cambia despacio: se calcula en una malla cuatro veces más gruesa y se interpola */M=(TNX-1)/4+1,MZ=Math.ceil((TNZ-1)/4)+1,h=new Float32Array(M*MZ);for(let i=0;i<h.length;i++)h[i]=humedadDe(MX0+i%M*PASO_T*4,MZ0+(i/M|0)*PASO_T*4);
+ for(let i=0;i<TNX*TNZ;i++){const x=i%TNX/4,y=(i/TNX|0)/4,x0=Math.min(M-2,x|0),y0=Math.min(MZ-2,y|0),u=x-x0,v=y-y0,j=y0*M+x0;d[i*2]=a(alturasTerreno[i]);d[i*2+1]=a((h[j]*(1-u)+h[j+1]*u)*(1-v)+(h[j+M]*(1-u)+h[j+M+1]*u)*v)}
+ texAlturas=new THREE.DataTexture(d,TNX,TNZ,THREE.RGFormat,THREE.HalfFloatType);texAlturas.internalFormat='RG16F';texAlturas.minFilter=texAlturas.magFilter=THREE.LinearFilter;texAlturas.needsUpdate=true;uNiebla.tAlt.value=texAlturas});
 const NL=N_LUCES+1;
 const uNiebla={tRuido:{value:relieve('nube')},tProf:{value:null},tAlt:{value:texAlturas},tSombra:{value:null},mSombra:{value:new THREE.Matrix4()},conSombra:{value:0},inv:{value:new THREE.Matrix4()},ojo:{value:new THREE.Vector3()},orto:{value:0},tiempo:UNI.tiempo,densidad:{value:1},
  color:{value:colorNiebla},ambiente:{value:.6},sol:{value:SOL},colSol:UNI.colorSol,luzPos:{value:Array.from({length:NL},()=>new THREE.Vector4())},luzCol:{value:Array.from({length:NL},()=>new THREE.Vector3())},
@@ -29,9 +29,9 @@ void main(){float z=texture2D(tProf,u).x;vec4 a=inv*vec4(u*2.-1.,z*2.-1.,1.),b=i
  vec3 d=fin-ini;float L=length(d);d/=L;float tramo=orto>.5?min(L,170.):min(L,520.),t0=orto>.5?L-tramo:0.;
  const int N=PASOS;float paso=tramo/float(N),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+cuadro*.61803);
  float T=1.;vec3 s=vec3(0.);
- for(int i=0;i<N;i++){vec3 q=ini+d*(t0+paso*(float(i)+j));vec2 sh=texture2D(tAlt,(q.xz/${W}.*384.+.5)/385.).rg;float h=max(q.y-sh.x,0.);
+ for(int i=0;i<N;i++){vec3 q=ini+d*(t0+paso*(float(i)+j));vec2 sh=texture2D(tAlt,((q.xz-vec2(${MX0}.,${MZ0}.))/${PASO_T}.+.5)/vec2(${TNX}.,${TNZ}.)).rg;float h=max(q.y-sh.x,0.);
   float n=rv(q*.022+vec3(tiempo*.12,0.,tiempo*.07))*.65+rv(q*.06-vec3(tiempo*.1,tiempo*.05,0.))*.35;
-  float den=densidad*(.0011+(.0095+.03*sh.y)*exp(-h*(.075-.03*sh.y))*smoothstep(.32-.2*sh.y,.68,n));
+  float den=densidad*(.0004+(.0095+.03*sh.y)*exp(-h*(.075-.03*sh.y))*smoothstep(.32-.2*sh.y,.68,n));
   float lum=1.;
   if(conSombra>.5){vec4 m=mSombra*vec4(q,1.);m.xyz/=m.w;if(all(greaterThan(m.xyz,vec3(0.)))&&all(lessThan(m.xyz,vec3(1.))))lum=step(m.z-.002,unpackRGBAToDepth(texture2D(tSombra,m.xy)));}
   float g=pow(max(dot(d,sol),0.),4.);vec3 luz=color*ambiente+colSol*lum*(.22+g*.9);
@@ -150,4 +150,4 @@ function renderizar(cam){
  pintar(matFinal,null)}
 let puntoFoco=null;
 /* Qué no aparece en los reflejos */
-sinReflejo(terrenoMalla,manchas,pasto,humos.m,lluviaMalla,...mallasSuelo);
+sinReflejo(...bloquesT.flatMap(B=>B.m),manchas,pasto,humos.m,lluviaMalla,...mallasSuelo);

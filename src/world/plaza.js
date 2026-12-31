@@ -38,8 +38,16 @@ textoDireccion.fillStyle='#eeeae1';textoDireccion.fillRect(0,0,768,128);textoDir
 const placaDireccion=new THREE.Mesh(new THREE.PlaneGeometry(66,12),matCartel(new THREE.CanvasTexture(direccionFlota)));placaDireccion.position.set(30,55,-56);placaDireccion.rotation.y=Math.PI;placaDireccion.scale.x=-1;flota.add(placaDireccion);
 caj('#7a3b22',16,90,16,lugares[3][1]+110,45,lugares[3][2]);
 caj('#6d6a5c',160,120,40,lugares[5][1],60,lugares[5][2]-90);caj('#cdefff',44,122,3,lugares[5][1],60,lugares[5][2]-69);
-const monte=esculpir(new THREE.ConeGeometry(1,1,28,10),(x,y,z)=>{const a=Math.atan2(z,x),r=1+Math.sin(a*5+y*4)*.12+Math.sin(a*11-y*7)*.07;return[x*r,y+Math.sin(a*3)*.05*(.5-y),z*r]});
-for(let i=0;i<30;i++){const a=i/30*Math.PI*2,m=new THREE.Mesh(monte,superficie(i%2?'#2f4a30':'#3c5838',{tipo:'piedra',esc:.0016,fue:1.6,man:.5,mundo:true,oculta:false}));m.scale.set(900,400+i*137%350,900);m.position.set(W/2+Math.cos(a)*4700,150,W/2+Math.sin(a)*4700);S.add(m)}
+/* El horizonte: las montañas de verdad que rodean a Villeta, con el resto del DEM. Se dibujan encogidas hacia la cámara y al fondo de la
+   profundidad, así no gastan alcance; la bruma las aclara con la distancia. */
+const uLejos={sol:{value:SOL},colSol:UNI.colorSol,bruma:{value:colorNiebla},noche:UNI.noche,ojo:{value:new THREE.Vector3()},alcance:{value:9000}};
+const lejosT=(()=>{const T=window.TERRENO_LEJOS;if(!T)return null;const g=new THREE.BufferGeometry(),n=T.n,m=T.h.length/n,P=new Float32Array(T.h.length*3),I=[],fuera=(i,j)=>{const x=T.x+i*T.p,z=T.z+j*T.p;return x<MX0-1||x>MX1+1||z<MZ0-1||z>MZ1+1};
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const k_=j*n+i,x=T.x+i*T.p,z=T.z+j*T.p;P.set([x,T.h[k_]-(fuera(i,j)?0:60),z],k_*3);if(i<n-1&&j<m-1&&(fuera(i,j)||fuera(i+1,j)||fuera(i,j+1)||fuera(i+1,j+1)))I.push(k_,k_+n,k_+1,k_+1,k_+n,k_+n+1)}
+ g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+ const q=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:uLejos,fog:false,vertexShader:'uniform vec3 ojo;varying vec3 w,n;void main(){w=position;n=normal;vec3 d=position-ojo;gl_Position=projectionMatrix*viewMatrix*vec4(ojo+d*.08,1.);gl_Position.z=gl_Position.w*(.9998+.00019*min(1.,length(d)/30000.));}',
+  fragmentShader:`varying vec3 w,n;uniform vec3 sol,colSol,bruma,ojo;uniform float noche,alcance;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float r(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+void main(){vec3 N=normalize(n);float d=length(w-ojo),a=r(w.xz*.004)*.5+r(w.xz*.013)*.3+r(w.xz*.05)*.2;vec3 c=mix(vec3(.075,.13,.05),vec3(.2,.24,.09),smoothstep(.35,.72,a));c=mix(c,vec3(.3,.25,.13),smoothstep(.62,.8,r(w.xz*.0021+7.))*.5);
+ c*=(colSol*max(dot(N,sol),0.)*.95+bruma*.55+.06*(1.-noche));c=mix(c,bruma*1.02,1.-exp(-max(d-900.,0.)/(alcance*1.25)));gl_FragColor=vec4(c,1.);}`}));q.frustumCulled=false;q.renderOrder=-9;S.add(q);return q})();
 const anillos=lugares.map(([n,x,y],i)=>{letrero(n,x,i==0?130:i==2?60:90,y);const a=new THREE.Mesh(new THREE.TorusGeometry(i<2?14:45,i<2?.5:.7,6,48),M('#e8dcc0'));a.rotation.x=Math.PI/2;a.position.set(x,i==0?2:4,y);a.visible=i!==0;S.add(a);apoyarEnTerreno(a,x,y,i==0?2:4);return a});
 const puntos=[];for(const [,q] of MAPA.calles)for(const [x,y] of q)if(libre(x,y,12))puntos.push([x,y]);
 function cercaDe(min,max){for(let i=0;i<300;i++){const [x,y]=puntos[Math.random()*puntos.length|0],d=Math.hypot(x-p.x,y-p.y);if(d>min&&d<max)return{x,y}}return null}

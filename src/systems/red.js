@@ -7,7 +7,7 @@ const VERSION_R=1,PREFIJO_R='villeta-um'+VERSION_R+'-',CUPO_R={libre:8,super:4,r
 const red={peer:null,soy:'no',fase:'no',modo:'libre',op:{},codigo:'',publica:false,gente:new Map(),con:null,id:0,nid:1,cuenta:0,servidor:null,quieto:false,muertos:new Map(),caeT:-99,lista:[],error:''};
 const enRed=()=>red.soy!='no'&&red.fase=='juego',enRedCliente=()=>red.soy=='cliente'&&red.fase=='juego',mandaR=()=>red.soy=='anfitrion'&&red.fase=='juego'&&!red.quieto;
 /* --- Limpieza de lo que llega --- */
-const num=(v,a,b,d=0)=>typeof v=='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):d,ent=(v,a,b,d=0)=>Math.round(num(v,a,b,d)),pos=v=>num(v,0,W,W/2),lista=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
+const num=(v,a,b,d=0)=>typeof v=='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):d,ent=(v,a,b,d=0)=>Math.round(num(v,a,b,d)),pos=v=>num(v,Math.min(MX0,MZ0),Math.max(MX1,MZ1),3500),lista=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
 const nombreR=v=>String(typeof v=='string'?v:'').replace(/[^\p{L}\p{N} .-]/gu,'').trim().slice(0,16)||'Alguien';
 let permitidoR=null;
 function lookR(v){if(!permitidoR){permitidoR={};for(const k_ in OPC)for(const [,c_,op] of OPC[k_][2])if(c_!='mascota')permitidoR[c_]=Array.isArray(op[0])?op.map(o=>o[0]):'color'}const o={...PERSONAJE_BASE};if(v&&typeof v=='object')for(const k_ in permitidoR){const q=permitidoR[k_],x=v[k_];if(q=='color'?typeof x=='string'&&/^#[0-9a-f]{6}$/i.test(x):q.includes(x))o[k_]=x}delete o.nombre;delete o.mascota;o.det=.5*calidadCuerpo;return o}

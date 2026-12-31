@@ -104,7 +104,7 @@ const HILERAS=[
  [40,1,'#c4684c',{v:'r',t:'t'}]]}];
 /* Reparte los predios sobre el terreno: cada uno busca sitio hacia adelante en su calle hasta que no tape vías ni vecinos. Devuelve lo que levantará calles.js */
 const PREDIOS=[],sinSitio=[];
-function trazarCalles(){const seg=[];for(const [a,q] of MAPA.calles)for(let j=1;j<q.length;j++)seg.push([...q[j-1],...q[j],a]);
+function trazarCalles(){const seg=[];for(const [a,q] of MAPA.calles)for(let j=1;j<q.length;j++)if(Math.hypot(q[j][0]-CI[0],q[j][1]-CI[1])<3200)seg.push([...q[j-1],...q[j],a]);
  const aCalle=(x,z)=>{let d=1e9;for(const [ax,az,bx,bz,a] of seg){const ex=bx-ax,ez=bz-az,f=Math.max(0,Math.min(1,((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez||1)));d=Math.min(d,Math.hypot(x-ax-ex*f,z-az-ez*f)-a/2)}return d};
  const puntos=(P,m)=>{const o=[],nx=Math.ceil(P.w/9),nz=Math.ceil(P.d/9);for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)o.push(deLocal(P,(i/nx-.5)*(P.w-m*2),-m-(P.d-m*2)*j/nz));return o};
  const pisa=(P,Q)=>{for(const [A,B] of[[P,Q],[Q,P]]){const e=[[-1,0],[1,0],[-1,1],[1,1]].map(([a,b])=>enLocal(A,...deLocal(B,a*(B.w/2-.6),-b*B.d)));if(e.every(q=>q[0]<-A.w/2)||e.every(q=>q[0]>A.w/2)||e.every(q=>q[1]>-.6)||e.every(q=>q[1]<-A.d+.6))return false}return true};

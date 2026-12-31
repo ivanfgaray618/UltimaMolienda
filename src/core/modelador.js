@@ -60,7 +60,7 @@ function fusionarEstaticos(grupo,ignora=[]){grupo.updateMatrixWorld(true);const 
   const r=new THREE.BufferGeometry();for(const [k_,v] of [['position',P],['normal',N],['color',K]])r.setAttribute(k_,new THREE.BufferAttribute(v,3));r.setIndex(new THREE.BufferAttribute(I,1));const m=new THREE.Mesh(r,materialFijo(g[t_][0].material));m.castShadow=m.receiveShadow=true;grupo.add(m)}
  for(const o of fuera)o.parent.remove(o)}
 /* Manojo: instancias agrupadas por cuadras. Solo suben a la GPU las cuadras que se están viendo (ver actualizarManojos). */
-const manojos=[],LADO_CUBETA=160,N_CUB=Math.ceil(7000/LADO_CUBETA)+1,distCub=new Float32Array(N_CUB*N_CUB),cubetaDe=(x,z)=>Math.max(0,Math.min(N_CUB-1,Math.floor(x/LADO_CUBETA)))*N_CUB+Math.max(0,Math.min(N_CUB-1,Math.floor(z/LADO_CUBETA)));
+const manojos=[],LADO_CUBETA=160,N_CUBX=Math.ceil(MW/LADO_CUBETA)+1,N_CUBZ=Math.ceil(MD/LADO_CUBETA)+1,distCub=new Float32Array(N_CUBX*N_CUBZ),cubetaDe=(x,z)=>Math.max(0,Math.min(N_CUBX-1,Math.floor((x-MX0)/LADO_CUBETA)))*N_CUBZ+Math.max(0,Math.min(N_CUBZ-1,Math.floor((z-MZ0)/LADO_CUBETA)));
 function manojo(geo,mat,lista,{sombra=true,alcance=1,fijo=0}={}){
  const m=new THREE.InstancedMesh(geo,mat,Math.max(1,lista.length)),cub=new Map(),mz=new Float32Array(lista.length*16);
  m.frustumCulled=false;m.castShadow=sombra;m.receiveShadow=true;m.count=0;if(mat.sombraAlfa)m.customDepthMaterial=mat.sombraAlfa;S.add(m);
@@ -81,7 +81,7 @@ function enCono(q,x,z,R_){const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d<R_)re
 function actualizarManojos(cx,cz,R_,cam){const q=cam?conoVista(cam):null,lejos=R_!=mjr||Math.hypot(cx-mjx,cz-mjz)>=40;let gira=!q!=!mjCono;if(q&&mjCono&&!gira){let g=Math.abs(q.a-mjCono.a)%6.28319;if(g>Math.PI)g=6.28319-g;gira=g+Math.max(0,q.m-mjCono.m)>MARGEN_V*.55||q.m<mjCono.m-.35||Math.hypot(q.x-mjCono.x,q.z-mjCono.z)>40}
  if(!manojos.sucio&&!lejos&&!gira)return;const todo=manojos.sucio;manojos.sucio=false;mjx=cx;mjz=cz;mjr=R_;mjCono=q;
  const sl=Math.hypot(SOL.x,SOL.z)||1,largo=AJ.sombras=='no'?0:Math.min(190,46*sl/Math.max(.2,SOL.y)),sx=-SOL.x/sl*largo,sz=-SOL.z/sl*largo;
- for(let i=0;i<N_CUB;i++)for(let j=0;j<N_CUB;j++){const x=(i+.5)*LADO_CUBETA,z=(j+.5)*LADO_CUBETA,d=Math.max(0,Math.hypot(x-cx,z-cz)-LADO_CUBETA*.71);distCub[i*N_CUB+j]=d>R_?Infinity:!q||enCono(q,x,z,RADIO_CUB)||d<230&&largo&&(enCono(q,x+sx,z+sz,RADIO_CUB)||enCono(q,x+sx/2,z+sz/2,RADIO_CUB))?d:Infinity}
+ for(let i=0;i<N_CUBX;i++)for(let j=0;j<N_CUBZ;j++){const x=MX0+(i+.5)*LADO_CUBETA,z=MZ0+(j+.5)*LADO_CUBETA,d=Math.max(0,Math.hypot(x-cx,z-cz)-LADO_CUBETA*.71);distCub[i*N_CUBZ+j]=d>R_?Infinity:!q||enCono(q,x,z,RADIO_CUB)||d<230&&largo&&(enCono(q,x+sx,z+sz,RADIO_CUB)||enCono(q,x+sx/2,z+sz/2,RADIO_CUB))?d:Infinity}
  for(const j of manojos)j.filtrar(R_,todo);if(lejos||todo||gira)sembrarPasto(cx,cz,Math.min(R_,300),q)}
 /* Memoria de video: la geometría que lleva un buen rato lejos y sin verse se descarga; three la vuelve a subir sola al verla.
    Se revisan pocas por cuadro para que no se note. */
