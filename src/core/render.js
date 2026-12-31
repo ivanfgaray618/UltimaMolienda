@@ -64,7 +64,7 @@ function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLi
  const hay=new Set([...z,...cajas,...civ]);for(const [o,m] of vivos)if(!hay.has(o)){S.remove(m);vivos.delete(o)}
  sincronizar(z,crearZombi,(e,m)=>{m.visible=Math.hypot(e.x-p.x,e.y-p.y)<(iso?330:900);if(m.visible){const d_=Math.hypot(e.x-p.x,e.y-p.y);detalleLejos(m,iso?false:d_>(m.userData.lejos?150:170)/Math.max(1,campoVisual()<30?.4:1));posarZombi(e,m)}});
  sincronizar(civ,crearCivil,(q,m)=>{const X=ix(q),Y=iy(q);m.position.set(X,pisoEn(X,Y),Y);m.rotation.y=q.r;andar(m,t*.4+q.x*0,q.huye?1.3:.9)});
- sincronizar(cajas,o=>{const m=new THREE.Mesh(geosCaja[o.tipo]||(geosCaja[o.tipo]=crearCaja(o)),matMate);m.castShadow=true;S.add(m);return m},(o,m)=>{m.visible=Math.hypot(o.x-p.x,o.y-p.y)<700;const T_=performance.now()/1000;m.position.set(o.x,pisoEn(o.x,o.y)+3.6+Math.sin(T_*2+o.x)*.5,o.y);m.rotation.y=T_*.7});
+ sincronizar(cajas,o=>{const m=new THREE.Mesh(geosCaja[o.tipo]||(geosCaja[o.tipo]=crearCaja(o)),matMate);m.castShadow=true;S.add(m);return m},(o,m)=>{m.visible=Math.hypot(o.x-p.x,o.y-p.y)<700;const T_=performance.now()/1000;m.position.set(o.x,pisoEn(o.x,o.y,o)+3.6+Math.sin(T_*2+o.x)*.5,o.y);m.rotation.y=T_*.7});
  const lo=objetivoActual(),l=lo||lugares[0],obj=lugares.indexOf(l),an=Math.atan2(l[2]-hz,l[1]-hx);anillos.forEach((r,i)=>{r.visible=i==obj&&enHistoria();r.material=matAnilloSi});
  flecha.visible=modo==0&&iso&&!!lo;flecha.scale.setScalar(.42);const fx=hx+Math.cos(an)*15,fz=hz+Math.sin(an)*15;flecha.position.set(fx,Math.max(hy,alturaTerreno(fx,fz))+2.6,fz);flecha.rotation.y=Math.atan2(l[1]-hx,l[2]-hz);
  /* rifle del campanario */

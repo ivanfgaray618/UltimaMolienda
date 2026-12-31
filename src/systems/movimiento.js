@@ -26,18 +26,18 @@ function sudar(){const s=UNI.sudor,m=p.nada?0:Math.min(1,(1-resistencia()/100)*1
 function avanzarPostura(){sudar();if(p.nada||p.moto||p.agarre||p.trepa||p.salva||p.tumbado>0){p.post=0;p.barre=null}const m=p.post||0,b=p.bajo||0;p.bajo=b<m?Math.min(m,b+(b>=1?.055:.1)):Math.max(m,b-(b>1?.05:.09))}
 /* --- Alturas: a qué altura queda el techo en un punto, o null si ahí no hay una casa a la que se pueda subir --- */
 function techoEn(x,y){const L=localEn(x,y);if(L){if(L.ruina)return null;const [u,v]=enLocal(L,x,y);return L.y+(L.perfil?L.perfil(u,v):L.alto)}
- for(let i=0;i<reales.length;i++){const [a,b,c_,d]=cajasReales[i];if(x>a&&x<b&&y>c_&&y<d&&enPoli(x,y,reales[i]))return localReal[i]?localReal[i].y+44.7:alturaTerreno((a+b)/2,(c_+d)/2)+45.6}return null}
+ for(let i=0;i<reales.length;i++){const [a,b,c_,d]=cajasReales[i];if(x>a&&x<b&&y>c_&&y<d&&enPoli(x,y,reales[i]))return localReal[i]?localReal[i].y-.9+altoR(i):alturaTerreno((a+b)/2,(c_+d)/2)+altoR(i)}return null}
 /* Dentro de una sala y por debajo del cielo raso */
-const bajoTecho=(x,y,alt)=>{const L=localEn(x,y);return L&&(L.ruina||alt<L.y+L.techo-3)?L:null},macizo=(x,y,alt=alturaP())=>choca(x,y,true)||!!localEn(x,y)&&!bajoTecho(x,y,alt);
-const alturaP=()=>pisoEn(p.x,p.y)+salto;
+const bajoTecho=(x,y,alt)=>{const L=localEn(x,y);return L&&(L.ruina||alt<L.y+altoTecho(L)-3)?L:null},macizo=(x,y,alt=alturaP())=>choca(x,y,true)||!!localEn(x,y)&&!bajoTecho(x,y,alt);
+const alturaP=()=>pisoEn(p.x,p.y,p)+salto;
 /* ¿Cabe el jugador aquí, a la altura a la que va? Encima de un techo sí. */
 function cabeP(x,y,r=RADIO_JUGADOR,s=salto>2,alt=alturaP()){for(const [a,b] of[[0,0],[r,0],[-r,0],[0,r],[0,-r]]){const X=x+a,Y=y+b;if(!dentro(X,Y))return false;const L=localEn(X,Y);if(choca(X,Y,s)||L&&!bajoTecho(X,Y,alt)&&!L.ruina){const h=techoEn(X,Y);if(h===null||alt<h-2.4)return false}}return true}
 /* Lo que sostiene los pies, medido desde el suelo */
-function apoyoP(){const h=macizo(p.x,p.y)?techoEn(p.x,p.y):null;if(h!==null&&alturaP()>h-3)return h-pisoEn(p.x,p.y);return libre(p.x,p.y,RADIO_JUGADOR)||salto<3&&p.firme!==false&&!vy?0:libre(p.x,p.y,RADIO_JUGADOR,true)?6:0}
+function apoyoP(){const h=macizo(p.x,p.y)?techoEn(p.x,p.y):null;if(h!==null&&alturaP()>h-3)return h-pisoEn(p.x,p.y,p);return libre(p.x,p.y,RADIO_JUGADOR)||salto<3&&p.firme!==false&&!vy?0:libre(p.x,p.y,RADIO_JUGADOR,true)?6:0}
 /* Al caer pegado a una pared, la pared lo empuja hacia afuera */
 function despegar(){if(cabeP(p.x,p.y))return;let nx=0,ny=0;for(let i=0;i<8;i++){const a=i*.7854;if(!choca(p.x+Math.cos(a)*4,p.y+Math.sin(a)*4,true)){nx+=Math.cos(a);ny+=Math.sin(a)}}const l=Math.hypot(nx,ny);if(l>.1){p.x+=nx/l*.7;p.y+=ny/l*.7}}
 /* ¿Una bala a esa altura choca con lo que hay ahí? Por encima de los techos pasa. */
-function tapaBala(x,y,z_,piso){const L=localEn(x,z_);if(L&&!L.ruina&&y>L.y+L.techo-L.piso)return y<techoEn(x,z_);if(!choca(x,z_,y>piso+7,true))return false;const h=y>piso+20?techoEn(x,z_):null;return h!==null?y<h:y<piso+38}
+function tapaBala(x,y,z_,piso){const L=localEn(x,z_);if(L&&L.pl&&y>L.y+4&&y<L.y+altoTecho(L)){/* dentro del edificio: muros de esa planta y las losas, salvo por el hueco de la escalera */const k_=plantaA_(L,y),q=L.pl[k_],[u,v]=enLocal(L,x,z_);if(y>L.y+q.y+q.alto)return!L.esc.some(s=>{const [a,b,c_,d]=huellaEsc(s);return s.k==k_&&u>a&&u<b&&v>c_&&v<d});for(const m of k_?q.muros:L.muros)if(!(m[2]<=.51||m[3]<=.51)&&Math.abs(u-m[0])<m[2]/2&&Math.abs(v-m[1])<m[3]/2)return!(k_&&v>-1.7&&(L.vanos||[]).some(w=>w[0]==k_&&Math.abs(u-w[1])<w[3]/2&&y>L.y-L.piso+w[2]&&y<L.y-L.piso+w[2]+w[4]));return false}if(L&&!L.ruina&&y>L.y+L.techo-L.piso)return y<techoEn(x,z_);if(!choca(x,z_,y>piso+7,true))return false;const h=y>piso+20?techoEn(x,z_):null;return h!==null?y<h:y<piso+38}
 /* --- Saltar por encima y trepar --- */
 function intentarTrepar(){let [dx,dy]=direccionPedida();const l=Math.hypot(dx,dy);if(l>.1){dx/=l;dy/=l}else{const a=enIso()?heroeR:th;dx=Math.sin(a);dy=Math.cos(a)}
  const alt=alturaP();let s=0;for(let q=3;q<=8;q+=.5)if(!cabeP(p.x+dx*q,p.y+dy*q,.4,false,alt)){s=q;break}if(!s)return false;let e_=.6;while(e_<1.7&&!macizo(p.x+dx*(s+e_),p.y+dy*(s+e_),alt))e_+=.5;const X=p.x+dx*(s+e_),Y=p.y+dy*(s+e_);
@@ -48,7 +48,7 @@ function intentarTrepar(){let [dx,dy]=direccionPedida();const l=Math.hypot(dx,dy
 function empezarSalva(tipo,x,y,alt,T,dx,dy){p.salva={tipo,x0:p.x,y0:p.y,a0:alturaP(),x1:x,y1:y,a1:alt,n:0,T,r:Math.atan2(dx,dy),dx,dy,lado:Math.random()<.5?1:-1};p.trepa=null;p.post=0;p.barre=null;vy=0;recargando=0;sonar('ropa')}
 function avanzarSalva(){const g=p.salva;g.n++;const f=Math.min(1,g.n/g.T),s=f*f*(3-2*f),corona=g.tipo!='salta';p.vx=g.dx*.4;p.vy=g.dy*.4;
  /* primero sube y después avanza */const q=corona?Math.max(0,Math.min(1,(f-.42)/.5)):s,h=corona?Math.min(1,f/.62):f;p.x=g.x0+(g.x1-g.x0)*q*(corona?q*(3-2*q)/Math.max(q,1e-6):1);p.y=g.y0+(g.y1-g.y0)*q*(corona?q*(3-2*q)/Math.max(q,1e-6):1);
- const alt=corona?g.a0+(g.a1-g.a0)*h*h*(3-2*h):g.a0+(g.a1-g.a0)*s+Math.sin(f*Math.PI)*4.6;salto=Math.max(0,alt-pisoEn(p.x,p.y));if(f>=1){p.salva=null;vy=0;p.vx=g.dx*(corona?.15:.7);p.vy=g.dy*(corona?.15:.7);p.firme=true;salto=apoyoP();polvareda(p.x,p.y,3,.5)}}
+ const alt=corona?g.a0+(g.a1-g.a0)*h*h*(3-2*h):g.a0+(g.a1-g.a0)*s+Math.sin(f*Math.PI)*4.6;salto=Math.max(0,alt-pisoEn(p.x,p.y,p));if(f>=1){p.salva=null;vy=0;p.vx=g.dx*(corona?.15:.7);p.vy=g.dy*(corona?.15:.7);p.firme=true;salto=apoyoP();polvareda(p.x,p.y,3,.5)}}
 function soltarPared(imp){const g=p.trepa;p.trepa=null;p.firme=false;vy=imp?.45:-.01;p.vx=-g.dx*(imp?.95:.25);p.vy=-g.dy*(imp?.95:.25)}
 function avanzarTrepa(){const g=p.trepa,[,,av,lat]=direccionPedida(),sube_=av>.1||k[' ']?1:av<-.1?-1:0;g.n++;let X=p.x+g.dx*4.4,Y=p.y+g.dy*4.4;
  /* pegado al muro, a un brazo de distancia */{const d=macizo(p.x+g.dx*3,p.y+g.dy*3,1e9)?-.12:macizo(X,Y,1e9)?0:.2;if(cabeP(p.x+g.dx*d,p.y+g.dy*d,1,true)){p.x+=g.dx*d;p.y+=g.dy*d}}

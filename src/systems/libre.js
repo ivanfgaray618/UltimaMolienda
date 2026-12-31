@@ -39,7 +39,7 @@ MODOS.libre={n:'Modo libre',dureza:.8,sinDerribo:true,vidaRevive:100,verTodos:tr
  cuenta(){const e=this.ev,l=[[yo.bajas||0,' caídos']];if(e){if(e.tipo=='horda')l.push([e.n+' / '+e.meta,' infectados']);l.push([numCasa(e.t/60),' de encargo'])}return l},
  mapa(g,aqui){const e=this.ev;if(e){const [u,v]=aqui(e.x,e.y);g.strokeStyle='#ffb52e';g.lineWidth=5;g.beginPath();g.arc(u,v,16,0,7);g.stroke()}},
  /* Un haz de luz marca el encargo */
- dibujar(){const e=this.ev;if(!this.haz){this.haz=new THREE.Mesh(new THREE.CylinderGeometry(4,4,220,24,1,true).translate(0,110,0),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,.95,.25),transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));S.add(this.haz)}this.haz.visible=!!e&&!carrera;if(e)this.haz.position.set(e.x,pisoEn(e.x,e.y)-2,e.y)},
+ dibujar(){const e=this.ev;if(!this.haz){this.haz=new THREE.Mesh(new THREE.CylinderGeometry(4,4,220,24,1,true).translate(0,110,0),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,.95,.25),transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));S.add(this.haz)}this.haz.visible=!!e&&!carrera;if(e)this.haz.position.set(e.x,pisoEn(e.x,e.y,e)-2,e.y)},
  menu(l){l.append(entrada('gente',yo.pasivo?'Modo pasivo: sí':'Modo pasivo: no',()=>{yo.pasivo=!yo.pasivo;aviso=yo.pasivo?'Nadie te puede herir y tú tampoco':'Ahora puedes pelear con los demás';avisoT=140;refrescarPantalla()},'Sin peleas entre personas'))},
  finRed(){},salir(){this.guardar();if(this.haz)this.haz.visible=false;this.ev=null}};
 addEventListener('pagehide',()=>{if(typeof p!='undefined'&&tipoJuego=='libre')MODOS.libre.guardar()});

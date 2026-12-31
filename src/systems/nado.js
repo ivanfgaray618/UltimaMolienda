@@ -3,7 +3,7 @@
 const PECHO=6.6,CUELGA=6.3;let hondo=0,vHondo=0,tendidoN=0;
 const aguaEn=(x,z_)=>Math.max(0,profundidadCauce(x,z_)+ALTURA_AGUA);
 /* Suelo del jugador: al nadar bajo un puente cuenta el lecho, no la calle de arriba */
-const pisoJugador=(x,z_)=>p.nada?alturaTerreno(x,z_)-profundidadCauce(x,z_):pisoEn(x,z_);
+const pisoJugador=(x,z_)=>p.nada?alturaTerreno(x,z_)-profundidadCauce(x,z_):pisoEn(x,z_,p);
 /* Sentido de la corriente: a lo largo del tramo más cercano, hacia donde baja el terreno */
 let sentidoRio=[];alActualizarTerreno(()=>{sentidoRio=MAPA.agua.map(([,l])=>{const q=l.filter(v=>dentro(...v));return q.length<2||alturaTerreno(...q[0])>=alturaTerreno(...q[q.length-1])?1:-1})});
 function corriente(x,z_){let d=1e18,r=[0,0];for(const [ax,az,dx,dz,n] of rejaRio.get(llaveR(x,z_))||[]){const l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z_-az)*dz)/l2)),e=(x-ax-dx*f)**2+(z_-az-dz*f)**2;if(e<d){d=e;const l=Math.sqrt(l2);r=[dx/l*sentidoRio[n],dz/l*sentidoRio[n]]}}return r}

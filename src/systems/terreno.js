@@ -15,7 +15,7 @@ function alturaTerreno(x,z){
 }
 /* Altura por la que se camina: incluye el lecho del río, salvo sobre calles y puentes. */
 const nivelPlaza=()=>alturaTerreno(...mundoLocal(110,190));
-function pisoEn(x,z){if(!dentro(x,z))return alturaTerreno(x,z);const L=localEn(x,z);if(L)return L.y;{const [a,b]=local(x,z);if(Math.abs(a)<50&&Math.abs(b)<100)return nivelPlaza()+2}const h=alturaTerreno(x,z);const e=realce(x,z);return e||grid[idx(x,z)]==2?h+e:h-profundidadCauce(x,z)}
+function pisoEn(x,z,quien){if(!dentro(x,z))return alturaTerreno(x,z);const L=localEn(x,z);if(L)return L.pl&&quien?L.y+alturaPlanta(L,x,z,quien):L.y;{const [a,b]=local(x,z);if(Math.abs(a)<50&&Math.abs(b)<100)return nivelPlaza()+2}const h=alturaTerreno(x,z);const e=realce(x,z);return e||grid[idx(x,z)]==2?h+e:h-profundidadCauce(x,z)}
 /* Lo construido por encima del terreno: andenes, plaza, iglesia, alcaldía y terminal. */
 const LVX=MW/2.5,LVZ=MD/2.5,veredas=new Uint8Array(LVX*LVZ),celdaV=(x,z)=>((z-MZ0)/2.5|0)*LVX+((x-MX0)/2.5|0);
 function pisarVereda(x,z,v){if(dentro(x,z))veredas[celdaV(x,z)]=v}

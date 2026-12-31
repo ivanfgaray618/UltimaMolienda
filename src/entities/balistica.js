@@ -48,7 +48,7 @@ function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;
   if(tapaBala(x,y,w,piso)){const c_=cosasCerca(x,w,.3)[0];if(c_&&y>piso+c_.T.alto)continue;fin=s;que='pared';obj=c_;break}}
  /* cuerpos en el tramo */const o_=new THREE.Vector3(b.x,b.y,b.z);tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let lista=mallasCerca(o_,_db,10,fin+4).filter(m=>!b.dados.has(m.userData.dueno));
  for(let vez=0;vez<4;vez++){tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let r=lista.length?cuerpoEnRayo(lista):null;
-  if(!r&&b.meta&&!b.dados.has(b.meta)&&b.meta.h>0){const e=b.meta,h=b.metaY-pisoEn(b.meta.x,b.meta.y);_pv.set(e.x,pisoEn(e.x,e.y)+h,e.y);const s=_pq.copy(_pv).sub(o_).dot(_db);if(s>0&&s<=fin&&tirador.ray.distanceToPoint(_pv)<2.4)r={e,parte:b.parte||'torso',limbo:b.limbo,punto:_pv.clone()}}
+  if(!r&&b.meta&&!b.dados.has(b.meta)&&b.meta.h>0){const e=b.meta,h=b.metaY-pisoEn(b.meta.x,b.meta.y);_pv.set(e.x,pisoEn(e.x,e.y,e)+h,e.y);const s=_pq.copy(_pv).sub(o_).dot(_db);if(s>0&&s<=fin&&tirador.ray.distanceToPoint(_pv)<2.4)r={e,parte:b.parte||'torso',limbo:b.limbo,punto:_pv.clone()}}
   if(!r)break;b.l+=0;tocarCuerpo(b,r,dx/lh,dz/lh);lista=lista.filter(m=>m.userData.dueno!==r.e);b.e*=.62;if(b.pasa--<=0){b.x=r.punto.x;b.y=r.punto.y;b.z=r.punto.z;return false}}
  b.l+=fin;b.x+=dx*fin;b.y+=dy*fin;b.z+=dz*fin;
  if(!que){if(b.l>b.a.alcance*1.5)return false;b.vx*=.985;b.vz*=.985;b.vy*=.985;return true}if(que=='fuera')return false;
