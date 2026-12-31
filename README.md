@@ -1,6 +1,6 @@
 # Villeta: la última molienda
 
-Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en vista isométrica y se puede cambiar a tercera persona. Antes de empezar creas a tu personaje, mujer u hombre. Trae ocho armas con balística propia que se personalizan en el taller, una historia en cinco capítulos con personajes que conversan, catorce motos y carros que se roban, se compran y se personalizan, carreras, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
+Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en vista isométrica y se puede cambiar a tercera persona. Antes de empezar creas a tu personaje, mujer u hombre. Trae quince armas con balística propia que se personalizan en el taller, una historia de 50 misiones con personajes que conversan, motos, cuatrimotos y carros que se roban, se compran y se personalizan, carreras, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
 
 ## Ejecutar
 Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
@@ -33,7 +33,11 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Acostarse | B |
 | Recargar | R |
 | Curarse (en los modos) | G |
-| Elegir arma | 1 a 8, rueda del mouse, o mantener Tab para la rueda de armas |
+| Correr a toda | Doble Shift |
+| Tinto, panela o combustible | T |
+| Elegir arma | 1 a 9, rueda del mouse, o mantener Tab para la rueda de armas |
+| Cambiar el aumento de la telescópica | Rueda del mouse, o + y -, mientras apuntas |
+| Sostener el pulso con la mira | Shift mientras apuntas |
 | Hablar, robar o subir a una moto o carro, bajarse, tiendas, campanario, consentir a la mascota | E |
 | Girar la cámara isométrica | Q y Shift+Q |
 | Acercar o alejar | + y -, o Shift + rueda del mouse |
@@ -63,7 +67,16 @@ En moto o carro, RT acelera, LT frena, A es el freno de mano y RB dispara.
 ### Resistencia
 La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar rápido, y se recupera al bajar el ritmo; agachado o quieto, más rápido. Si se vacía, el personaje queda agotado un momento: no corre ni trepa, y si estaba colgado de un muro se cae. Agachado y acostado se dispara con mejor puntería y los infectados tardan más en notarte. Se puede subir a las casas, pero no a la iglesia.
 
+### Armas, miras y consumibles
+- **Armas**: a las ocho de siempre se suman revólver, fusil de ráfaga, ametralladora ligera, fusil de tirador, escopeta de dos cañones, ballesta y lanzacohetes. En los modos tienen seis rarezas, de común a mítica.
+- **Accesorios**: se ponen en el taller de armas y funcionan de inmediato.
+- **Miras**: punto rojo, holográfica, lupa 3×, telescópica de 4× a 12× con telémetro, térmica y visión nocturna. Al apuntar en tercera persona se mira a través de ellas; en Configuración › Controles se puede dejar sobre el hombro. En battle royale las armas raras ya traen mira.
+- **Salud y escudo**: vendas, botiquín, bocadillo veleño, aguapanela, guarapo y placa blindada.
+- **Energía**: tinto cargado y bloque de panela. La panela también sirve de combustible.
+
 ### Vehículos y celular
+Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gastan combustible.
+
 En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, agacharse (mantenido, acostarse), apuntar, disparar y cambiar de arma.
 
 ## Modos
@@ -91,7 +104,9 @@ No hay cuentas ni protección seria contra trampas. Para usar un servidor de enc
 En la pausa, Eventos y talleres marca en el mapa el más cercano.
 
 ## Historia y personajes
-Cada capítulo se divide en etapas: hablar con alguien, buscar algo o resistir una oleada. La gente del pueblo está siempre en su sitio: Valentina (enfermera, cura), Julián (expolicía, reparte munición), Tobías (sacristán), don Efraín (panelero), Sebastián (mecánico, repara vehículos), doña Carmenza (encargo del álbum en el río) y la abuela Rosa. Lo que decides cambia la confianza de cada quien, las pruebas que reúnes y los finales, que son tres.
+La historia tiene 50 misiones en diez actos. Villeta se queda sin agua en plena sequía, hay quien hace negocio con la escasez, y de esa agua sale lo que termina en la panela. Las misiones piden hablar, buscar, llevar, llegar a tiempo, defender un sitio o resistir una oleada. Los personajes, cargos y empresas de la historia son inventados.
+
+La gente del pueblo está siempre en su sitio: Valentina (enfermera, cura), Julián (expolicía, reparte munición), Tobías (sacristán), don Efraín (panelero), Sebastián (mecánico, repara vehículos), doña Carmenza (encargo del álbum en el río) y la abuela Rosa. Lo que decides cambia la confianza de cada quien, las pruebas que reúnes y los finales, que son tres.
 
 Con E empiezas a hablar; E, Enter, clic o A en el mando avanzan; los números eligen respuesta. También puedes escribir tus propias preguntas. Las respuestas salen de lo que cada personaje sabe, escrito en `src/systems/dialogos.js`: no es una inteligencia artificial en línea y nada de lo que escribes sale del navegador. No se puede hablar con infectados cerca.
 
@@ -99,6 +114,9 @@ Las escenas de cine y las voces se ajustan en Configuración › Juego.
 
 ## Mascotas
 Shyru (gato) y Mateo (perro) se eligen en el creador, pestaña Mascota. Siguen al personaje, avisan, muerden y encuentran provisiones. Consentirlos devuelve algo de salud. En la calle hay otros perros y gatos.
+
+## Matías y el estadio
+El burro Matías ronda la cancha y el coliseo, como lo recuerda el pueblo. Se le puede acariciar y dar panela. El sitio de la cancha sale del contorno que aparece en OpenStreetMap, junto al hospital.
 
 ## Clima y hora
 En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en este momento o quedar fijos. El clima viene de Open-Meteo: solo se envían las coordenadas del municipio. Sin internet, el juego usa su propio clima.
@@ -113,10 +131,15 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 - `public`: imágenes del menú y tipografía. Los modelos, el relieve de los materiales y los sonidos se generan por código
 
 ## Rendimiento
+En primera y tercera persona solo se dibuja lo que está de frente, lo que rodea al jugador y lo que proyecta sombra hacia la vista. Lo que queda lejos y sin verse sale de la memoria de video.
+
 El juego elige una calidad según la tarjeta gráfica y baja la resolución por momentos si no alcanza los FPS. Si va lento, baja la resolución o apaga la niebla volumétrica, los reflejos o la oclusión ambiental en Configuración › Gráficos. El desenfoque de movimiento y la profundidad de campo se activan y desactivan ahí mismo. Ahí también se ve qué tarjeta usa el navegador; en un portátil con dos, se elige en Windows › Pantalla › Gráficos.
+
+## Materiales
+La [guía visual](docs/GUIA-VISUAL-AAA.md) explica cada material, el presupuesto de triángulos y cómo usar paquetes de texturas propios con `herramientas/texturas.py`.
 
 ## Pendiente
 Los archivos son scripts clásicos que comparten variables globales. El siguiente paso es pasarlos a módulos ES.
 
 ## Créditos
-Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Motor gráfico: three.js (licencia MIT). Conexión en línea: PeerJS (licencia MIT). Tipografía: Barlow Condensed, de Jeremy Tribby (licencia SIL OFL 1.1).
+Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Texturas: Poly Haven y ambientCG (CC0). Motor gráfico: three.js (licencia MIT). Conexión en línea: PeerJS (licencia MIT). Tipografía: Barlow Condensed, de Jeremy Tribby (licencia SIL OFL 1.1).
