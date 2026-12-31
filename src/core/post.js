@@ -78,8 +78,8 @@ void main(){float z=texture2D(tProf,u).x,d=D(z),k=K(d);vec3 c=texture2D(t,u).rgb
  for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,a=float(i)*2.39996+g;vec2 q=u+vec2(cos(a)/asp,sin(a))*sqrt(f)*k+v*((float(i)+j)/12.-.5);float e=D(texture2D(tProf,q).x),r=K(e),m=e>d-2.?1.:clamp(r/max(k,1e-5),0.,1.);m=max(m,dot(v,v)>1e-6?.6:.02);c+=min(texture2D(t,q).rgb,vec3(9.))*m;s+=m;}
  gl_FragColor=vec4(c/s,1.);}`);
 /* --- Final: bloom, curva fílmica ACES, tinte frío en sombras, viñeta y grano. --- */
-const uFinal={t:{value:null},bloom:{value:null},pt:{value:new THREE.Vector2()},cuadro:uNiebla.cuadro,dolor:{value:0},noche:UNI.noche,conBloom:{value:1},conSuave:{value:1},exposicion:{value:1}};
-const matFinal=pase(uFinal,`uniform sampler2D t,bloom;uniform vec2 pt;uniform float cuadro,dolor,noche,conBloom,conSuave,exposicion;
+const uFinal={t:{value:null},bloom:{value:null},pt:{value:new THREE.Vector2()},cuadro:uNiebla.cuadro,dolor:{value:0},noche:UNI.noche,conBloom:{value:1},conSuave:{value:1},exposicion:{value:1},visor:{value:0}};
+const matFinal=pase(uFinal,`uniform sampler2D t,bloom;uniform vec2 pt;uniform float cuadro,dolor,noche,conBloom,conSuave,exposicion,visor;
 /* FXAA compacto; la luminancia se comprime para que los brillos HDR no rompan la detección de bordes */
 float lu(vec3 c){float l=dot(c,vec3(.299,.587,.114));return l/(1.+l);}
 vec3 suave(){vec3 m=texture2D(t,u).rgb;float a=lu(texture2D(t,u+vec2(-1.,-1.)*pt).rgb),b=lu(texture2D(t,u+vec2(1.,-1.)*pt).rgb),c=lu(texture2D(t,u+vec2(-1.,1.)*pt).rgb),d=lu(texture2D(t,u+pt).rgb),e=lu(m);
@@ -91,6 +91,9 @@ vec3 aces(vec3 c){c=pow(max(c,0.),vec3(2.2))*exposicion;c=mat3(.59719,.076,.0284
 void main(){vec2 c_=u-.5;vec3 c=conSuave>.5?suave():texture2D(t,u).rgb;
  if(dolor>.01){vec2 o=c_*dolor*.012;c.r=texture2D(t,u+o).r;c.b=texture2D(t,u-o).b;}
  if(conBloom>.5)c+=texture2D(bloom,u).rgb*.3;
+ if(visor>1.5){/* tubo intensificador: verde, grano y luces que revientan */vec3 n_=conSuave>.5?suave():texture2D(t,u).rgb;float l=dot(n_,vec3(.35,.5,.15)),g_=fract(sin(dot(floor(gl_FragCoord.xy/1.5)+cuadro*7.,vec2(12.9898,78.233)))*43758.5453);l=1.-exp(-l*mix(9.,4.2,noche));l+=dot(texture2D(bloom,u).rgb,vec3(.3))*.8;l*=.95+g_*.1;gl_FragColor=vec4(vec3(.42,1.,.36)*l*l*.75+vec3(.5)*smoothstep(.85,1.4,l),1.);return;}
+ if(visor>.5){/* térmica: los cuerpos llegan con un brillo imposible para el resto de la escena */vec3 n_=texture2D(t,u).rgb;float k=max(n_.r,max(n_.g,n_.b)),h=clamp((k-12.)/44.,0.,1.),l=pow(clamp(dot(n_,vec3(.33)),0.,1.),.7)*.3*(1.-step(9.,k)),q=max(l,step(9.,k)*(.42+.6*h));q+=(fract(sin(dot(gl_FragCoord.xy+cuadro,vec2(12.9898,78.233)))*43758.5453)-.5)*.03;
+  vec3 f=mix(vec3(.02,.01,.07),vec3(.28,.05,.42),smoothstep(0.,.32,q));f=mix(f,vec3(.93,.28,.12),smoothstep(.32,.62,q));f=mix(f,vec3(1.,.78,.2),smoothstep(.6,.82,q));f=mix(f,vec3(1.,.99,.9),smoothstep(.82,1.,q));gl_FragColor=vec4(f,1.);return;}
  float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,mix(1.,.88,noche));c+=vec3(-.012,.004,.014)*(1.-smoothstep(0.,.45,l));c=aces(c);
  c*=1.-dot(c_,c_)*mix(.5,.85,noche);c+=(fract(sin(dot(gl_FragCoord.xy+cuadro,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;
  gl_FragColor=vec4(max(c,0.),1.);}`);
@@ -133,15 +136,15 @@ function renderizar(cam){
  const ao=AJ.oclusion!='no';uMezcla.conAO.value=ao?1:0;
  if(ao){const e=cam.projectionMatrix.elements;uAO.t.value=rtEscena.texture;uAO.px.value.set(2/anchoRT,2/altoRT);uAO.esc.value.set(e[0]*.5,e[5]*.5);pintar(matAO,rtAO);uLimpia.t.value=rtAO.texture;uLimpia.paso.value.set(2/anchoRT,0);pintar(matLimpia,rtAO2);uLimpia.t.value=rtAO2.texture;uLimpia.paso.value.set(0,2/altoRT);pintar(matLimpia,rtAO)}
  if(AJ.niebla!='no'){n.conSombra.value=sol.shadow.map?1:0;if(sol.shadow.map){n.tSombra.value=sol.shadow.map.texture;n.mSombra.value=sol.shadow.matrix}
- n.ambiente.value=.62+luzNoche*.5;n.densidad.value=(orto?.6+luzNoche*.25:.41+luzNoche*.36)*(.55+clima.bruma*1.15+clima.lluvia*.3);
+ n.ambiente.value=.62+luzNoche*.5;n.densidad.value=(orto?.6+luzNoche*.25:.41+luzNoche*.36)*(.55+clima.bruma*1.15+clima.lluvia*.3)*(UNI.calor.value?.12:1);
  [...luces,fogonazo].forEach((l,i)=>{n.luzPos.value[i].set(l.position.x,l.position.y,l.position.z,1/Math.pow((l.distance||1)*.62,2));n.luzCol.value[i].set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity)});
  n.faroP.value.copy(faro.position);n.faroD.value.copy(faro.target.position).sub(faro.position).normalize();n.faroC.value.set(faro.color.r,faro.color.g,faro.color.b).multiplyScalar(faro.intensity*.5);pintar(matNiebla,rtNiebla)}
  uMezcla.t.value=rtEscena.texture;uMezcla.ao.value=rtAO.texture;uMezcla.niebla.value=rtNiebla.texture;uMezcla.px.value.set(1/rtNiebla.width,1/rtNiebla.height);pintar(matMezcla,rtMezcla);
  let o=rtMezcla.texture,ow=anchoRT,oh=altoRT;
  if(AJ.brillo){for(let i=0;i<NIVELES;i++){const r=rtBloom[i][0];uBaja.t.value=o;uBaja.px.value.set(1/ow,1/oh);uBaja.umbral.value=i?0:1;pintar(matBaja,r);o=r.texture;ow=r.width;oh=r.height}
  for(let i=NIVELES-2;i>=0;i--){const r=rtBloom[i][1];uSube.t.value=o;uSube.t2.value=rtBloom[i][0].texture;uSube.px.value.set(1/ow,1/oh);pintar(matSube,r);o=r.texture;ow=r.width;oh=r.height}}
- /* lente */const ahora=performance.now(),dtm=Math.max(4,ahora-tAnterior),l=uLente;tAnterior=ahora;l.mov.value=AJ.movimiento&&camAnterior===cam&&!pausa?Math.min(1.4,.55*16.7/dtm):0;l.previa.value.copy(vpAnterior);vpAnterior.copy(_vp);camAnterior=cam;l.asp.value=anchoRT/altoRT;l.radioJ.value=p.moto?p.moto.mo.carro?17:9:6;
- l.abre.value=AJ.profundidad&&modo==0&&!(enPrimera()&&ads<.3)&&!(ads>.8&&armaActual().tele)?orto?.0032:plano?.0085:apunta?.006:.0032:0;l.rango.value=orto?62:5;const fm=_ra.copy(UNI.jugador.value);if(plano)fm.copy(plano.foco);else if(!orto&&apunta&&puntoFoco)fm.copy(puntoFoco);const df=orto?_rb.set(0,0,-1).applyQuaternion(cam.quaternion).dot(fm.sub(n.ojo.value)):fm.distanceTo(n.ojo.value);l.foco.value+=(df-l.foco.value)*(Math.abs(df-l.foco.value)>400?1:.12);if(plano){l.rango.value=plano.charla?2.6:40;if(plano.charla)l.foco.value=df}else if(!orto&&!apunta)l.rango.value=26;
+ /* lente */const ahora=performance.now(),dtm=Math.max(4,ahora-tAnterior),l=uLente;tAnterior=ahora;l.mov.value=AJ.movimiento&&!uFinal.visor.value&&camAnterior===cam&&!pausa?Math.min(1.4,.55*16.7/dtm):0;l.previa.value.copy(vpAnterior);vpAnterior.copy(_vp);camAnterior=cam;l.asp.value=anchoRT/altoRT;l.radioJ.value=p.moto?p.moto.mo.carro?17:9:6;
+ l.abre.value=AJ.profundidad&&modo==0&&!(enPrimera()&&ads<.3)&&!(ads>.8&&(armaActual().tele||conMiraPuesta()))?orto?.0032:plano?.0085:apunta?.006:.0032:0;l.rango.value=orto?62:5;const fm=_ra.copy(UNI.jugador.value);if(plano)fm.copy(plano.foco);else if(!orto&&apunta&&puntoFoco)fm.copy(puntoFoco);const df=orto?_rb.set(0,0,-1).applyQuaternion(cam.quaternion).dot(fm.sub(n.ojo.value)):fm.distanceTo(n.ojo.value);l.foco.value+=(df-l.foco.value)*(Math.abs(df-l.foco.value)>400?1:.12);if(plano){l.rango.value=plano.charla?2.6:40;if(plano.charla)l.foco.value=df}else if(!orto&&!apunta)l.rango.value=26;
  let img=rtMezcla.texture;if(l.abre.value||l.mov.value){l.t.value=img;pintar(matLente,rtLente);img=rtLente.texture}
  uFinal.exposicion.value=2.75+luzNoche*.25;uFinal.t.value=img;uFinal.bloom.value=o;uFinal.pt.value.set(1/anchoRT,1/altoRT);uFinal.dolor.value=Math.max(dolor/20,sacudida*.5);
  pintar(matFinal,null)}

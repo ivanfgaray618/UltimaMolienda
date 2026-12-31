@@ -2,12 +2,15 @@
 const pm=(x,y)=>[(x+700)*5,(y+700)*5];
 // Flota Águila, Calle 7, projected from the church anchor into map coordinates.
 const lugares=[['Flota Águila',-78.2,-208.6],['Parque La Molienda',-35,-55],['Iglesia de San Miguel Arcángel',-13,-7],['Trapiche panelero',-420,330],['Compuerta del Río Dulce',327,172],['Camino al Salto de los Micos',-600,-480]].map(([n,x,y])=>[n,...pm(x,y)]);
+/* Estadio y coliseo: centro y giro de la cancha real (estadio.js los levanta) */
+const ESTADIO={x:2461,z:6136,r:-.263};
 /* El suelo se aplana bajo la plaza (con iglesia y alcaldía), la terminal y los sitios de la historia. */
-explanadas.push([...mundoLocal(110,190),330,150],[lugares[0][1]+40,lugares[0][2]+10,125,90],[lugares[3][1]+50,lugares[3][2],110,80],[lugares[4][1],lugares[4][2],60,60],[lugares[5][1],lugares[5][2]-40,120,120]);
+explanadas.push([...mundoLocal(110,190),330,150],[lugares[0][1]+40,lugares[0][2]+10,125,90],[lugares[3][1]+50,lugares[3][2],110,80],[lugares[4][1],lugares[4][2],60,60],[lugares[5][1],lugares[5][2]-40,120,120],[2374,6113,405,140]);
 /* Lo que ocupan la terminal y el trapiche (sitios.js los levanta después de sembrar la calle) */
 const enSitio=(x,z,m=3)=>{const u=x-lugares[0][1]-68,v=z-lugares[0][2]+6,c=Math.cos(2.04),s=Math.sin(2.04),a=v*s-u*c,b=u*s+v*c;return b>13-m&&b<95+m&&(a>-87-m&&a<-11+m||a>52-m&&a<92+m)||x>lugares[3][1]+58-m&&x<lugares[3][1]+118+m&&Math.abs(z-lugares[3][2])<35+m},tapaAcera=(x,z)=>choca(x,z)||!!localEn(x,z)||enSitio(x,z);
 const inicioFlota=[lugares[0][1]-17,lugares[0][2]+92];
 lugares[2][1]=CI[0]+31;lugares[2][2]=CI[1]+63;
+for(let a=-470;a<=250;a+=30)for(let b=-300;b<=300;b+=30)if(a>-215||Math.abs(b)<130||a>-300)marcar(ESTADIO.x+a*Math.cos(ESTADIO.r)+b*Math.sin(ESTADIO.r),ESTADIO.z-a*Math.sin(ESTADIO.r)+b*Math.cos(ESTADIO.r),24,2);
 lugares.forEach((l,i)=>marcar(l[1],l[2],i===0?175:60,2));
 /* edificios reales */
 for(let x=-44;x<=340;x+=16)for(let z=0;z<=446;z+=16)marcar(...mundoLocal(x,z),17,2);
@@ -29,7 +32,7 @@ function geoReal(q,n,L){const cx=q.reduce((a,b)=>a+b[0],0)/q.length,cz=q.reduce(
 /* A cada edificio real se le abre una sala en la fachada más cercana a una calle */
 const localReal=[],USO_R=['super','oficina','bodega','billar'];
 function salaReal(q,n){let mejor=null,dm=1e9;q.forEach((a,i)=>{const b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<24)return;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;let nx=uz,nz=-ux;if(enPoli(mx+nx*2,mz+nz*2,q)){nx=-nx;nz=-nz}
-  const w=Math.min(l-6,64);let D=42;for(;D>=18;D-=4)if([-.5,-.25,0,.25,.5].every(f=>enPoli(mx+ux*w*f-nx*(D+1),mz+uz*w*f-nz*(D+1),q)))break;if(D<18)return;let d=1e9;for(const [,c_] of MAPA.calles)for(let j=1;j<c_.length;j++){const [ax,az]=c_[j-1],ex=c_[j][0]-ax,ez=c_[j][1]-az,f=Math.max(0,Math.min(1,((mx-ax)*ex+(mz-az)*ez)/(ex*ex+ez*ez||1)));d=Math.min(d,Math.hypot(mx-ax-ex*f,mz-az-ez*f))}
+  const w=Math.min(l-6,80);let D=62;for(;D>=18;D-=4)if([-.5,-.25,0,.25,.5].every(f=>enPoli(mx+ux*w*f-nx*(D+1),mz+uz*w*f-nz*(D+1),q)))break;if(D<18)return;let d=1e9;for(const [,c_] of MAPA.calles)for(let j=1;j<c_.length;j++){const [ax,az]=c_[j-1],ex=c_[j][0]-ax,ez=c_[j][1]-az,f=Math.max(0,Math.min(1,((mx-ax)*ex+(mz-az)*ez)/(ex*ex+ez*ez||1)));d=Math.min(d,Math.hypot(mx-ax-ex*f,mz-az-ez*f))}
   d-=Math.min(l,60)*.3;if(d<dm){dm=d;mejor={i,x:mx,z:mz,r:Math.atan2(nx,nz),w,d:D}}});if(!mejor)return null;const o=mejor,W_=Math.min(12,o.w*.4),m=new Molde(),L=nuevoLocal({...o,alto:44.7,techo:18,tipo:n==11?'super':n==2?'ropa':USO_R[n%4],puertas:[{x:0,z:-1,w:W_,h:15}]});L.i=o.i;cascara(m,L,{col:'#b9a88c',h:18,huecos:[[0,W_,16]],suelo:'#a8a090'});amoblar(m,L,L.tipo,n);L.m=m;return L}
 /* contorno con la sala descontada */
 function contornoSala(q,L){const [ax,az]=deLocal(L,-L.w/2,0),[bx,bz]=deLocal(L,L.w/2,0),A=deLocal(L,-L.w/2,-L.d),B=deLocal(L,L.w/2,-L.d),v=q[L.i],m=Math.hypot(ax-v[0],az-v[1])<Math.hypot(bx-v[0],bz-v[1])?[[ax,az],A,B,[bx,bz]]:[[bx,bz],B,A,[ax,az]];return[...q.slice(0,L.i+1),...m,...q.slice(L.i+1)]}
@@ -38,10 +41,12 @@ reales.forEach((q,n)=>{localReal[n]=salaReal(q,n);const L=localReal[n],m=new THR
   let d=false;q.forEach((a,i)=>{const b=q[(i+q.length-1)%q.length];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d});if(d&&dentro(x,y))grid[idx(x,y)]=1}});
 /* casas de relleno a lo largo de las calles */
 trazarCalles();
+/* Las casas se modelan de 36 × 40 y se plantan más grandes (fondo × KF, frente × KA), para que adentro se camine con holgura */
+const KF=1.35,KA=1.2,FA_C=18*KF,agrandar=l=>l.map(q=>({...q,sx:KF,sy:1,sz:KA}));
 const casas=[];
 for(const [a,q] of MAPA.calles){if(a<20)continue;for(let i=1;i<q.length;i++){const [ax,ay]=q[i-1],[bx,by]=q[i],L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;
- for(let s=25;s<L;s+=50)for(const l of[-1,1]){const d=a/2+28,x=ax+ux*s-uy*d*l,y=ay+uy*s+ux*d*l;
-  const pts=[];for(const u of[-20,0,20])for(const v of[-18,0,18])pts.push([x+ux*u-uy*v,y+uy*u+ux*v]);
+ for(let s=25;s<L;s+=50)for(const l of[-1,1]){const d=a/2+10+FA_C,x=ax+ux*s-uy*d*l,y=ay+uy*s+ux*d*l;
+  const pts=[];for(const u of[-24,-12,0,12,24])for(const v of[-24,-12,0,12,24])pts.push([x+ux*u-uy*v,y+uy*u+ux*v]);
   if(casas.length<3000&&pts.every(([px,py])=>dentro(px,py)&&!grid[idx(px,py)])){casas.push([x,y,Math.atan2(ux,uy),l]);pts.forEach(([px,py])=>grid[idx(px,py)]=1)}}}}
 const techo=new THREE.ConeGeometry(.72,1,4);techo.rotateY(Math.PI/4);
 /* --- Casas: tres tipologías del pueblo, modeladas pieza a pieza. +x es la fachada a la calle. --- */
@@ -84,15 +89,17 @@ function casaRuina(i){const m=new Molde(),p_=mezclar(paredes[i],'#5c5148',.35),h
 /* Ni el parque ni su marco se tocan: la destrucción empieza una cuadra más allá y se hace más densa hacia afuera. */
 const esRuina=(x,z,i)=>{const [a,b]=local(x,z),d=Math.hypot(a-140,b-240);return a>-110&&a<390&&b>-60&&b<500&&d<330?false:(i*37%100)<(d<520?26:d<1200?19:12)};
 /* sala de cada casa: comparte muros y muebles con su tipo */const MUROS_R=[[-13.4,-1.2,13.2,3],[13.4,-1.2,13.2,3],[0,-34.8,40,3],[-18.6,-18,3,36],[18.6,-18,3,36]],USO_C=[['vivienda','cafe','vivienda'],['tienda','vivienda','drogueria'],['taller','vivienda','bodega']];
+/* lo que mide de verdad cada planta, en el marco del local (x = frente, z = fondo) */
+const cajasG=l=>l.map(([x,z,w,d,...r])=>[x*KA,z*KF,w*KA,d*KF,...r]),plantaG=L=>({...L,w:L.w*KA,d:L.d*KF,muros:cajasG(L.muros),puertas:L.puertas.map(q=>({...q,x:q.x*KA,z:q.z*KF,w:q.w*KA})),sala:L.sala&&[L.sala[0]*KA,L.sala[1]*KA,L.sala[2]*KF,L.sala[3]*KF]});
 const tiposCasa=[casaBaja,casaAlta,casaObra],grupoCasa={},ruinas=[];
-casas.forEach((q_,i)=>{const [x,z,r,l]=q_,v=i*7%3;if(q_.ruina=esRuina(x,z,i)&&Math.hypot(x-inicioFlota[0],z-inicioFlota[1])>150){const R_=r+(l<0?Math.PI:0),fx=x+Math.cos(R_)*18,fz=z-Math.sin(R_)*18;q_.base=[x+Math.cos(R_)*20,z-Math.sin(R_)*20];nuevoLocal({x:fx,z:fz,r:R_+Math.PI/2,w:40,d:36,ruina:true,techo:900,alto:0,base:q_.base,muros:MUROS_R,muebles:[[6,-14,10,8]],puertas:[{x:0,z:-1,w:13,h:15}]});(ruinas[i%5]=ruinas[i%5]||[]).push({x,z,r:R_,i,base:q_.base});return}
- const R_=r+(l<0?Math.PI:0),L=PLANTA[v],[pu]=L.puertas;q_.base=[x+Math.cos(R_)*20+Math.sin(R_)*-pu.x*-1*0,z-Math.sin(R_)*20];q_.L=nuevoLocal({...L,x:x+Math.cos(R_)*18,z:z-Math.sin(R_)*18,r:R_+Math.PI/2,base:q_.base,tipo:USO_C[v][i%3],puertas:[{...pu,c:puertasC[i%5]}],perfil:v==2?()=>38.9:(u,w)=>L.alto+11*(1-Math.abs(w+18)/22)+.6});
+casas.forEach((q_,i)=>{const [x,z,r,l]=q_,v=i*7%3;if(q_.ruina=esRuina(x,z,i)&&Math.hypot(x-inicioFlota[0],z-inicioFlota[1])>150){const R_=r+(l<0?Math.PI:0),fx=x+Math.cos(R_)*FA_C,fz=z-Math.sin(R_)*FA_C;q_.base=[x+Math.cos(R_)*(FA_C+2),z-Math.sin(R_)*(FA_C+2)];nuevoLocal({x:fx,z:fz,r:R_+Math.PI/2,w:40*KA,d:36*KF,ruina:true,techo:900,alto:0,base:q_.base,muros:cajasG(MUROS_R),muebles:cajasG([[6,-14,10,8]]),puertas:[{x:0,z:-1,w:13*KA,h:15}]});(ruinas[i%5]=ruinas[i%5]||[]).push({x,z,r:R_,i,base:q_.base});return}
+ const R_=r+(l<0?Math.PI:0),L=plantaG(PLANTA[v]),[pu]=L.puertas;q_.base=[x+Math.cos(R_)*(FA_C+2),z-Math.sin(R_)*(FA_C+2)];q_.L=nuevoLocal({...L,x:x+Math.cos(R_)*FA_C,z:z-Math.sin(R_)*FA_C,r:R_+Math.PI/2,base:q_.base,tipo:USO_C[v][i%3],puertas:[{...pu,c:puertasC[i%5]}],perfil:v==2?()=>38.9:(u,w)=>L.alto+11*(1-Math.abs(w+FA_C)/(FA_C+4))+.6});
  const k_=v+','+i%5;(grupoCasa[k_]=grupoCasa[k_]||[]).push({x,z,r:R_,base:q_.base})});
-ruinas.forEach((l,i)=>manojo(casaRuina(i),matCasa,l));
-for(const k_ in grupoCasa){const [v,i]=k_.split(',').map(Number);manojo(tiposCasa[v](i,i!=1&&i!=3),matCasa,grupoCasa[k_])}
+ruinas.forEach((l,i)=>manojo(casaRuina(i),matCasa,agrandar(l)));
+for(const k_ in grupoCasa){const [v,i]=k_.split(',').map(Number);manojo(tiposCasa[v](i,i!=1&&i!=3),matCasa,agrandar(grupoCasa[k_]))}
 /* muebles: una malla por tipo de casa y uso, que solo se dibuja de cerca */
-PLANTA.forEach((L,v)=>USO_C[v].forEach((uso,n)=>{const l=casas.filter((q,i)=>q.L&&i*7%3==v&&i%3==n).map(q=>q.L);if(!l.length)return;const A={...L,muebles:[],muros:[...L.muros]},m=new Molde();amoblar(m,A,uso,v*3+n+1);for(const q of l){q.muebles=A.muebles;q.muros=A.muros;q.registro=A.registro;q.sala=A.sala}manojo(m.geo(),matSala,l.map(q=>({x:q.x,z:q.z,r:q.r,base:q.base})),{fijo:190})}));
-[techoDosAguas(26,11,4),techoDosAguas(44,11,4)].forEach((g,v)=>manojo(g,matTeja,casas.map((q,i)=>({x:q[0],z:q[1],r:q[2],i,ru:q.ruina,base:q.base})).filter(q=>!q.ru&&q.i*7%3==v)));
+PLANTA.forEach((L,v)=>USO_C[v].forEach((uso,n)=>{const l=casas.filter((q,i)=>q.L&&i*7%3==v&&i%3==n).map(q=>q.L);if(!l.length)return;const A={...plantaG(L),muebles:[]},m=new Molde();amoblar(m,A,uso,v*3+n+1);for(const q of l){q.muebles=A.muebles;q.muros=A.muros;q.registro=A.registro;q.sala=A.sala}manojo(m.geo(),matSala,l.map(q=>({x:q.x,z:q.z,r:q.r,base:q.base})),{fijo:190})}));
+[techoDosAguas(26,11,4),techoDosAguas(44,11,4)].forEach((g,v)=>manojo(g,matTeja,casas.map((q,i)=>({x:q[0],z:q[1],r:q[2],i,ru:q.ruina,base:q.base})).filter(q=>!q.ru&&q.i*7%3==v).map(q=>agrandar([q])[0])));
 /* --- Vegetación --- */
 let semilla=1551;const azar=()=>(semilla=semilla*16807%2147483647)/2147483647;
 function sembrar(n,margen,poner){let i=0;for(let k_=0;k_<n*5&&i<n;k_++){const x=azar()*W,y=azar()*W;
@@ -115,8 +122,8 @@ manojoArbol(arbusto,matasL[0],{alcance:.85});manojo(platano,matHoja,matasL[1],{a
 const N_PASTO=5200,geoPasto=(()=>{const m=new Molde();for(let i=0;i<6;i++){const a=i*1.05,d=.5+i%3*.5;m.pon(geoCache('brizna',()=>new THREE.ConeGeometry(.34,1,3,1,true).translate(0,.5,0)),i%2?'#6f8f3e':'#57782f',{x:Math.cos(a)*d,z:Math.sin(a)*d,rx:Math.sin(a)*.35,rz:-Math.cos(a)*.35,sy:2+i%3*.8,sx:1})}return m.geo()})();
 const pasto=new THREE.InstancedMesh(geoPasto,matHoja,N_PASTO);pasto.frustumCulled=false;pasto.receiveShadow=true;pasto.count=0;S.add(pasto);
 const _op=new THREE.Object3D();
-function sembrarPasto(cx,cz,R_){let n=0;const L=8.5;for(let i=Math.floor((cx-R_)/L);i<=(cx+R_)/L&&n<N_PASTO;i++)for(let j=Math.floor((cz-R_)/L);j<=(cz+R_)/L&&n<N_PASTO;j++){
-  let h=Math.sin(i*127.1+j*311.7)*43758.5453;h-=Math.floor(h);if(h>.62*nivelPasto)continue;const h2=h*97%1,x=(i+h2)*L,z=(j+h*31%1)*L;if(Math.hypot(x-cx,z-cz)>R_||!dentro(x,z)||grid[idx(x,z)]||profundidadCauce(x,z)>1)continue;
+function sembrarPasto(cx,cz,R_,q){let n=0;const ve=(x,z)=>!q||q.m>3||enCono(q,x,z,12);const L=8.5;for(let i=Math.floor((cx-R_)/L);i<=(cx+R_)/L&&n<N_PASTO;i++)for(let j=Math.floor((cz-R_)/L);j<=(cz+R_)/L&&n<N_PASTO;j++){
+  let h=Math.sin(i*127.1+j*311.7)*43758.5453;h-=Math.floor(h);if(h>.62*nivelPasto)continue;const h2=h*97%1,x=(i+h2)*L,z=(j+h*31%1)*L;if(Math.hypot(x-cx,z-cz)>R_||!ve(x,z)||!dentro(x,z)||grid[idx(x,z)]||profundidadCauce(x,z)>1)continue;
   _op.position.set(x,alturaTerreno(x,z)-.35,z);_op.rotation.set(0,h*40,0);_op.scale.setScalar(.7+h2*.9);_op.updateMatrix();pasto.setMatrixAt(n++,_op.matrix)}
  pasto.count=n;pasto.instanceMatrix.needsUpdate=true}
 /* --- Mobiliario de la calle: faroles, cables, carros abandonados, barricadas y basura --- */

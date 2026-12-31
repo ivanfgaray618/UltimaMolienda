@@ -5,6 +5,13 @@ const resistencia=()=>p.est===undefined?p.est=100:p.est;
 /* Gasta n si alcanza. Al vaciarse queda agotado hasta recuperar un poco. */
 function gastar(n,min=0){if(resistencia()<=min||p.cansa&&min>0)return false;p.est=Math.max(0,p.est-n);p.descansa=45;if(p.est==0&&!p.cansa){p.cansa=true;sonar('jadeo')}return true}
 function recuperar(){resistencia();if(p.descansa>0){p.descansa--;return}p.est=Math.min(100,p.est+(p.post&&Math.hypot(p.vx,p.vy)<.1?.62:Math.hypot(p.vx,p.vy)>.2?.26:.42));if(p.cansa&&p.est>28)p.cansa=false}
+/* --- Carrera táctica --- Doble toque a correr: unos segundos a toda, con el arma arriba. Después hay que alzarla antes de disparar. */
+const alzarT=()=>armaActual().cuerpo?0:Math.round((armaActual().larga?9:5)*(1+(armaActual().peso||0)*3));
+function avanzarCarrera_(corre,aire){const s=!!k.shift;if(s&&!p.shA){if(t-(p.tSh||-99)<19&&!p.post&&!p.cansa&&!(p.enfT>0)){p.tac=170;p.enfT=330;gastar(6)}p.tSh=t}p.shA=s;if(p.enfT>0)p.enfT--;if(p.tac>0){if(!corre&&!aire||p.post)p.tac=0;else p.tac--}if(corre&&!enIso())p.sf=Math.round(alzarT()*(p.tac>0?1.5:1));else if(p.sf>0)p.sf--}
+/* Hacia atrás y de lado se camina un poco más lento; en isométrico da igual */
+const paso_L=()=>{if(enIso())return 1;const [,,av,lat]=direccionPedida();return av<-.1?.86:Math.abs(lat)>.1&&av<.1?.94:1};
+/* Dispersión real del disparo, la misma que dibuja la retícula. Quieto, apuntando y sin racha, el primer tiro va exacto. */
+function dispersion(a){if(a.cuerpo||a.lanza)return 0;const mv=Math.hypot(p.vx,p.vy),cal=culata.calor;if(!a.perd&&ads>.97&&mv<.12&&cal<.06&&p.firme!==false)return a.disp*.12;return a.disp*(1.35*a.cadera-(1.35*a.cadera-.55)*ads)*(1+mv*.8*(1-(1-(a.pasoF||1))*ads))*(1+cal*(.5+.45*(1-ads))*(1-(1-(a.rafF||1))*ads))*firmeza()*(p.firme===false&&!p.moto?1.55:1)+(p.moto?.03:0)}
 /* --- Posturas: 0 de pie, 1 agachado, 2 tendido. "bajo" es la transición suave. --- */
 const agachadoN=()=>Math.min(1,p.bajo||0),tendidoP=()=>Math.max(0,(p.bajo||0)-1),bajaOjos=()=>agachadoN()*2.5+tendidoP()*3.7;
 /* Menos temblor al disparar con el cuerpo apoyado */
@@ -12,9 +19,11 @@ const firmeza=()=>1-.26*agachadoN()-.26*tendidoP();
 /* Cuánto se le ve y se le oye */
 const sigilo=()=>1-.36*agachadoN()-.26*tendidoP();
 const puedePostura=()=>!pausa&&!incapaz()&&modo==0&&!plano&&!p.moto&&!p.entra&&!p.nada&&!p.agarre&&!(p.tumbado>0)&&!p.trepa&&!p.salva&&!voltereta;
-function agachar(){if(!puedePostura())return;if(p.post==1){p.post=0;return}if(!p.post&&k.shift&&Math.hypot(p.vx,p.vy)>.8&&p.firme!==false&&gastar(9,9)){const l=Math.hypot(p.vx,p.vy);p.barre={n:0,x:p.vx/l,y:p.vy/l};sonar('machete');polvareda(p.x,p.y,8,1)}p.post=1}
+function agachar(){if(!puedePostura())return;if(p.barre){/* cortar la barrida y seguir de pie */p.barre=null;p.post=0;return}if(p.post==1){p.post=0;return}if(!p.post&&k.shift&&Math.hypot(p.vx,p.vy)>.8&&p.firme!==false&&gastar(9,9)){const l=Math.hypot(p.vx,p.vy);p.barre={n:0,x:p.vx/l,y:p.vy/l,v:Math.max(1.42,l*1.32)};p.tac=0;sonar('machete');polvareda(p.x,p.y,8,1)}p.post=1}
 function acostar(){if(!puedePostura()||p.firme===false)return;p.post=p.post==2?0:2;p.barre=null;if(p.post==2&&Math.hypot(p.vx,p.vy)>.6)polvareda(p.x,p.y,6,.8)}
-function avanzarPostura(){if(p.nada||p.moto||p.agarre||p.trepa||p.salva||p.tumbado>0){p.post=0;p.barre=null}const m=p.post||0,b=p.bajo||0;p.bajo=b<m?Math.min(m,b+(b>=1?.055:.1)):Math.max(m,b-(b>1?.05:.09))}
+/* El esfuerzo y el sol del mediodía hacen sudar; el agua lo lava */
+function sudar(){const s=UNI.sudor,m=p.nada?0:Math.min(1,(1-resistencia()/100)*1.1+(hora>.4&&hora<.68?.18:0));s.value+=(m-s.value)*(p.nada?.03:m>s.value?.006:.0015)}
+function avanzarPostura(){sudar();if(p.nada||p.moto||p.agarre||p.trepa||p.salva||p.tumbado>0){p.post=0;p.barre=null}const m=p.post||0,b=p.bajo||0;p.bajo=b<m?Math.min(m,b+(b>=1?.055:.1)):Math.max(m,b-(b>1?.05:.09))}
 /* --- Alturas: a qué altura queda el techo en un punto, o null si ahí no hay una casa a la que se pueda subir --- */
 function techoEn(x,y){const L=localEn(x,y);if(L){if(L.ruina)return null;const [u,v]=enLocal(L,x,y);return L.y+(L.perfil?L.perfil(u,v):L.alto)}
  for(let i=0;i<reales.length;i++){const [a,b,c_,d]=cajasReales[i];if(x>a&&x<b&&y>c_&&y<d&&enPoli(x,y,reales[i]))return localReal[i]?localReal[i].y+44.7:alturaTerreno((a+b)/2,(c_+d)/2)+45.6}return null}
@@ -61,7 +70,7 @@ function esquivar(){if(incapaz()||!pausa&&forcejear())return;if(p.trepa){soltarP
 /* Impulso: empuja, rueda y se frena al incorporarse */
 function impulsoEsquiva(){const q=p.esq||{tipo:'rueda',T:34},f=1-voltereta/q.T,v=q.tipo=='rueda'?f<.14?.75:f<.42?1.5:f<.8?1.08:.55:q.tipo=='paso'?f<.55?1.35*(1-f*.7):.2:.8*Math.sin(Math.min(1,f*1.1)*Math.PI);p.vx+=(p.vdx*v-p.vx)*.5;p.vy+=(p.vdy*v-p.vy)*.5;
  if(q.tipo=='rueda'){if(voltereta%4==0&&f<.8)estela(heroe,'#ff8a3a',10,.16);const n=q.T-voltereta;if(n==14)polvareda(p.x,p.y,6,.8);if(n==15)sonar('ropa')}if(--voltereta==0)polvareda(p.x,p.y,3,.5)}
-function impulsoBarrida(){const g=p.barre,f=++g.n/32,v=1.42*(1-f)+.3*f;p.vx=g.x*v;p.vy=g.y*v;if(g.n%3==0)polvareda(p.x,p.y,2,.6);if(g.n<20)for(const e of z)if(!(e.caido>0)&&Math.hypot(e.x-p.x,e.y-p.y)<6){e.caido=e.caidoT=110;e.caeA=1;e.kx=g.x*.8;e.ky=g.y*.8;sonar('choque',e.x,e.y)}if(f>=1||!k.shift&&f>.5)p.barre=null}
+function impulsoBarrida(){/* cuesta abajo la barrida se alarga; cuesta arriba muere pronto */const g=p.barre,pe=pendienteEn(p.x,p.y,g.x,g.y);g.f=(g.f||0)+(1+Math.max(-.6,Math.min(.8,pe*1.6)))/32;g.n++;const f=g.f,v=(g.v||1.42)*(1-f)+.3*f;{const [dx,dy]=direccionPedida();g.x+=dx*.02;g.y+=dy*.02;const l=Math.hypot(g.x,g.y)||1;g.x/=l;g.y/=l}p.vx=g.x*v;p.vy=g.y*v;if(g.n%3==0)polvareda(p.x,p.y,2,.6);if(g.n<20)for(const e of z)if(!(e.caido>0)&&Math.hypot(e.x-p.x,e.y-p.y)<6){e.caido=e.caidoT=110;e.caeA=1;e.kx=g.x*.8;e.ky=g.y*.8;sonar('choque',e.x,e.y)}if(f>=1||!k.shift&&f>.5)p.barre=null}
 const ocupado=()=>voltereta>0||!!p.trepa||!!p.salva;
 
 /* ==== Poses ==== */
@@ -83,7 +92,7 @@ function posarCuerpo(hx,hy,hz){const u=heroe.userData,e=u.ext,m=enMano[p.arma];
   for(const [i,q] of[[1,s],[3,-s]]){e[i].rotation.set(-2.35-q*.6,0,i==1?-.16:.16);e[i].userData.art.rotation.set(-.75+q*.6,0,0)}for(const [i,q] of[[0,-s],[2,s]]){ponerPie(e[i],16.5-q*5,5.5,i?.16:-.16)}m.visible=false;return true}
  if(voltereta>0&&p.esq){const q=p.esq,f=Math.max(0,Math.min(1,1-(voltereta-alfa)/q.T));if(q.tipo=='rueda'){heroeR=q.ang;aplicarClave(u,e,cuadrosClave(POSE_RUEDA,f),hx,hy,hz,q.ang,1);return true}
   if(q.tipo=='giro'){pivotar(hx,hy,hz,1.35+Math.sin(f*Math.PI)*.5,heroeR,1.5,0,-f*Math.PI*2*q.lado);u.tronco.rotation.set(0,0,0);u.cabeza.rotation.set(-.2,0,0);for(const i of[0,2]){e[i].rotation.set(-.12,0,i?.05:-.05);e[i].userData.art.rotation.x=.2}for(const i of[1,3]){e[i].rotation.set(-.5,0,i==1?.25:-.25);e[i].userData.art.rotation.set(-1.9,0,0)}return true}}
- if(p.barre){const f=p.barre.n/32,s=Math.min(1,f*5)*Math.min(1,(1-f)*5);heroeR=Math.atan2(p.barre.x,p.barre.y);pivotar(hx,hy,hz,4.25-2.75*s,heroeR,-.75*s,.18*s);u.tronco.rotation.set(.35*s,.15*s,0);u.cabeza.rotation.set(.25*s,0,0);e[0].rotation.set(-.85*s,0,-.08);e[0].userData.art.rotation.x=.12;e[2].rotation.set(-1.25*s,0,.3*s);e[2].userData.art.rotation.x=1.9*s;e[3].rotation.set(.9*s,0,.5*s);e[3].userData.art.rotation.set(-.3,0,0);e[1].rotation.set(-1.15,0,.1);e[1].userData.art.rotation.set(-.5,0,0);return true}
+ if(p.barre){const f=Math.min(1,p.barre.f||0),s=Math.min(1,f*5)*Math.min(1,(1-f)*5);heroeR=Math.atan2(p.barre.x,p.barre.y);pivotar(hx,hy,hz,4.25-2.75*s,heroeR,-.75*s,.18*s);u.tronco.rotation.set(.35*s,.15*s,0);u.cabeza.rotation.set(.25*s,0,0);e[0].rotation.set(-.85*s,0,-.08);e[0].userData.art.rotation.x=.12;e[2].rotation.set(-1.25*s,0,.3*s);e[2].userData.art.rotation.x=1.9*s;e[3].rotation.set(.9*s,0,.5*s);e[3].userData.art.rotation.set(-.3,0,0);e[1].rotation.set(-1.15,0,.1);e[1].userData.art.rotation.set(-.5,0,0);return true}
  /* en el aire: encoge al subir y busca el suelo al caer; hacia agua honda, de cabeza */
  if(p.firme===false&&salto>.4){if(p.clava){const c_=Math.min(1,Math.max(0,.55-vy)*.75),T_=.5+c_*2.2;pivotar(hx,hy,hz,4.6,heroeR,T_,0);u.tronco.rotation.set(.1,0,0);u.cabeza.rotation.set(.1,0,0);for(const i of[1,3]){e[i].rotation.set(-3,0,i==1?.12:-.12);e[i].userData.art.rotation.set(-.05,0,0)}for(const i of[0,2]){e[i].rotation.set(.04,0,0);e[i].userData.art.rotation.x=.06}m.visible=false;return true}
   const s=Math.max(0,Math.min(1,(vy+.5)/1.2)),l=salto>14&&vy<-.9;e[0].rotation.x=-.35-.6*s;e[0].userData.art.rotation.x=.45+.85*s;e[2].rotation.x=.1+.25*s;e[2].userData.art.rotation.x=.3+.5*s;u.tronco.rotation.x=.12+.14*s;for(const i of[1,3])e[i].rotation.z=(i==1?-1:1)*(l?1.3+Math.sin(T_caida()*14+i)*.35:.4+.35*(1-s))}

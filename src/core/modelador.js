@@ -7,7 +7,7 @@ const geosPieza={};
 function geoCache(clave,crear){return geosPieza[clave]||(geosPieza[clave]=crear())}
 /* Caja con aristas biseladas: la luz se quiebra en los bordes en vez de cortarse en seco. */
 function geoBisel(w,h,d,b){return geoCache('b'+[w,h,d,b],()=>{
- const g=new THREE.BoxGeometry(w,h,d,3,3,3),q=g.attributes.position,n=g.attributes.normal,m=[w/2,h/2,d/2];b=Math.min(b,m[0]*.95,m[1]*.95,m[2]*.95);
+ const g=new THREE.BoxGeometry(w,h,d,3,3,3),q=g.attributes.position,n=g.attributes.normal,m=[w/2,h/2,d/2];b=Math.min(b,m[0]*.95,m[1]*.95,m[2]*.95);b=Math.max(b,.004);/* sin bisel no habría normal */
  for(let i=0;i<q.count;i++){const v=[q.getX(i),q.getY(i),q.getZ(i)],ci=v.map((x,j)=>Math.sign(x)*(m[j]-b));
   const dif=v.map((x,j)=>Math.abs(x)>m[j]-1e-4?Math.sign(x)*b:0),l=Math.hypot(...dif)||1;
   q.setXYZ(i,...ci.map((x,j)=>x+dif[j]/l*b));n.setXYZ(i,...dif.map(x=>x/l))}
@@ -59,17 +59,33 @@ function fusionarEstaticos(grupo,ignora=[]){grupo.updateMatrixWorld(true);const 
    for(let i=0;i<n;i++){const k_=vuelta?i-i%3+2-i%3:i;I[i0+i]=v0+(q?q.getX(k_):k_)}v0+=a.count;i0+=n}
   const r=new THREE.BufferGeometry();for(const [k_,v] of [['position',P],['normal',N],['color',K]])r.setAttribute(k_,new THREE.BufferAttribute(v,3));r.setIndex(new THREE.BufferAttribute(I,1));const m=new THREE.Mesh(r,materialFijo(g[t_][0].material));m.castShadow=m.receiveShadow=true;grupo.add(m)}
  for(const o of fuera)o.parent.remove(o)}
-/* Manojo: instancias que solo suben a la GPU las que están cerca del jugador. */
-const manojos=[],LADO_CUBETA=160;
+/* Manojo: instancias agrupadas por cuadras. Solo suben a la GPU las cuadras que se están viendo (ver actualizarManojos). */
+const manojos=[],LADO_CUBETA=160,N_CUB=Math.ceil(7000/LADO_CUBETA)+1,distCub=new Float32Array(N_CUB*N_CUB),cubetaDe=(x,z)=>Math.max(0,Math.min(N_CUB-1,Math.floor(x/LADO_CUBETA)))*N_CUB+Math.max(0,Math.min(N_CUB-1,Math.floor(z/LADO_CUBETA)));
 function manojo(geo,mat,lista,{sombra=true,alcance=1,fijo=0}={}){
  const m=new THREE.InstancedMesh(geo,mat,Math.max(1,lista.length)),cub=new Map(),mz=new Float32Array(lista.length*16);
  m.frustumCulled=false;m.castShadow=sombra;m.receiveShadow=true;m.count=0;if(mat.sombraAlfa)m.customDepthMaterial=mat.sombraAlfa;S.add(m);
- lista.forEach((o,i)=>{const l=Math.floor(o.x/LADO_CUBETA)+','+Math.floor(o.z/LADO_CUBETA);cub.has(l)?cub.get(l).push(i):cub.set(l,[i])});
- const calcular=()=>lista.forEach((o,i)=>{_mm.compose(_mp.set(o.x,(o.base?alturaTerreno(...o.base):alturaTerreno(o.x,o.z))+(o.y||0),o.z),_mq.setFromEuler(_me.set(o.rx||0,o.r||0,o.rz||0)),_ms.set(o.s||1,o.sy||o.s||1,o.s||1));_mm.toArray(mz,i*16)});
- const mj={m,/* esconde una pieza rota para siempre */quitar(i){mz.fill(0,i*16,i*16+16);manojos.sucio=true},restaurar(){calcular();manojos.sucio=true},filtrar(cx,cz,R_){R_=fijo?Math.min(fijo,R_):R_*alcance;let n=0;const a=m.instanceMatrix.array;
-  for(let i=Math.floor((cx-R_)/LADO_CUBETA);i<=Math.floor((cx+R_)/LADO_CUBETA);i++)for(let j=Math.floor((cz-R_)/LADO_CUBETA);j<=Math.floor((cz+R_)/LADO_CUBETA);j++)for(const q of cub.get(i+','+j)||[]){for(let h=0;h<16;h++)a[n*16+h]=mz[q*16+h];n++}
-  m.count=n;m.instanceMatrix.needsUpdate=true}};
+ lista.forEach((o,i)=>{const l=cubetaDe(o.x,o.z);cub.has(l)?cub.get(l).push(i):cub.set(l,[i])});const grupos=[...cub];
+ const calcular=()=>lista.forEach((o,i)=>{_mm.compose(_mp.set(o.x,(o.base?alturaTerreno(...o.base):alturaTerreno(o.x,o.z))+(o.y||0),o.z),_mq.setFromEuler(_me.set(o.rx||0,o.r||0,o.rz||0)),_ms.set(o.sx||o.s||1,o.sy||o.s||1,o.sz||o.s||1));_mm.toArray(mz,i*16)});
+ let huella=-1;const mj={m,total:lista.length,/* esconde una pieza rota para siempre */quitar(i){mz.fill(0,i*16,i*16+16);manojos.sucio=true},restaurar(){calcular();manojos.sucio=true},
+  /* distCub trae la distancia de cada cuadra al jugador, o infinito si no se ve */
+  filtrar(R_,todo){R_=fijo?Math.min(fijo,R_):R_*alcance;let n=0,s=0;const l=[];for(const g of grupos)if(distCub[g[0]]<=R_){l.push(g[1]);n+=g[1].length;s=(s*31+g[0]+1)%1e9}
+   if(s!=huella||todo){huella=s;const a=m.instanceMatrix.array;let k=0;for(const q of l)for(const i of q){const o=i*16;for(let h=0;h<16;h++)a[k+h]=mz[o+h];k+=16}m.count=n;m.instanceMatrix.updateRange.count=n*16;m.instanceMatrix.needsUpdate=true}
+   m.visible=n>0;if(n)mj.vista=performance.now()},vista:0};
  calcular();alActualizarTerreno(()=>{calcular();manojos.sucio=true});manojos.push(mj);return mj
 }
-let mjx=1e9,mjz=1e9,mjr=0;
-function actualizarManojos(cx,cz,R_){if(!manojos.sucio&&R_==mjr&&Math.hypot(cx-mjx,cz-mjz)<40)return;manojos.sucio=false;mjx=cx;mjz=cz;mjr=R_;for(const j of manojos)j.filtrar(cx,cz,R_);sembrarPasto(cx,cz,Math.min(R_,300))}
+/* En primera y tercera persona solo cuenta lo que queda de frente (con un margen, para que nada aparezca en el borde al girar),
+   lo que está pegado al jugador y lo que tira su sombra hacia la vista. En isométrica se ve todo alrededor. */
+let mjx=1e9,mjz=1e9,mjr=0,mjCono=null;const MARGEN_V=.3,RADIO_CUB=LADO_CUBETA*.71+34,_dv=new THREE.Vector3();
+function conoVista(cam){if(!cam.isPerspectiveCamera)return null;cam.getWorldDirection(_dv);const l=Math.hypot(_dv.x,_dv.z),alto=cam.fov*Math.PI/360,ancho=Math.atan(Math.tan(alto)*cam.aspect);return{x:cam.position.x,z:cam.position.z,a:Math.atan2(_dv.x,_dv.z),m:Math.asin(Math.min(1,Math.abs(_dv.y)))+alto>1.05?Math.PI:Math.min(Math.PI,ancho/Math.max(.3,l))}}
+function enCono(q,x,z,R_){const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d<R_)return true;let g=Math.abs(Math.atan2(dx,dz)-q.a);if(g>Math.PI)g=6.28319-g;return g<=q.m+MARGEN_V+Math.asin(R_/d)}
+function actualizarManojos(cx,cz,R_,cam){const q=cam?conoVista(cam):null,lejos=R_!=mjr||Math.hypot(cx-mjx,cz-mjz)>=40;let gira=!q!=!mjCono;if(q&&mjCono&&!gira){let g=Math.abs(q.a-mjCono.a)%6.28319;if(g>Math.PI)g=6.28319-g;gira=g+Math.max(0,q.m-mjCono.m)>MARGEN_V*.55||q.m<mjCono.m-.35||Math.hypot(q.x-mjCono.x,q.z-mjCono.z)>40}
+ if(!manojos.sucio&&!lejos&&!gira)return;const todo=manojos.sucio;manojos.sucio=false;mjx=cx;mjz=cz;mjr=R_;mjCono=q;
+ const sl=Math.hypot(SOL.x,SOL.z)||1,largo=AJ.sombras=='no'?0:Math.min(190,46*sl/Math.max(.2,SOL.y)),sx=-SOL.x/sl*largo,sz=-SOL.z/sl*largo;
+ for(let i=0;i<N_CUB;i++)for(let j=0;j<N_CUB;j++){const x=(i+.5)*LADO_CUBETA,z=(j+.5)*LADO_CUBETA,d=Math.max(0,Math.hypot(x-cx,z-cz)-LADO_CUBETA*.71);distCub[i*N_CUB+j]=d>R_?Infinity:!q||enCono(q,x,z,RADIO_CUB)||d<230&&largo&&(enCono(q,x+sx,z+sz,RADIO_CUB)||enCono(q,x+sx/2,z+sz/2,RADIO_CUB))?d:Infinity}
+ for(const j of manojos)j.filtrar(R_,todo);if(lejos||todo||gira)sembrarPasto(cx,cz,Math.min(R_,300),q)}
+/* Memoria de video: la geometría que lleva un buen rato lejos y sin verse se descarga; three la vuelve a subir sola al verla.
+   Se revisan pocas por cuadro para que no se note. */
+const estaticas=[];let turnoE=0;
+function vigilarMemoria(cam,todo){if(!estaticas.length)S.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh&&!m.isInstancedMesh&&m.frustumCulled&&m.matrixAutoUpdate!==undefined&&m.geometry.attributes.position&&m.geometry.attributes.position.count>1500){const ant=m.onBeforeRender;m.vista=0;m.onBeforeRender=function(...a){m.vista=performance.now();m.cargada=true;ant.apply(m,a)};estaticas.push(m)}});
+ const ya=performance.now();for(let n=todo?estaticas.length:6;n--;){const m=estaticas[turnoE++%estaticas.length];if(!m.cargada||ya-m.vista<25e3||!m.geometry.boundingSphere)continue;_dv.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld);if(_dv.distanceTo(cam.position)-m.geometry.boundingSphere.radius>420){m.geometry.dispose();m.cargada=false}}
+ const j=manojos[turnoE%manojos.length];if(j&&j.vista&&ya-j.vista>25e3){j.m.geometry.dispose();j.vista=0}}

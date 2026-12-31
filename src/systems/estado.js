@@ -7,15 +7,15 @@ function zombi(){const q=cercaDe(240,900);return q&&crearInfectado(q)}
 let enPartida=false;
 function limpiarMundo(){cerrarCarrera();if(p)p.gps=null;registrados.clear();if(typeof limpiarModo=='function'&&!enHistoria())limpiarModo();if(typeof plano!='undefined'){plano=null;secuencia=null;olaViva=false;filaT.length=0;tarjetaT=0;tarjeta_.hidden=charlaP.hidden=cineP_.hidden=true;charla.activa=false;document.body.classList.remove('en-cine')}finCap=false;salto=vy=0;voltereta=recarga=recargando=0;congelado=0;modo=0;civ=[];if(typeof cadaveres!='undefined'){for(const q of cadaveres)S.remove(q.m);cadaveres.length=0;for(const q of lanzados)S.remove(q.m);lanzados.length=0;for(const q of fuegos)q.n=1;balas.length=tareas.length=0;restaurarCosas()}}
 function nuevo(){limpiarMundo();tJugado=ultAuto=0;enPartida=true;
- p={x:inicioFlota[0],y:inicioFlota[1],h:100,vx:0,vy:0,plata:350,bajas:0,arma:'pistola',armas:{},carg:{},mun:{},moto:null,aire:100,est:100,acc:{},accT:{},mis:misNueva()};rearmarTodo();darArma('machete');darArma('pistola',36);darArma('molotov',2);
+ p={x:inicioFlota[0],y:inicioFlota[1],h:100,vx:0,vy:0,plata:350,bajas:0,arma:'pistola',armas:{},carg:{},mun:{},moto:null,aire:100,est:100,acc:{},accT:{},curas:{venda:2,bocadillo:1,bloque:1},escudo:0,mis:misNueva()};rearmarTodo();darArma('machete');darArma('pistola',36);darArma('molotov',2);
  th=flota.rotation.y;hora=.765;cap=0;adoptar(personaje.mascota);poblarMotos();z=[];for(let i=0;i<34;i++){const e=zombi();if(e)z.push(e)}poblarVictimas(true);
  cajas=[];for(let i=0;i<34;i++){const q=cercaDe(60,1500);if(q)cajas.push({...q,tipo:cajaAzar(i)})}
  decir('La última molienda','Vuelves a Villeta, la Ciudad Dulce, a buscar a tu abuela. '+textoControles(),[['Empezar',rodarIntro]])}
 /* Cajas: munición, salud, plata y, a veces, un arma nueva. */
 function cajaAzar(i){return['m','v','m','p','v','m','a'][i%7]}
 function abrirCaja(o){sonar('dinero');for(let i=0;i<10;i++)brasas.echar(o.x,pisoEn(o.x,o.y)+4,o.y,{vx:azarE(-.2,.2),vy:azarE(.1,.5),vz:azarE(-.2,.2),color:colorCaja[o.tipo],luz:2,tam:.7,vida:30,grav:.02});avisoT=110;
- if(o.tipo=='v'){p.h=Math.min(100,p.h+35);aviso='+35 de salud'}else if(o.tipo=='p'){const n=40+(Math.random()*8|0)*10;p.plata+=n;aviso='+'+pesos(n)}
- else if(o.tipo=='a'){const f=ORDEN_ARMAS.filter(q=>!p.armas[q]);if(f.length){const id=f[Math.random()*f.length|0];darArma(id);p.arma=id;recargando=0;aviso='Encontraste: '+ARMAS[id].n}else{p.plata+=200;aviso='+'+pesos(200)}}
+ if(o.tipo=='v'){if(p.h<75||!p.curas){p.h=Math.min(100,p.h+35);aviso='+35 de salud'}else surtirCura(azarCura())}else if(o.tipo=='p'){const n=40+(Math.random()*8|0)*10;p.plata+=n;aviso='+'+pesos(n)}
+ else if(o.tipo=='a'){const f=ORDEN_ARMAS.filter(q=>!p.armas[q]&&!((MIN_A[q]||0)>2));if(f.length){const id=f[Math.random()*f.length|0];darArma(id);p.arma=id;recargando=0;aviso='Encontraste: '+ARMAS[id].n}else{p.plata+=200;aviso='+'+pesos(200)}}
  else{const l=ORDEN_ARMAS.filter(q=>p.armas[q]&&ARMAS[q].paq),n=ARMAS[p.arma].paq?p.arma:l[Math.random()*l.length|0];p.mun[n]+=ARMAS[n].paq;aviso='+'+ARMAS[n].paq+' '+ARMAS[n].n}}
 const colorCaja={m:'#ffc21a',v:'#ff4a4a',p:'#4adf7a',a:'#5ab8ff'};
 function decir(tit,txt,ops){caja.style.bottom='';tiro=false;pausa=true;borde=0;if(document.exitPointerLock)document.exitPointerLock();toque=fuego=derecho=boton=false;for(const i in k)delete k[i];caja.hidden=false;caja.innerHTML='<b>'+tit+'</b><br>'+txt+'<br>';

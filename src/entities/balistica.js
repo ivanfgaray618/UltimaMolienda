@@ -1,7 +1,7 @@
 /* Balística: cada tiro es un proyectil con velocidad, caída, pérdida de energía, penetración y rebote.
    5 unidades = 1 m y 60 ticks = 1 s, así que 72 u/tick son 864 m/s. */
 const BALISTICA={pistola:{vel:31,pat:[.02,.007],fog:1.7,manga:.9},escopeta:{vel:33,pat:[.055,.012],fog:3.4,manga:1.9,casq:16,peso:.05,unoAuno:20},subfusil:{vel:33,pat:[.011,.009],fog:1.5,manga:.9,peso:.02},fusil:{vel:62,pat:[.017,.008],fog:2.4,manga:1.4,peso:.05,pasa:1},cerrojo:{vel:72,pat:[.06,.01],fog:3,manga:1.7,casq:24,peso:.07,pasa:3}};
-for(const n in BALISTICA)Object.assign(ARMAS[n],BALISTICA[n]);
+Object.assign(BALISTICA,deFichas('bal'));for(const n in BALISTICA)Object.assign(ARMAS[n],BALISTICA[n]);
 const GRAVEDAD=.0136,balas=[],culata={v:0,h:0,dv:0,dh:0,n:0,calor:0};
 /* --- Huellas de impacto: un atlas de 2×2 (muro, metal, vidrio, tierra) con su propio normal map --- */
 const [texHueco,texHuecoN]=(()=>{const T=256,h=new Float32Array(T*T),d=new Uint8Array(T*T*4),e=new Uint8Array(T*T*4),n=ruidoTeselado(77),M=128;

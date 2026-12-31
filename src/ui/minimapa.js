@@ -33,6 +33,7 @@ function dibujarMapaGrande(){
  const mision=objetivoActual();if(!enHistoria()){const m=modoJ();if(m.mapa)m.mapa(g,(x,y)=>[x*.2,y*.2],.2);for(const q of combs)if(q.estado!='muerto'&&(!enemigos(yo,q)||m.verTodos))puntoMapa(g,q.x,q.y,'#5fd0ff',q.n)}if(ruta_.length>1){g.strokeStyle='#ffb52e';g.lineWidth=5;g.lineJoin='round';g.beginPath();ruta_.forEach(([x,y],i)=>i?g.lineTo(x*.2,y*.2):g.moveTo(x*.2,y*.2));g.stroke()}
  puntoMapa(g,iglesia[0],iglesia[1],'#d895ff','Iglesia','circle');
  puntoMapa(g,estacionPolicia[0],estacionPolicia[1],'#40b9ff','Policía','square');
+ puntoMapa(g,ESTADIO.x,ESTADIO.z,'#7fe08a','Estadio');puntoMapa(g,...enEstadio(-378,0),'#e0a83a','Coliseo','square',true);
  puntoMapa(g,lugares[0][1],lugares[0][2],'#ff9e46','Flota Águila','square');
  for(const s of conTiendas()?tiendas:[])puntoMapa(g,s.x,s.y,s.tipo=='armas'?'#ff5a3a':'#4ad0ff',s.tipo=='armas'?'Armería':'Motos','square');
  if(conTiendas()){for(const T of talleres)puntoMapa(g,T.x,T.y,'#ffb52e','Taller','square');for(const P of PISTAS)puntoMapa(g,P.ins[0],P.ins[1],'#7fe08a',P.n)}if(carrera){g.strokeStyle='#7fe08a';g.lineWidth=5;g.beginPath();carrera.P.l.forEach(([x,y],i)=>i?g.lineTo(x*.2,y*.2):g.moveTo(x*.2,y*.2));if(carrera.P.vuelta)g.closePath();g.stroke()}

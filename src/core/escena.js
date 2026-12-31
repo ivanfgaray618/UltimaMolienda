@@ -11,11 +11,13 @@ const terrenoGeo=new THREE.PlaneGeometry(W,W,RESOLUCION_TERRENO,RESOLUCION_TERRE
 terrenoGeo.rotateX(-Math.PI/2);terrenoGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(terrenoGeo.attributes.position.count*3).fill(1),3));
 const terrenoMalla=new THREE.Mesh(terrenoGeo,superficie('#ffffff',{tipo:'hierba',esc:.032,fue:1.1,man:.75,mundo:true,oculta:false,suelo:true,brillo:6},{vertexColors:true}));terrenoMalla.position.set(W/2,0,W/2);terrenoMalla.receiveShadow=true;S.add(terrenoMalla);
 let profundidadesCauceMalla;
+/* La cancha y sus alrededores no llevan losa encima: ahí el suelo no se hunde */
+function enLoteEstadio(x,z){if(typeof ESTADIO=='undefined')return false;const c_=Math.cos(ESTADIO.r),s=Math.sin(ESTADIO.r),u=x-ESTADIO.x,w=z-ESTADIO.z,a=u*c_-w*s,b=u*s+w*c_;return a>-490&&a<270&&Math.abs(b)<322&&!enOtraCalle(x,z,-1,22)}
 function actualizarMallaTerreno(){
  const v=terrenoGeo.attributes.position;
  if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(v.count);for(let i=0;i<v.count;i++){const x=W/2+v.getX(i),z=W/2+v.getZ(i);let d=profundidadCauce(x,z);/* la malla es gruesa: junto al río se hunde toda para no asomar sobre el talud, y la ribera tapa el borde */if(!enOtraCalle(x,z,-1,14))for(let a=0;a<8;a++)d=Math.max(d,profundidadCauce(x+Math.cos(a*.785)*15,z+Math.sin(a*.785)*15));profundidadesCauceMalla[i]=d}}
  /* Bajo las calles el suelo se hunde un poco para que nunca asome entre dos vértices. */
- const cerca2=(x,z)=>{for(const a of[-16,0,16])for(const b of[-16,0,16])if(dentro(x+a,z+b)&&grid[idx(x+a,z+b)]==2)return 1;return 0};
+ const cerca2=(x,z)=>{for(const a of[-16,0,16])for(const b of[-16,0,16])if(dentro(x+a,z+b)&&grid[idx(x+a,z+b)]==2&&!enLoteEstadio(x+a,z+b))return 1;return 0};
  const hs=new Float32Array(v.count);
  for(let i=0;i<v.count;i++){const x=W/2+v.getX(i),z=W/2+v.getZ(i);hs[i]=alturaTerreno(x,z);v.setY(i,hs[i]-profundidadesCauceMalla[i]-.15-cerca2(x,z)*1.1)}
  v.needsUpdate=true;terrenoGeo.computeVertexNormals();

@@ -2,7 +2,7 @@
    Un combatiente siempre tiene: id, n (nombre), eq (equipo), x, y, r, h, escudo, arma, estado (vivo, caido, muerto). */
 let tipoJuego='historia',combs=[],nComb=1;
 const enHistoria=()=>tipoJuego=='historia',MODOS={},modoJ=()=>MODOS[tipoJuego];
-const RAREZAS=[{n:'Común',c:'#b4bac0',f:1},{n:'Poco común',c:'#5ccf55',f:1.06},{n:'Rara',c:'#46a4ff',f:1.12},{n:'Épica',c:'#c07bff',f:1.19},{n:'Legendaria',c:'#ffb02e',f:1.27}];
+const RAREZAS=[{n:'Común',c:'#b4bac0',f:1},{n:'Poco común',c:'#5ccf55',f:1.06},{n:'Rara',c:'#46a4ff',f:1.12},{n:'Épica',c:'#c07bff',f:1.19},{n:'Legendaria',c:'#ffb02e',f:1.27},{n:'Mítica',c:'#ff5a3c',f:1.36}];
 /* Un infectado aguanta 6 puntos y una persona 100: así se convierte el daño de las armas */
 const danoHumano=(id,rar=0)=>ARMAS[id].dano*(id=='machete'?6.5:8)*RAREZAS[rar].f;
 /* El jugador, visto con la misma forma que los demás */
@@ -18,7 +18,7 @@ function opBot(i){const [camisa,pantalon]=ropaB[i%8],m=i%2;return{sexo:m?'m':'h'
 function crearComb(op){const id=op.id===undefined?nComb++:op.id;return{id,n:NOMBRES_B[id%50],x:0,y:0,r:Math.random()*6.28,vx:0,vy:0,h:100,escudo:0,eq:id,arma:'machete',rar:{},carg:0,sin:[false,false,false,false],alto:0,bajo:0,post:0,anda:0,estado:'vivo',bot:true,hab:azarE(.25,.85),fase:Math.random()*900|0,look:opBot(id),bajas:0,recarga:0,fija:0,visto:0,...op}}
 /* --- Cuerpos: se crean al acercarse y se sueltan al alejarse --- */
 function soltarCuerpo(c_){if(c_.m){S.remove(c_.m);c_.m=null;c_.armaM=null}}
-function ponerCuerpo(c_){const m=persona({...c_.look}),g=new THREE.Group();g.position.set(0,-10,.6);g.rotation.x=Math.PI/2;m.userData.ext[1].userData.art.add(g);m.userData.dueno=c_;m.userData.manoC=g;S.add(m);c_.m=m;c_.armaM=null;return m}
+function ponerCuerpo(c_){const m=persona({...c_.look}),g=new THREE.Group();g.position.set(...PUNO_);g.rotation.x=Math.PI/2;m.userData.ext[1].userData.art.add(g);m.userData.dueno=c_;m.userData.manoC=g;S.add(m);c_.m=m;c_.armaM=null;return m}
 function armarCuerpo(c_){if(c_.armaM&&c_.armaM.id==c_.arma)return c_.armaM.m;const g=c_.m.userData.manoC;if(c_.armaM)g.remove(c_.armaM.m);const m=mallaArma(c_.arma);m.scale.setScalar(1.18);if(ARMAS[c_.arma].larga)m.position.z=1;g.add(m);c_.armaM={id:c_.arma,m};return m}
 /* Listos para que una bala del jugador los toque */
 const blancosC=()=>combs.filter(c_=>c_.estado!='muerto'&&enemigos(yo,c_));
@@ -41,7 +41,7 @@ const _oriC=new THREE.Vector3(),_finC=new THREE.Vector3();
 const altoCuerpo=q=>q.tipo?(tendido(q)?3:9.2):q.estado=='caido'?2.6:q.enMoto||q.yo&&p.moto?8.5:9.2-Math.min(1,q.bajo||0)*2.6-Math.max(0,(q.bajo||0)-1)*4;
 function rayoTapado(o,dx,dy,dz,largo){for(let s=5;s<largo;s+=2.4){const x=o.x+dx*s,y=o.y+dy*s,w=o.z+dz*s;if(!dentro(x,w))return s;const piso=pisoEn(x,w);if(y<piso||tapaBala(x,y,w,piso))return s}return largo}
 const seVen=(a,b)=>lineaLibre(a.x,a.y,b.x,b.y);
-function dispararComb(c_,B){const id=c_.arma,a=ARMAS[id],rar=c_.rar[id]||0;c_.carg--;c_.recarga=a.cad*(a.auto?1.2:1.45)|0;c_.tira=26;c_.culata=1;
+function dispararComb(c_,B){const id=c_.arma,a=ARMAS[id],rar=c_.rar[id]||0;c_.carg--;c_.recarga=(a.rafaga?(a.cad*a.rafaga+a.pausa)/a.rafaga:a.cad)*(a.auto?1.2:1.45)|0;c_.tira=26;c_.culata=1;
  const y0=pisoEn(c_.x,c_.y)+c_.alto+6.5-Math.min(1,c_.post)*2.4,alto=altoCuerpo(B),pie=pisoEn(B.x,B.y)+(B.alto||0),dx0=B.x-c_.x,dz0=B.y-c_.y,d=Math.hypot(dx0,dz0)||1;_oriC.set(c_.x+dx0/d*4,y0,c_.y+dz0/d*4);
  const mv=Math.hypot(B.vx||0,B.vy||0),err=(a.disp*.7+(.062-.05*c_.hab)*(1+Math.min(1.6,mv)*.7)*Math.max(.4,1-c_.fija/300))*(c_.post?.85:1);let D=0,cab=false,fin=null;
  for(let i=0;i<(a.perd||1);i++){let dx=B.x-_oriC.x,dy=pie+alto*azarE(.5,.86)-_oriC.y,dz=B.y-_oriC.z;const l=Math.hypot(dx,dy,dz)||1;dx=dx/l+azarE(-err,err);dy=dy/l+azarE(-err,err)*.6;dz=dz/l+azarE(-err,err);const n=Math.hypot(dx,dy,dz);dx/=n;dy/=n;dz/=n;
@@ -58,7 +58,7 @@ function danarDe(B,d,quien,arma,cab,dx=0,dz=0){if(B.tipo){if(B.h>0)golpeZ(B,d,ca
  if(B.yo)return danarYo(d,quien,arma,dx,dz);if(B.remoto&&typeof redDano=='function'&&redDano(B,d,quien,arma,cab))return pintarHerida(B,d,cab,dx,dz,quien);pintarHerida(B,d,cab,dx,dz,quien);
  if(quien){B.ultimo=quien;B.alarma=t;if(!B.obj||B.visto<=0){B.sospecha=quien;B.r=Math.atan2(quien.x-B.x,quien.y-B.y)}}if(B.estado=='caido'){B.h-=d;if(B.h<=0)caer(B,quien,arma);return}
  const e=Math.min(B.escudo,d);B.escudo-=e;B.h-=d-e;if(B.h<=0){B.h=0;caer(B,quien,arma)}else if(B.bot&&!(B.rueda>0)&&t-(B.tRueda||0)>200&&Math.random()<.16+.2*B.hab)rodarComb(B)}
-function pintarHerida(B,d,cab,dx,dz,quien){const y=pisoEn(B.x,B.y)+(B.alto||0)+altoCuerpo(B)*(cab?.95:.65);if(Math.hypot(B.x-p.x,B.y-p.y)<500){if(B.escudo>0)for(let i=0;i<9;i++)brasas.echar(B.x,y,B.y,{vx:azarE(-.3,.3),vy:azarE(0,.4),vz:azarE(-.3,.3),color:'#58c8ff',luz:3,tam:.6,vida:22,grav:.02});else chispas(B.x,y,B.y,dx,dz,12);sonar('carne',B.x,B.y)}if(quien===yo){marca=10;numeroDano(B.x,y+1.5,B.y,Math.max(1,Math.round(d)),cab?'#ffd23a':B.escudo>0?'#6fd0ff':'#fff')}}
+function pintarHerida(B,d,cab,dx,dz,quien){const y=pisoEn(B.x,B.y)+(B.alto||0)+altoCuerpo(B)*(cab?.95:.65);if(Math.hypot(B.x-p.x,B.y-p.y)<500){if(B.escudo>0)for(let i=0;i<9;i++)brasas.echar(B.x,y,B.y,{vx:azarE(-.3,.3),vy:azarE(0,.4),vz:azarE(-.3,.3),color:'#58c8ff',luz:3,tam:.6,vida:22,grav:.02});else chispas(B.x,y,B.y,dx,dz,12);sonar('carne',B.x,B.y)}if(quien===yo){marca=10;marcaT=B.h-d<=0&&B.escudo<d?2:cab?1:0;sonar(marcaT==2?'baja':'toque');numeroDano(B.x,y+1.5,B.y,Math.max(1,Math.round(d)),cab?'#ffd23a':B.escudo>0?'#6fd0ff':'#fff')}}
 function danarYo(d,quien,arma,dx,dz){if(p.fuera||esquivando()||plano)return;if(quien){p.ultimo=quien;p.ultArma=arma;p.ultT=t;golpeDesde(quien)}if(p.moto&&p.moto.mo.carro){p.moto.salud-=d*.4;d*=.35}lastimar(d);sonar('carne');if(d>12){p.vx+=dx*.2;p.vy+=dz*.2}}
 /* Un compañero le pega a un infectado */
 function golpeZ(e,d,cab,dx,dz,quien){chispas(e.x,pisoEn(e.x,e.y)+(cab?9:6),e.y,dx,dz,10);e.h-=d;e.golpe=TIPOS_Z[e.tipo].recio?0:9;e.kx=(e.kx||0)+dx*.3;e.ky=(e.ky||0)+dz*.3;if(!e.alerta)alertar(e,quien.x,quien.y);if(e.h<=0){e.dx=dx;e.dz=dz;e.emp=1;e.parteF=cab?'cabeza':'torso';e.ajeno=!quien.yo;quien.bajas=(quien.bajas||0)+1}else derribar(e,d>4?1.95:.8,{parte:'torso'})}
@@ -89,8 +89,8 @@ function moverComb(c_){const f=c_.rueda>0?.5:.16,agua_=c_.x&&enAgua(c_.x,c_.y)?.
 /* Un punto libre cerca, para sacar a quien quedó encajado o repartir gente y cosas */
 function sitioCerca(x,y,r,m=3){for(let i=0;i<60;i++){const a=Math.random()*6.28,d=Math.random()*r*(.3+i/60),X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d;if(libre(X,Y,m)&&!enAgua(X,Y)&&!chocaAuto(X,Y,3))return[X,Y]}return null}
 /* --- Cabeza --- */
-const DISTANCIA_B={machete:6,pistola:70,escopeta:32,subfusil:62,fusil:125,cerrojo:200,molotov:60,granada:60};
-function mejorArma(c_){const o=['cerrojo','fusil','subfusil','escopeta','pistola','machete'],d=c_.obj?Math.hypot(c_.obj.x-c_.x,c_.obj.y-c_.y):90;let m='machete',q=-1;for(const id of o){if(id!='machete'&&c_.rar[id]===undefined)continue;const v=id=='machete'?(d<9?1.2:0):({cerrojo:3,fusil:3.4,subfusil:2.6,escopeta:2.4,pistola:1.6}[id]+c_.rar[id]*.5)-Math.abs(d-DISTANCIA_B[id])/90;if(v>q){q=v;m=id}}return m}
+const DISTANCIA_B={machete:6,pistola:70,escopeta:32,subfusil:62,fusil:125,cerrojo:200,molotov:60,granada:60,...deFichas('dist')},VOTO_B={cerrojo:3,fusil:3.4,subfusil:2.6,escopeta:2.4,pistola:1.6,...deFichas('voto')};
+function mejorArma(c_){const o=[...Object.keys(VOTO_B).filter(id=>VOTO_B[id]>0),'machete'],d=c_.obj?Math.hypot(c_.obj.x-c_.x,c_.obj.y-c_.y):90;let m='machete',q=-1;for(const id of o){if(id!='machete'&&c_.rar[id]===undefined)continue;const v=id=='machete'?(d<9?1.2:0):(VOTO_B[id]+c_.rar[id]*.5)-Math.abs(d-DISTANCIA_B[id])/90;if(v>q){q=v;m=id}}return m}
 function buscarBlanco(c_,lista,lejos){let m=null,d=1e9;for(const o of lista){const e=Math.hypot(o.x-c_.x,o.y-c_.y),q=e*(o.estado=='caido'?2.4:1);if(e>lejos||q>d)continue;if(q>60&&!o.tipo){let a=Math.abs(lerpAng(0,Math.atan2(o.x-c_.x,o.y-c_.y)-c_.r,1));if(a>1.7&&o!==c_.sospecha)continue;if((o.bajo||0)>1.5&&q>110)continue}if(!seVen(c_,o))continue;m=o;d=q}return m}
 /* Un tick de un combatiente manejado por el juego. "plan" decide a dónde va cuando no pelea. */
 function avanzarComb(c_,lista,plan){if(c_.estado=='muerto')return;c_.px=c_.x;c_.py=c_.y;if(c_.tira>0)c_.tira--;if(c_.golpe>0)c_.golpe--;if(c_.remoto)return moverRemoto(c_);c_.qx=c_.qy=0;c_.bajo=c_.estado=='caido'?2:c_.post;
@@ -103,7 +103,7 @@ function avanzarComb(c_,lista,plan){if(c_.estado=='muerto')return;c_.px=c_.x;c_.
  plan(c_);if(c_.recargaT<=0&&c_.arma!='machete'&&c_.carg<(ARMAS[c_.arma].carga||0)*.5)c_.recargaT=ARMAS[c_.arma].recarga;
  moverComb(c_);if(Math.hypot(c_.vx,c_.vy)>.08)c_.r=lerpAng(c_.r,Math.atan2(c_.vx,c_.vy),.14);else if(c_.sospecha)c_.r=lerpAng(c_.r,Math.atan2(c_.sospecha.x-c_.x,c_.sospecha.y-c_.y),.1)}
 function pelear(c_,B){const dx=B.x-c_.x,dy=B.y-c_.y,d=Math.hypot(dx,dy)||1,a=ARMAS[c_.arma],ux=dx/d,uy=dy/d,Z=!!B.tipo;c_.fija++;c_.r=lerpAng(c_.r,Math.atan2(dx,dy),.2);c_.inc=Math.atan2(pisoEn(B.x,B.y)+(B.alto||0)-pisoEn(c_.x,c_.y)-c_.alto,d);
- if(!(c_.paso>0)){c_.paso=30+Math.random()*60|0;c_.lat=Math.random()<.3?0:Math.random()<.5?1:-1;if(!Z)c_.post=c_.arma!='escopeta'&&Math.random()<.28+.2*c_.hab?1:0}c_.paso--;
+ if(!(c_.paso>0)){c_.paso=30+Math.random()*60|0;c_.lat=Math.random()<.3?0:Math.random()<.5?1:-1;if(!Z)c_.post=baseA(c_.arma)!='escopeta'&&Math.random()<.28+.2*c_.hab?1:0}c_.paso--;
  const q=DISTANCIA_B[c_.arma],av=a.cuerpo?1:Z?(d<26?-1:0):d>q*1.35?.8:d<q*.45?-.7:0,la=Z||a.cuerpo?0:c_.lat;const X=ux*av-uy*la*.8,Y=uy*av+ux*la*.8,l=Math.hypot(X,Y);if(l>.1)empujarC(c_,X/l,Y/l,(c_.post?.38:a.cuerpo?1.02:.62)*(Z&&av<0?1.3:1));
  if(a.cuerpo){if(d<11&&c_.recarga<=0){c_.recarga=30;c_.golpe=18;sonar('machete',c_.x,c_.y);danarDe(B,Z?ARMAS.machete.dano:danoHumano('machete')*.8,c_,'machete',false,ux,uy)}return}
  const reac=Z?8:16+(1-c_.hab)*34;if(c_.fija>reac&&c_.recarga<=0&&!(c_.recargaT>0)&&c_.carg>0&&d<a.alcance&&!(c_.rueda>0)){/* ráfagas cortas */if(a.auto&&!Z){if(!(c_.raf>0)){c_.raf=3+Math.random()*7|0;if(c_.rafN){c_.rafN=false;c_.recarga=14+Math.random()*26|0;return}}c_.raf--;c_.rafN=c_.raf<=0}dispararComb(c_,B)}else if(c_.carg<=0&&!(c_.recargaT>0))c_.recargaT=a.recarga||60}
