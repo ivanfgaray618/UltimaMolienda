@@ -75,7 +75,13 @@ La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar
 - **Energía**: tinto cargado y bloque de panela. La panela también sirve de combustible.
 
 ### Vehículos y celular
-Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gastan combustible.
+Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gastan combustible. También hay dos bicicletas: no gastan nada ni hacen ruido, pero cansan (Shift para pedalear a fondo).
+
+- **Manejo:** cada vehículo usa masa, potencia y resistencia al aire parecidas a las reales. El agarre va por eje, así que se puede derrapar, irse de largo en una curva o frenar mal en piso mojado.
+- **Choques:** el daño depende de cuánto cambia la velocidad en el golpe. Uno leve raya; uno fuerte hunde la lata, rompe vidrios y farolas, tuerce la dirección, suelta una llanta o mata el motor. A quienes van adentro también les duele, y en dos ruedas se sale volando.
+- **Disparos:** la marca queda donde pega la bala. Se pueden pinchar llantas, romper vidrios, dañar el motor, perforar el tanque o darle a quien maneja.
+- **Robo:** cerca del 75 % de los carros parqueados del mapa se pueden robar. Los demás tienen candado, no tienen batería o les falta el motor.
+- **Pasajeros:** en supervivencia, battle royale y modo libre, el equipo se sube al mismo vehículo: dos en moto o cuatrimoto y cuatro en carro. Desde los puestos de pasajero se puede disparar, y si el volante queda libre, con E se toma.
 
 En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, agacharse (mantenido, acostarse), apuntar, disparar y cambiar de arma.
 
@@ -127,8 +133,8 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 ## Estructura
 - `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
 - `src/world`: pueblo, iglesia, plaza, frentes del parque (`marco.js`), calles hechas con fotos (`calles-datos.js`, `calles.js`) e interiores (`locales.js`, `sitios.js`)
-- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, piezas de personalización (`tuneo.js`), motos, combatientes de los modos, infectados especiales, bus y rifle del campanario
-- `src/systems`: colisiones, terreno Copernicus, física, historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`), carreras (`carreras.js`), amigos (`amigos.js`) y red (`red.js`)
+- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, piezas de personalización (`tuneo.js`), motos, bicicletas (`bicicletas.js`), pasajeros (`pasajeros.js`), combatientes de los modos, infectados especiales, bus y rifle del campanario
+- `src/systems`: colisiones, terreno Copernicus, física, manejo y choques de vehículos (`choques.js`), historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`), carreras (`carreras.js`), amigos (`amigos.js`) y red (`red.js`)
 - `src/ui`: controles, mando, rueda de armas, HUD, conversaciones, taller de armas y de vehículos, vestidor, menú, creador de personaje y minimapa
 - `src/main.js`: arranque y bucle principal (simulación fija a 60 Hz)
 - `public`: imágenes del menú y tipografía. Los modelos, el relieve de los materiales y los sonidos se generan por código

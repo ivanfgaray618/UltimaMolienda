@@ -44,7 +44,7 @@ function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;
  const vs=motos.filter(m=>m!==p.moto&&Math.hypot(m.x-b.x,m.y-b.z)<v+16);let fin=v,que=null,obj=null,mat='pared';
  for(let s=1.2;s<=v;s+=1.2){const x=b.x+dx*s,y=b.y+dy*s,w=b.z+dz*s;if(!dentro(x,w)){fin=s;que='fuera';break}const piso=pisoEn(x,w);
   if(y<piso){fin=s;que='suelo';break}
-  let q=null;for(const m of vs)if(y<m.alt+(m.mo.carro?m.mo.h||7:5)&&distVeh(m,x,w)<(m.mo.carro?.05:.4)){q=m;break}if(q){fin=s;que='veh';obj=q;break}
+  let q=null;for(const m of vs)if(y>m.alt-.5&&y<m.alt+(m.mo.carro?m.mo.h||7:m.piloto||m.con?10.5:5.6)&&distVeh(m,x,w)<(m.mo.carro?.05:.4)){q=m;break}if(q){fin=s;que='veh';obj=q;break}
   if(tapaBala(x,y,w,piso)){const c_=cosasCerca(x,w,.3)[0];if(c_&&y>piso+c_.T.alto)continue;fin=s;que='pared';obj=c_;break}}
  /* cuerpos en el tramo */const o_=new THREE.Vector3(b.x,b.y,b.z);tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let lista=mallasCerca(o_,_db,10,fin+4).filter(m=>!b.dados.has(m.userData.dueno));
  for(let vez=0;vez<4;vez++){tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let r=lista.length?cuerpoEnRayo(lista):null;
@@ -57,7 +57,8 @@ function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;
  else{for(let i=0,a=0,q=1.3;i<5;i++){q/=2;const X=x-dx*(a+q),Z=z_-dz*(a+q);if(que=='veh'?distVeh(obj,X,Z)<.05:choca(X,Z,true,true))a+=q;if(i==4){x-=dx*a;y-=dy*a;z_-=dz*a}}
   if(que=='veh'){const s=Math.sin(obj.r),c_=Math.cos(obj.r),u=(x-obj.x)*c_-(z_-obj.y)*s,w=(x-obj.x)*s+(z_-obj.y)*c_;if(obj.mo.carro&&Math.abs(w)/obj.mo.l>Math.abs(u)/obj.mo.w*.97){nx=s*Math.sign(w);nz=c_*Math.sign(w)}else{nx=c_*Math.sign(u);nz=-s*Math.sign(u)}mat='metal'}else{[nx,nz]=normalMuro(x,z_);if(!nx&&!nz){nx=-dx/lh;nz=-dz/lh}mat=obj?obj.T.mat:(troncos[(x/60|0)+','+(z_/60|0)]||[]).some(q=>Math.hypot(q[0]-x,q[1]-z_)<3.4)?'madera':'pared'}}
  const tam=(b.a.perd?.8:b.a.vel>50?1.5:1.1)*Math.sqrt(b.e);saltar_(mat,x,y,z_,nx,ny,nz,b.a.perd?.55:b.a.vel>50?1.3:1);
- if(que=='veh'){obj.salud-=b.a.dano*b.e*1.5;obj.vx=(obj.vx||0)+dx*.02;abollar(obj,x,y,z_,nx,nz);sonar('metal',x,z_);if(obj.mo.carro&&y>obj.alt+4.6){sonar('vidrio',x,z_);for(let i=0;i<8;i++)humos.echar(x,y,z_,{vx:nx*.2+azarE(-.2,.2),vy:azarE(.05,.3),vz:nz*.2+azarE(-.2,.2),color:'#cfe4ea',tam:.35,vida:40,grav:.03,rebote:.3})}if(obj.piloto)tumbarPiloto(obj)}
+ if(que!='veh'&&obj&&obj.tipo=='auto'){const q=despertarAuto(obj);if(q){que='veh';obj=q}else if(enRedCliente())return false}
+ if(que=='veh'){const zo=balazoVeh(obj,x,y,z_,dx,dy,dz,nx,nz,b.a,b.e);if(zo=='vidrio'&&b.a.vel>50&&b.e>.35){b.e*=.7;b.reb=0;return true}}
  else if(obj){if(aviso=='¡Descachado!')avisoT=0;herirCosa(obj,b.a.dano*b.e*1.2,dx/lh,dz/lh,.35);sonar(obj.T.mat=='metal'?'metal':obj.T.mat=='madera'?'madera':'impacto',x,z_);if(obj.tipo=='auto'&&!obj.rota)marcarHueco('metal',x,y,z_,nx,ny,nz,tam);if(obj.rota&&b.a.vel>50){b.e*=.6;return b.e>.3}}
  else{if(mat!='madera')marcarHueco(que=='suelo'&&mat=='tierra'?'tierra':'pared',x,y,z_,nx,ny,nz,tam*(mat=='tierra'?1.6:1.25));else marcarHueco('tierra',x,y,z_,nx,ny,nz,tam*.8);sonar('impacto',x,z_)}
  /* rebote: solo si pega de refilón en algo duro */const inc=-(dx*nx+dy*ny+dz*nz);if(b.reb>0&&mat!='tierra'&&mat!='madera'&&inc<.34&&Math.random()<.6){b.reb--;b.e*=.4;const d=2*inc,k_=v*.55;b.x=x+nx*.5;b.y=y+ny*.5+.1;b.z=z_+nz*.5;b.vx=(dx+nx*d+azarE(-.06,.06))*k_;b.vy=(dy+ny*d+azarE(0,.08))*k_;b.vz=(dz+nz*d+azarE(-.06,.06))*k_;b.meta=null;sonar('silbido',x,z_);return true}

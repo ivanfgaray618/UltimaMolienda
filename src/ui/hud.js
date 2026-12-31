@@ -20,7 +20,7 @@ function glifo(a){if(conMando){const g=mandoActual();if(g){const e=perfilMando(g
  if(a=='disparar')return raton('izq','Clic izquierdo');if(a=='apuntar')return raton('der','Clic derecho');return'<kbd>'+nombreTecla(teclaDe(TECLA_DE[a]||a))+'</kbd>'}
 /* --- Aviso de interacción --- */
 let ultInter='';
-function pintarInteraccion(q){if(p.moto&&!tactil)q=null;sube_.hidden=!q||!!plano;if(!q){ultInter='';return}const ag=p.agarre,r=p.robando,clave=q.txt+conMando+mandoTipo+tactil;if(clave!=ultInter){ultInter=clave;sube_.innerHTML=(tactil?'':'<i>'+glifo('interactuar')+'</i>')+'<span></span>';sube_.lastChild.textContent=q.txt.replace(/\s*\(E\)/,'').replace(/… \d+ %/,'…');sube_.lastChild.style.color=q.color||''}
+function pintarInteraccion(q){if(p.moto&&!tactil&&!(q&&p.asiento&&/volante/.test(q.txt)))q=null;sube_.hidden=!q||!!plano;if(!q){ultInter='';return}const ag=p.agarre,r=p.robando,clave=q.txt+conMando+mandoTipo+tactil;if(clave!=ultInter){ultInter=clave;sube_.innerHTML=(tactil?'':'<i>'+glifo('interactuar')+'</i>')+'<span></span>';sube_.lastChild.textContent=q.txt.replace(/\s*\(E\)/,'').replace(/… \d+ %/,'…');sube_.lastChild.style.color=q.color||''}
  sube_.classList.toggle('urgente',!!ag);sube_.style.setProperty('--avance',(ag?ag.f/6:r?p.robo/80:p.hace?p.hace.n/p.hace.T:0).toFixed(2))}
 /* --- Guía de botones: cambia con lo que haces y se desvanece sola --- */
 const esquina=nodo('div','');esquina.className='esquina';const guia=document.createElement('div');guia.className='guia';const velo=document.createElement('div');velo.className='velo';velo.hidden=true;esquina.append(guia,velo);

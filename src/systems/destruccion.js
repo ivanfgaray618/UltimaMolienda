@@ -30,7 +30,7 @@ const rotas=[];
 function restaurarCosas(){for(const o of rotas){o.rota=false;o.vida=o.T.vida;Object.assign(o.ob,o.ob0);if(o.luz)o.luz.f=o.f0;if(o.casco){S.remove(o.casco);o.casco=null}}const m=new Set(rotas.map(o=>o.mj));for(const j of m)j.restaurar();rotas.length=0;for(const q of piezasFis)S.remove(q.m);piezasFis.length=0;explosivas.length=0}
 /* Las explosiones en cadena esperan unos ticks entre una y otra */
 const explosivas=[];
-function herirCosa(o,dano,dx=0,dz=0,f=.5){if(o.rota)return;o.vida-=dano;if(o.vida<=0)romperCosa(o,dx,dz,f)}
+function herirCosa(o,dano,dx=0,dz=0,f=.5){if(o.rota)return;if(o.tipo=='auto'){const m=despertarAuto(o);if(m){m.salud-=dano*.9;m.vx+=dx*f*.35;m.vy+=dz*f*.35;deformar(m,m.x-dx*datosV(m).w/2,m.alt+3,m.y-dz*datosV(m).w/2,dx,0,dz,Math.min(1.6,dano*.05),6,{vidrio:dano>14?2:1})}return}o.vida-=dano;if(o.vida<=0)romperCosa(o,dx,dz,f)}
 function romperCosa(o,dx,dz,f){o.rota=true;rotas.push(o);o.mj.quitar(o.i);const y=pisoEn(o.x,o.z),ob=o.ob;if(o.luz)o.luz.f=0;if(o.tipo!='auto'){ob.w=0;ob.radio=0}
  const v=(k_=1)=>[dx*f*k_+azarE(-.22,.22),azarE(.15,.5)+f*.15,dz*f*k_+azarE(-.22,.22)];
  if(o.tipo=='farol'){const q=soltarTrozo('farol',o.x+Math.cos(o.r)*4,y+18.4,o.z-Math.sin(o.r)*4,dx*.06,.03,dz*.06,{giro:0,vida:1500,ry:o.r});q.wx=dz*.028;q.wz=-dx*.028;sonar('metal',o.x,o.z);for(let i=0;i<22;i++)brasas.echar(o.x+Math.cos(o.r)*10,y+33,o.z-Math.sin(o.r)*10,{vx:azarE(-.3,.3),vy:azarE(-.1,.4),vz:azarE(-.3,.3),color:'#ffd9a0',luz:3,tam:.5,vida:azarE(20,50),grav:.03,rebote:.4})}
