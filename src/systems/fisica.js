@@ -8,7 +8,7 @@ function direccionPedida(){let av=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0),la
  if(toque){av=Math.max(-1,Math.min(1,(toque.y0-toque.y)/40));lat=Math.max(-1,Math.min(1,(toque.x-toque.x0)/40))}
  if(conMando&&!av&&!lat){av=p.moto?palanca.gas:-palanca.y;lat=palanca.x}
  const n=Math.max(1,Math.hypot(av,lat)),a=enIso()?giroIso+Math.PI:th,fx=Math.sin(a),fz=Math.cos(a);return[(fx*av-fz*lat)/n,(fz*av+fx*lat)/n,av,lat]}
-function caminar(){
+function caminar(){if(enVictoria){p.vx=p.vy=0;return}
  if(p.entra){avanzarEntrada();if(p.entra||p.moto)return}if(p.sale>0){p.sale--;p.vx=p.vy=0;return}
  revisarAgua();const [dx,dy]=direccionPedida(),pide=Math.hypot(dx,dy),aire=p.firme===false,agua_=enAgua(p.x,p.y)&&salto<4,dispara_=(fuego||tiro)&&!armaActual().cuerpo&&!enIso(),corre=k.shift&&!apunta&&!dispara_&&pide>.1&&!p.cansa;avanzarPostura();avanzarBrio();avanzarCarrera_(corre,aire);
  if(p.nada){p.firme=true;return nadar(dx,dy,pide)}p.clava=aire&&salto>7&&aguaEn(p.x+p.vx*8,p.y+p.vy*8)>PECHO;if(p.salva){avanzarSalva();return}if(p.trepa){avanzarTrepa();return}if(corre&&p.post==1&&!p.barre)p.post=0;if(corre&&!voltereta&&!aire&&!p.barre)gastar(.13);else if(!voltereta&&!aire)recuperar();if(p.aire<100)p.aire=Math.min(100,p.aire+.7);

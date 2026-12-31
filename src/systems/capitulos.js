@@ -12,7 +12,8 @@ Object.assign(HISTORIA_G,{
 /* --- Lugares --- */
 function calleH(x,y){return sitioLibre(redVial.n[nodoCerca(x,y)],3)}
 function frenteDe(uso,x,y){let m=null,d=1e9;for(const P of PREDIOS){if(P.e.u!=uso)continue;const e=Math.hypot(P.x-x,P.z-y);if(e<d){d=e;m=P}}return m?sitioLibre(deLocal(m,m.E,14),3):calleH(x,y)}
-function orillaH(x,y){let m=[x,y],d=1e18;for(const [,q] of MAPA.agua)for(const [a,b] of q){const e=(a-x)**2+(b-y)**2;if(e<d&&dentro(a,b)){d=e;m=[a,b]}}return sitioLibre(m,3)}
+function orillaH(x,y){let m=[x,y],d=1e18;for(const [,q] of MAPA.agua)for(const [a,b] of q){const e=(a-x)**2+(b-y)**2;if(e<d&&dentro(a,b)){d=e;m=[a,b]}}
+ /* el río ya tiene hondura de verdad: el punto va en la ribera, del lado que queda más cerca */let r=null,c_=1e9;for(let i=0;i<24;i++)for(let l=16;l<150;l+=5){const X=m[0]+Math.cos(i*.262)*l,Y=m[1]+Math.sin(i*.262)*l,h=profundidadCauce(X,Y);if(h>3.6)continue;if(!localEn(X,Y)&&libre(X,Y,3)){const e=l*1.6+Math.hypot(X-x,Y-y)*.5;if(e<c_){c_=e;r=[X,Y]}}break}return r||sitioLibre(m,3)}
 const CL=(x,y)=>()=>calleH(x,y),VAR=(...l)=>()=>l.map(([x,y])=>calleH(x,y)),ALR=(f,n,r)=>()=>{const [x,y]=f(),l=[];for(let i=0;i<n;i++)l.push(sitioLibre([x+Math.cos(i/n*6.28+.7)*r,y+Math.sin(i/n*6.28+.7)*r],3));return l};
 const PLANTA_AG=CL(5350,3950),PUESTOJ=()=>HISTORIA_G.julian.en(),TANQUE=CL(4700,3250),BIOG=CL(1700,4500),CONDO=CL(1900,2150),BOMBA=CL(5050,4150),ALCALDIA=()=>frenteDe('oficina',3593,3360);
 const Hb=(q,g,o)=>({t:'hablar',q,g,o}),Us=(en,obj,txt,o,f=()=>{})=>({t:'usar',en,obj,txt,o,f}),Va=(en,obj,txt,o,e={})=>({t:'varios',en,obj,txt,o,...e}),Ir=(en,o,e={})=>({t:'ir',en,o,...e}),Lv=(en,o,e={})=>({t:'llevar',en,o,...e}),De=(seg,en,txt,o,e={})=>({t:'defender',dura:seg,en,txt,o,...e}),Ol=(n,en,txt,o)=>({t:'oleada',n,en,txt,o});

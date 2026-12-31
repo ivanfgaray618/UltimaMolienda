@@ -215,3 +215,24 @@ body:not(.tactil) .tecla{display:none}
 /* quince armas en el taller: fila propia bajo el título */
 @media(min-aspect-ratio:1/1){#menu[data-pantalla=taller] .armas-t{position:static;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:2px}#menu[data-pantalla=taller] .armas-t img{width:100%}#menu[data-pantalla=taller] .panel{grid-template-rows:auto auto 1fr auto auto}}@media(max-aspect-ratio:1/1){#menu[data-pantalla=taller] .armas-t{display:flex;overflow-x:auto}#menu[data-pantalla=taller] .armas-t button{flex:none}}.opcion-t em{white-space:nowrap}.opciones-t{width:calc(var(--u)*26)}
 #menu[data-pantalla=taller] .panel>p{max-width:none}#menu[data-pantalla=taller] .mesa-t>*{max-height:100%;overflow-y:auto}#menu[data-pantalla=taller] .mesa-t{height:100%;overflow:hidden}#menu[data-pantalla=taller] .ranuras-t{gap:1px}#menu[data-pantalla=taller] .ranuras-t button{padding-block:calc(var(--u)*.28)}
+
+/* --- Victoria del battle royale --- */
+.victoria{position:absolute;inset:0;z-index:18;pointer-events:none;overflow:hidden}.victoria[hidden]{display:none}
+.victoria canvas{position:absolute;inset:0;width:100%;height:100%}
+.victoria .rayos{position:absolute;left:50%;top:24%;width:180vmax;height:180vmax;margin:-90vmax;opacity:0;background:repeating-conic-gradient(#ffd23a2b 0 7deg,#0000 7deg 15deg);-webkit-mask:radial-gradient(#000 8%,#0000 46%);mask:radial-gradient(#000 8%,#0000 46%)}
+.victoria.entra .rayos{animation:v-rayos 7s linear both}
+.caja-v{position:absolute;left:0;right:0;top:4%;text-align:center;color:#fff;font-weight:700;line-height:.86;text-transform:uppercase}
+.caja-v strong{display:block;font-size:clamp(40px,min(8vw,14vh),140px);font-weight:700;letter-spacing:-.01em;color:#fff;-webkit-text-stroke:clamp(2px,.36vw,6px) #12316e;paint-order:stroke fill;text-shadow:0 .055em 0 #12316e,0 .1em .22em #0009}
+.caja-v strong i{display:inline-block;font-style:normal;margin:0 .1em;opacity:0;transform:scale(3.2) rotate(-9deg)}
+.caja-v strong i:last-child{color:#ffd23a}
+.victoria.entra strong i{animation:v-golpe .5s cubic-bezier(.2,1.5,.4,1) forwards}.victoria.entra strong i:nth-child(1){animation-delay:.35s}.victoria.entra strong i:nth-child(2){animation-delay:.6s}.victoria.entra strong i:nth-child(3){animation-delay:.92s}
+.caja-v .puesto{display:inline-block;padding:.2em .8em .24em;margin-bottom:.5em;background:#ffd23a;color:#12214a;font-size:clamp(17px,2.3vw,36px);line-height:1.1;transform:skewX(-9deg) translateY(-160%);opacity:0}
+.victoria.entra .puesto{animation:v-baja .45s .1s cubic-bezier(.2,1.4,.4,1) forwards}
+.caja-v .datos{display:block;margin-top:.7em;font-size:clamp(15px,1.7vw,27px);line-height:1.2;text-transform:none;opacity:0;text-shadow:0 2px 6px #000}
+.victoria.entra .datos{animation:v-sale .5s 1.5s forwards}
+.en-victoria .curas,.en-victoria .mini,.en-victoria #hud,.en-victoria .panel-arma,.en-victoria .esquina,.en-victoria .aviso-juego,.en-victoria .marca-o,.en-victoria .interaccion,.en-victoria .letrero-barrio,.en-victoria .cruz{display:none!important}
+@keyframes v-golpe{0%{opacity:0;transform:scale(3.2) rotate(-9deg)}55%{opacity:1;transform:scale(.9) rotate(-3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
+@keyframes v-baja{to{opacity:1;transform:skewX(-9deg) translateY(0)}}
+@keyframes v-sale{to{opacity:1}}
+@keyframes v-rayos{0%{opacity:0;transform:rotate(0)}12%,80%{opacity:1}100%{opacity:0;transform:rotate(50deg)}}
+@media(prefers-reduced-motion:reduce){.victoria.entra *{animation-duration:.01s!important;animation-delay:0s!important}.victoria.entra .rayos{animation:none}}

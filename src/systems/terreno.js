@@ -43,7 +43,7 @@ async function cargarTerreno(){
   for(const [obj,x,z,y] of objetosTerreno)obj.position.y=y+alturaTerreno(x,z);
   for(const actualizar of actualizadoresTerreno)actualizar();
   /* con todo ya apoyado en el relieve, lo inmóvil se junta en pocas mallas */fusionarEstaticos(ig);fusionarEstaticos(al);fusionarEstaticos(flota);fusionarEstaticos(pq,[]);
-  credito.textContent='Mapa © OpenStreetMap · Relieve Copernicus DEM GLO-30 (local, DLR/Airbus)';
+  credito.textContent='Mapa © OpenStreetMap y Overture Maps · Relieve Copernicus DEM GLO-30 (DLR/Airbus)';
  }catch(error){
   console.error('No se pudo cargar el DEM Copernicus local:',error);
   credito.textContent='Mapa © OpenStreetMap · DEM local no disponible (terreno plano)';

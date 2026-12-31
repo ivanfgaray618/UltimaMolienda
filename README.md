@@ -95,8 +95,11 @@ Las partidas van de navegador a navegador (WebRTC). Quien abre la sala es el anf
 No hay cuentas ni protección seria contra trampas. Para usar un servidor de encuentro propio (`npx peer --port 9000`), cambia `servidor` en `src/systems/red.js`. La plata y las armas del modo libre se guardan en el navegador.
 
 ## El pueblo
+- **Mapa**: 2,4 × 2,8 km de Villeta con las calles, quebradas, barrios, comercios y relieve reales. Las casas ocupan la huella real de cada edificio; su fachada es un modelo genérico, salvo las del parque y las calles hechas con fotos.
+- **Mapa en pantalla**: con M se abre; se acerca con la rueda, se arrastra y permite poner una marca con ruta. Al llegar a un barrio aparece su nombre. Los límites de los barrios son aproximados.
+- **Fauna**: dos guacamayas que recorren el pueblo, palomas, gallinazos, garzas, gallinas, vacas, iguanas, mariposas y luciérnagas.
 - **Calles**: las que rodean la iglesia y el parque están hechas a partir de fotos. Pasada la esquina de la iglesia la calle baja, como en el pueblo.
-- **Interiores**: las casas, los locales, la terminal y el trapiche tienen al menos una sala a la que se entra caminando, sin pantalla de carga. Adentro se puede registrar y encontrar plata, munición o botiquines. Es una sala por edificio, no todos los pisos.
+- **Interiores**: se entra caminando a las casas y locales, sin pantalla de carga. Los edificios de varios pisos tienen escaleras y todos sus pisos se recorren; los infectados y los rivales también suben. La alcaldía, el hospital, la biblioteca y la plaza de mercado tienen distribución propia. Las casas muy angostas quedan de un piso. Se puede registrar y encontrar plata, munición o botiquines.
 - **Almacenes de ropa**: hay vestidor. Te pruebas lo que quieras y pagas al salir.
 - **Talleres**: llega con una moto o un carro al anillo amarillo. Color, acabado, franjas, número, rines, vidrios, alerón, defensas, neón, motor, frenos, llantas y blindaje. Las piezas de motor, frenos, llantas y blindaje cambian cómo anda. En modo libre el mecánico guarda hasta seis vehículos entre partidas.
 - **Carreras**: Villetódromo (vueltas por la autopista), Autopista a fondo y Circuito del parque. Contra rivales en tres dificultades o contrarreloj, con premio y mejor tiempo. En línea alguien convoca y quien llegue en vehículo a la salida antes de 30 segundos corre.
@@ -135,6 +138,10 @@ En primera y tercera persona solo se dibuja lo que está de frente, lo que rodea
 
 El juego elige una calidad según la tarjeta gráfica y baja la resolución por momentos si no alcanza los FPS. Si va lento, baja la resolución o apaga la niebla volumétrica, los reflejos o la oclusión ambiental en Configuración › Gráficos. El desenfoque de movimiento y la profundidad de campo se activan y desactivan ahí mismo. Ahí también se ve qué tarjeta usa el navegador; en un portátil con dos, se elige en Windows › Pantalla › Gráficos.
 
+## Rehacer el mapa
+- `herramientas/mundo.py` genera `src/world/villeta-datos.js` y `src/systems/terreno-datos.js` a partir de un GeoJSON de OpenStreetMap, un DEM en GeoTIFF y los edificios y lugares de Overture Maps. Ahí está la lista `BARRIOS`, para corregir o agregar la ubicación de un barrio.
+- `herramientas/villeta_blender.py` arma el mismo pueblo en Blender 4.x y lo exporta a GLB y FBX. Necesita `pyproj` y `tifffile` en el Python de Blender; las instrucciones están al comienzo del archivo.
+
 ## Materiales
 La [guía visual](docs/GUIA-VISUAL-AAA.md) explica cada material, el presupuesto de triángulos y cómo usar paquetes de texturas propios con `herramientas/texturas.py`.
 
@@ -142,4 +149,4 @@ La [guía visual](docs/GUIA-VISUAL-AAA.md) explica cada material, el presupuesto
 Los archivos son scripts clásicos que comparten variables globales. El siguiente paso es pasarlos a módulos ES.
 
 ## Créditos
-Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Texturas: Poly Haven y ambientCG (CC0). Motor gráfico: three.js (licencia MIT). Conexión en línea: PeerJS (licencia MIT). Tipografía: Barlow Condensed, de Jeremy Tribby (licencia SIL OFL 1.1).
+Datos del mapa © colaboradores de OpenStreetMap (licencia ODbL). Edificios y lugares: Overture Maps Foundation, con datos de OpenStreetMap, Google Open Buildings, Microsoft, Meta y Foursquare (ODbL, CDLA Permissive 2.0 y Apache 2.0). Relieve: Copernicus DEM GLO-30, © DLR/Airbus Defence and Space. Texturas: Poly Haven y ambientCG (CC0). Motor gráfico: three.js (licencia MIT). Conexión en línea: PeerJS (licencia MIT). Tipografía: Barlow Condensed, de Jeremy Tribby (licencia SIL OFL 1.1).
