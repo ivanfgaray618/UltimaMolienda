@@ -4,12 +4,11 @@ const rotulos=[],basicos=[];/* rótulos flotantes y avisos sin luz propia, que s
 function letrero(txt,x,y,z){const cv=document.createElement('canvas');cv.width=512;cv.height=64;const g=cv.getContext('2d');
  g.fillStyle='#2b1a0c';g.fillRect(0,0,512,64);g.fillStyle='#ffe7ab';g.font='bold 28px Georgia';g.textAlign='center';g.fillText(txt,256,43);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));s.scale.set(80,10,1);rotulos.push(s);basicos.push(s.material);s.position.set(x,y,z);S.add(s);apoyarEnTerreno(s,x,z,y)}
-const pq=new THREE.Group();pq.position.set(CI[0],0,CI[1]);pq.rotation.y=CR;S.add(pq);apoyarEnTerreno(pq,CI[0],CI[1]);
+const pq=new THREE.Group();pq.position.set(CI[0],0,CI[1]);pq.rotation.y=CR;S.add(pq);apoyarEnTerreno(pq,...mundoLocal(110,190));
 /* terminal de Flota Águila */
 const flota=new THREE.Group();flota.position.set(lugares[0][1]+68,0,lugares[0][2]-6);flota.rotation.y=2.04;flota.scale.x=-1;S.add(flota);apoyarEnTerreno(flota,flota.position.x,flota.position.z);
 caj('#bdb9ad',120,2,100,30,1,-37,flota);caj('#e0b52d',1,1,72,30,2,-35,flota);
-caj('#eeeae1',76,62,82,-49,31,54,flota);caj('#eeeae1',40,62,82,72,31,54,flota);
-caj('#454640',78,12,84,-49,6,54,flota);caj('#454640',42,12,84,72,6,54,flota);
+/* los dos cuerpos, con sala, están en sitios.js */
 caj('#eeeae1',52,14,14,28,66,-48,flota);
 const vidrioFlota=new THREE.Mesh(new THREE.CylinderGeometry(39,39,62,18,1,true,Math.PI,Math.PI),vestir(new THREE.MeshStandardMaterial({color:'#3d6f6a',transparent:true,opacity:.72,side:THREE.DoubleSide,roughness:.08,metalness:.2}),{tipo:'metal',esc:.05,fue:.12,man:.2,env:1.2}));
 vidrioFlota.position.set(-49,34,-25);flota.add(vidrioFlota);
@@ -37,7 +36,7 @@ rotuloFlota('FLOTA','ÁGUILA',-49,59,-66,70,19);
 const direccionFlota=document.createElement('canvas');direccionFlota.width=768;direccionFlota.height=128;const textoDireccion=direccionFlota.getContext('2d');
 textoDireccion.fillStyle='#eeeae1';textoDireccion.fillRect(0,0,768,128);textoDireccion.fillStyle='#28694b';textoDireccion.font='bold 72px Arial';textoDireccion.textAlign='center';textoDireccion.fillText('AV. 4 N. 6-128',384,90);
 const placaDireccion=new THREE.Mesh(new THREE.PlaneGeometry(66,12),matCartel(new THREE.CanvasTexture(direccionFlota)));placaDireccion.position.set(30,55,-56);placaDireccion.rotation.y=Math.PI;placaDireccion.scale.x=-1;flota.add(placaDireccion);
-caj('#a0522d',70,35,45,lugares[3][1]+80,17,lugares[3][2]);caj('#7a3b22',16,90,16,lugares[3][1]+110,45,lugares[3][2]);
+caj('#7a3b22',16,90,16,lugares[3][1]+110,45,lugares[3][2]);
 caj('#6d6a5c',160,120,40,lugares[5][1],60,lugares[5][2]-90);caj('#cdefff',44,122,3,lugares[5][1],60,lugares[5][2]-69);
 const monte=esculpir(new THREE.ConeGeometry(1,1,28,10),(x,y,z)=>{const a=Math.atan2(z,x),r=1+Math.sin(a*5+y*4)*.12+Math.sin(a*11-y*7)*.07;return[x*r,y+Math.sin(a*3)*.05*(.5-y),z*r]});
 for(let i=0;i<30;i++){const a=i/30*Math.PI*2,m=new THREE.Mesh(monte,superficie(i%2?'#2f4a30':'#3c5838',{tipo:'piedra',esc:.0016,fue:1.6,man:.5,mundo:true,oculta:false}));m.scale.set(900,400+i*137%350,900);m.position.set(W/2+Math.cos(a)*4700,150,W/2+Math.sin(a)*4700);S.add(m)}

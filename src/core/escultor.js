@@ -1,9 +1,9 @@
 /* Escultor: modelado orgánico con campos de distancia. Las formas se funden entre sí como arcilla y luego
    se convierten en una malla continua (surface nets) con normales analíticas. Cada vértice guarda una
    "ranura" de color (piel, camisa, pelo…) y un tono, así una misma malla se puede repintar sin recalcularla. */
-const RANURAS=['piel','camisa','camisa2','interior','pantalon','pelo','bota','iris','ojo','labio','cuero','metal','mochila','mochila2','negro','sangre','hueso','gorro','cinta','casco','blanco','ceja','barba','media','lente','oro','acento','suela','calzado2'],nR={};RANURAS.forEach((r,i)=>nR[r]=i);
+const RANURAS=['piel','camisa','camisa2','interior','pantalon','pelo','bota','iris','ojo','labio','cuero','metal','mochila','mochila2','negro','sangre','hueso','gorro','cinta','casco','blanco','ceja','barba','media','lente','oro','acento','suela','calzado2','tinta','mascara','bolso','bolso2'],nR={};RANURAS.forEach((r,i)=>nR[r]=i);
 /* 0 tela, 1 piel, 2 pelo, 3 cuero, 4 ojo, 5 metal. El material lo usa para cambiar relieve, rugosidad y brillo. */
-const TIPO_RANURA=RANURAS.map(r=>/piel|labio|barba/.test(r)?1:/pelo|ceja/.test(r)?2:/metal|oro/.test(r)?5:/ojo|iris|casco|lente/.test(r)?4:/cuero|bota|negro|suela/.test(r)?3:0);
+const TIPO_RANURA=RANURAS.map(r=>/piel|labio|barba|tinta/.test(r)?1:/pelo|ceja/.test(r)?2:/metal|oro/.test(r)?5:/ojo|iris|casco|lente/.test(r)?4:/cuero|bota|negro|suela|bolso/.test(r)?3:0);
 const _rq=new THREE.Quaternion(),_re=new THREE.Euler(),_rm=new THREE.Matrix4();
 const mezclaS=(a,b,k)=>{const h=k-Math.abs(a-b);return h>0?Math.min(a,b)-h*h*.25/k:Math.min(a,b)},tope=(a,b,k)=>-mezclaS(-a,-b,k);
 class Arcilla{

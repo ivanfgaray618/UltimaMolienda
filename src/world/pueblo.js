@@ -3,7 +3,9 @@ const pm=(x,y)=>[(x+700)*5,(y+700)*5];
 // Flota Águila, Calle 7, projected from the church anchor into map coordinates.
 const lugares=[['Flota Águila',-78.2,-208.6],['Parque La Molienda',-35,-55],['Iglesia de San Miguel Arcángel',-13,-7],['Trapiche panelero',-420,330],['Compuerta del Río Dulce',327,172],['Camino al Salto de los Micos',-600,-480]].map(([n,x,y])=>[n,...pm(x,y)]);
 /* El suelo se aplana bajo la plaza (con iglesia y alcaldía), la terminal y los sitios de la historia. */
-explanadas.push([...mundoLocal(110,190),420,190],[lugares[0][1]+40,lugares[0][2]+10,125,90],[lugares[3][1]+50,lugares[3][2],110,80],[lugares[4][1],lugares[4][2],60,60],[lugares[5][1],lugares[5][2]-40,120,120]);
+explanadas.push([...mundoLocal(110,190),330,150],[lugares[0][1]+40,lugares[0][2]+10,125,90],[lugares[3][1]+50,lugares[3][2],110,80],[lugares[4][1],lugares[4][2],60,60],[lugares[5][1],lugares[5][2]-40,120,120]);
+/* Lo que ocupan la terminal y el trapiche (sitios.js los levanta después de sembrar la calle) */
+const enSitio=(x,z,m=3)=>{const u=x-lugares[0][1]-68,v=z-lugares[0][2]+6,c=Math.cos(2.04),s=Math.sin(2.04),a=v*s-u*c,b=u*s+v*c;return b>13-m&&b<95+m&&(a>-87-m&&a<-11+m||a>52-m&&a<92+m)||x>lugares[3][1]+58-m&&x<lugares[3][1]+118+m&&Math.abs(z-lugares[3][2])<35+m},tapaAcera=(x,z)=>choca(x,z)||!!localEn(x,z)||enSitio(x,z);
 const inicioFlota=[lugares[0][1]-17,lugares[0][2]+92];
 lugares[2][1]=CI[0]+31;lugares[2][2]=CI[1]+63;
 lugares.forEach((l,i)=>marcar(l[1],l[2],i===0?175:60,2));
@@ -16,58 +18,81 @@ for(const n in FRENTES){const [ax,az,bx,bz]=FRENTES[n],l=Math.hypot(bx-ax,bz-az)
 const iglesia=pm(0,18);for(let s=-120;s<=80;s+=20)marcar(iglesia[0]+s*.45,iglesia[1]+s*.89,60,2);
 const matReal=superficie('#ffffff',{tipo:'estuco',esc:.045,fue:.9,man:.42,nocturno:true,muro:true,porVertice:true},{vertexColors:true});
 /* Edificios con contorno real de OpenStreetMap: cornisa, zócalo y ventanas repartidas por cada fachada. */
-function geoReal(q,n){const cx=q.reduce((a,b)=>a+b[0],0)/q.length,cz=q.reduce((a,b)=>a+b[1],0)/q.length,m=new Molde(),f=new THREE.Shape(q.map(([x,y])=>new THREE.Vector2(x-cx,-(y-cz))));
- const col=['#c9b48c','#b9826a','#a9b09a','#c2a05e'][n%4];m.pon(new THREE.ExtrudeGeometry(f,{depth:59,bevelEnabled:false}),col,{y:-14,rx:-Math.PI/2,w:1}).pon(new THREE.ShapeGeometry(f),'#6d665c',{y:45.2,rx:-Math.PI/2});
+const centroDe=q=>[q.reduce((a,b)=>a+b[0],0)/q.length,q.reduce((a,b)=>a+b[1],0)/q.length];
+function geoReal(q,n,L){const cx=q.reduce((a,b)=>a+b[0],0)/q.length,cz=q.reduce((a,b)=>a+b[1],0)/q.length,m=new Molde(),f=new THREE.Shape(q.map(([x,y])=>new THREE.Vector2(x-cx,-(y-cz))));
+ const col=n==11?'#e8591c':n==2?'#9a5238':['#c9b48c','#b9826a','#a9b09a','#c2a05e'][n%4];if(L){const g=new THREE.Shape(contornoSala(q,L).map(([x,y])=>new THREE.Vector2(x-cx,-(y-cz))));m.pon(new THREE.ExtrudeGeometry(g,{depth:34,bevelEnabled:false}),col,{y:-15,rx:-Math.PI/2,w:1}).pon(new THREE.ExtrudeGeometry(f,{depth:26,bevelEnabled:false}),col,{y:18.9,rx:-Math.PI/2,w:1});girarMolde(m,L.m,L.x-cx,L.z-cz,L.r);L.m=null;const [a,b]=deLocal(L,0,.4),c=Math.cos(L.r),s=Math.sin(L.r),W_=L.puertas[0].w;for(const e of[-1,1])m.caja('#cfc4ae',1.4,16.6,1.6,a-cx+c*e*(W_/2+.7),8.3,b-cz-s*e*(W_/2+.7),{ry:L.r});m.caja('#cfc4ae',W_+2.8,1.6,1.8,a-cx,17,b-cz,{ry:L.r}).caja(['#b8322a','#2f6a8a','#c8862a','#3a7a4a'][n%4],W_+10,3.4,3.4,a-cx+s*1.4,20.4,b-cz+c*1.4,{ry:L.r}).pon(new THREE.ShapeGeometry(f),'#6d665c',{y:45.2,rx:-Math.PI/2})}else m.pon(new THREE.ExtrudeGeometry(f,{depth:59,bevelEnabled:false}),col,{y:-14,rx:-Math.PI/2,w:1}).pon(new THREE.ShapeGeometry(f),'#6d665c',{y:45.2,rx:-Math.PI/2});
  q.forEach((a,i)=>{const b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<4)return;const r=-Math.atan2(b[1]-a[1],b[0]-a[0]),mx=(a[0]+b[0])/2-cx,mz=(a[1]+b[1])/2-cz;
-  m.caja('#8a7a66',l+2,3,2.4,mx,46,mz,{ry:r}).caja('#5c4a3e',l+.8,18,1.4,mx,-5,mz,{ry:r});
-  for(let s=11;s<l-6;s+=17)for(const y of[14,32]){const x=a[0]+(b[0]-a[0])*s/l-cx,z=a[1]+(b[1]-a[1])*s/l-cz,luz=(s*7+y+n*5|0)%6==0;
+  m.caja('#8a7a66',l+2,3,2.4,mx,46,mz,{ry:r}).caja('#5c4a3e',l+.8,L&&L.i==i?14:18,1.4,mx,L&&L.i==i?-7:-5,mz,{ry:r});
+  for(let s=11;s<l-6;s+=17)for(const y of[14,32]){const x=a[0]+(b[0]-a[0])*s/l-cx,z=a[1]+(b[1]-a[1])*s/l-cz,luz=(s*7+y+n*5|0)%6==0;if(L&&L.i==i&&y==14&&Math.abs(s-l/2)<L.puertas[0].w/2+8)continue;
    m.caja('#e6dcc6',9.4,11.4,1.2,x,y,z,{ry:r}).bloque(luz?'#ffb052':'#1f2c33',7.6,9.6,1.7,x,y,z,{ry:r,luz:luz?1.5:0,ru:.12}).bloque('#3a2a1e',.5,9.6,2,x,y,z,{ry:r}).bloque('#3a2a1e',7.6,.5,2,x,y,z,{ry:r}).caja('#a08c70',10.5,1,3,x,y-6,z,{ry:r})}});
  const r=m.geo();r.translate(cx,0,cz);return r}
-reales.forEach((q,n)=>{const m=new THREE.Mesh(geoReal(q,n),matReal);m.castShadow=m.receiveShadow=true;S.add(m);
- const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);apoyarEnTerreno(m,xs.reduce((a,b)=>a+b,0)/xs.length,ys.reduce((a,b)=>a+b,0)/ys.length);for(let x=Math.min(...xs);x<Math.max(...xs);x+=15)for(let y=Math.min(...ys);y<Math.max(...ys);y+=15){
+/* A cada edificio real se le abre una sala en la fachada más cercana a una calle */
+const localReal=[],USO_R=['super','oficina','bodega','billar'];
+function salaReal(q,n){let mejor=null,dm=1e9;q.forEach((a,i)=>{const b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<24)return;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;let nx=uz,nz=-ux;if(enPoli(mx+nx*2,mz+nz*2,q)){nx=-nx;nz=-nz}
+  const w=Math.min(l-6,64);let D=42;for(;D>=18;D-=4)if([-.5,-.25,0,.25,.5].every(f=>enPoli(mx+ux*w*f-nx*(D+1),mz+uz*w*f-nz*(D+1),q)))break;if(D<18)return;let d=1e9;for(const [,c_] of MAPA.calles)for(let j=1;j<c_.length;j++){const [ax,az]=c_[j-1],ex=c_[j][0]-ax,ez=c_[j][1]-az,f=Math.max(0,Math.min(1,((mx-ax)*ex+(mz-az)*ez)/(ex*ex+ez*ez||1)));d=Math.min(d,Math.hypot(mx-ax-ex*f,mz-az-ez*f))}
+  d-=Math.min(l,60)*.3;if(d<dm){dm=d;mejor={i,x:mx,z:mz,r:Math.atan2(nx,nz),w,d:D}}});if(!mejor)return null;const o=mejor,W_=Math.min(12,o.w*.4),m=new Molde(),L=nuevoLocal({...o,alto:44.7,techo:18,tipo:n==11?'super':n==2?'ropa':USO_R[n%4],puertas:[{x:0,z:-1,w:W_,h:15}]});L.i=o.i;cascara(m,L,{col:'#b9a88c',h:18,huecos:[[0,W_,16]],suelo:'#a8a090'});amoblar(m,L,L.tipo,n);L.m=m;return L}
+/* contorno con la sala descontada */
+function contornoSala(q,L){const [ax,az]=deLocal(L,-L.w/2,0),[bx,bz]=deLocal(L,L.w/2,0),A=deLocal(L,-L.w/2,-L.d),B=deLocal(L,L.w/2,-L.d),v=q[L.i],m=Math.hypot(ax-v[0],az-v[1])<Math.hypot(bx-v[0],bz-v[1])?[[ax,az],A,B,[bx,bz]]:[[bx,bz],B,A,[ax,az]];return[...q.slice(0,L.i+1),...m,...q.slice(L.i+1)]}
+reales.forEach((q,n)=>{localReal[n]=salaReal(q,n);const L=localReal[n],m=new THREE.Mesh(geoReal(q,n,L),matReal);m.castShadow=m.receiveShadow=true;S.add(m);
+ const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);if(L)apoyarEnTerreno(m,...L.base);else apoyarEnTerreno(m,...centroDe(q));for(let x=Math.min(...xs);x<Math.max(...xs);x+=15)for(let y=Math.min(...ys);y<Math.max(...ys);y+=15){
   let d=false;q.forEach((a,i)=>{const b=q[(i+q.length-1)%q.length];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d});if(d&&dentro(x,y))grid[idx(x,y)]=1}});
 /* casas de relleno a lo largo de las calles */
+trazarCalles();
 const casas=[];
 for(const [a,q] of MAPA.calles){if(a<20)continue;for(let i=1;i<q.length;i++){const [ax,ay]=q[i-1],[bx,by]=q[i],L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;
  for(let s=25;s<L;s+=50)for(const l of[-1,1]){const d=a/2+28,x=ax+ux*s-uy*d*l,y=ay+uy*s+ux*d*l;
   const pts=[];for(const u of[-20,0,20])for(const v of[-18,0,18])pts.push([x+ux*u-uy*v,y+uy*u+ux*v]);
-  if(casas.length<3000&&pts.every(([px,py])=>dentro(px,py)&&!grid[idx(px,py)])){casas.push([x,y,Math.atan2(ux,uy),l]);const llave=(x/60|0)+','+(y/60|0);(cubetas[llave]=cubetas[llave]||[]).push([x,y,Math.atan2(ux,uy)]);pts.forEach(([px,py])=>grid[idx(px,py)]=1)}}}}
+  if(casas.length<3000&&pts.every(([px,py])=>dentro(px,py)&&!grid[idx(px,py)])){casas.push([x,y,Math.atan2(ux,uy),l]);pts.forEach(([px,py])=>grid[idx(px,py)]=1)}}}}
 const techo=new THREE.ConeGeometry(.72,1,4);techo.rotateY(Math.PI/4);
 /* --- Casas: tres tipologías del pueblo, modeladas pieza a pieza. +x es la fachada a la calle. --- */
 const paredes=['#efe6d2','#d9a23f','#c4684c','#86ada2','#e4d9c4'],zocalosC=['#7a3b2a','#2f5d50','#5a3a22','#284a5e','#8a2f24'],puertasC=['#5a3418','#2c5a45','#6b2a1c','#23465c','#4a2c14'];
 function ventana(m,x,y,z,w,h,luz,madera){m.caja(madera,1.6,h+2.4,w+2.4,x,y,z).bloque(luz?'#ffb35a':'#16232b',2,h,w,x+.1,y,z,{luz:luz?1.7:0,ru:.1}).bloque(madera,2.4,h,.5,x+.2,y,z).bloque(madera,2.4,.5,w,x+.2,y,z).caja('#cfc4ae',3,1,w+3.6,x+.6,y-h/2-1.5,z)}
+function marcoP(m,x,z,w,h){for(const s of[-1,1])m.caja('#cfc4ae',1.8,h+1.6,1.2,x,h/2+.9,z+s*(w/2+.5));m.caja('#cfc4ae',1.8,1.4,w+2.2,x,h+1.5,z)}
 function puerta(m,x,z,w,h,color){m.caja('#cfc4ae',1.8,h+1.6,w+2.6,x,h/2+.4,z).caja(color,2.4,h,w,x+.1,h/2,z,{b:.3});for(const s of[-1,1])for(const y of[.28,.7])m.caja(color,3,h*.32,w*.34,x+.1,h*y,z+s*w*.23,{b:.25});m.esf('#d8a840',.45,.45,.45,x+1.8,h*.48,z+w*.1,{s:6})}
 function techoDosAguas(h,alto,vuelo){const m=new Molde(),w=18+vuelo,ang=Math.atan2(alto,w),l=Math.hypot(w,alto);
  for(const s of[-1,1]){m.caja('#a5472c',l,1.6,44+vuelo,s*w/2,h+alto/2,0,{rz:-s*ang,b:.3});for(let z=-20-vuelo/2;z<=20+vuelo/2;z+=2.7)m.cil('#8f3b24',.75,.75,l,s*w/2,h+alto/2+.95,z,{rz:Math.PI/2-s*ang,s:6})}
  return m.cil('#7c321f',1.5,1.5,45+vuelo,0,h+alto+.7,0,{rx:Math.PI/2,s:8}).geo()}
 function hastial(m,h,alto,color){const f=new THREE.Shape([new THREE.Vector2(-18,0),new THREE.Vector2(18,0),new THREE.Vector2(0,alto)]);m.pon(new THREE.ExtrudeGeometry(f,{depth:40,bevelEnabled:false}),color,{y:h-.4,z:-20,w:1})}
-function casaBaja(i,luz){const m=new Molde(),h=26,p_=paredes[i],z_=zocalosC[i],q=puertasC[i];m.caja(p_,36,h+14,40,0,h/2-7,0,{b:.4,w:1}).caja(z_,36.9,20,40.9,0,-3,0,{b:.3});hastial(m,h,11,p_);
- puerta(m,18,-1,8,16,q);for(const z of[-12.5,11.5]){ventana(m,18.1,14,z,7,9,luz&&z>0,q);for(let k_=-3;k_<=3;k_+=1.5)m.cil('#d9c08a',.22,.22,10,19.9,14,z+k_,{s:5});m.caja(q,2.4,.7,9,19.7,19.2,z).caja(q,2.4,.7,9,19.7,8.8,z)}
+/* Pasa las piezas de un molde a otro marco girado */
+function girarMolde(m,mm,dx,dz,r){const c=Math.cos(r),s=Math.sin(r);for(const [g,col,o] of mm.q){const x=o.x||0,z=o.z||0;m.pon(g,col,{...o,x:x*c+z*s+dx,z:-x*s+z*c+dz,ry:(o.ry||0)+r})}return m}
+/* Zócalo que respeta el hueco de la puerta: caras del marco de la casa (+x es la fachada) */
+function zocaloC(m,c,y,h,z,w){const a=-20.45,b=20.45;for(const [p0,p1] of[[a,z-w/2-1],[z+w/2+1,b]])m.caja(c,.5,h,p1-p0,18.2,y,(p0+p1)/2,{b:.1});m.caja(c,.5,h,40.9,-18.2,y,0,{b:.1});for(const s of[-1,1])m.caja(c,36.8,h,.5,0,y,s*20.2,{b:.1})}
+const DENTRO_C=['#dccfae','#c9b27a','#d0a890','#b8ccc4','#ddd3c0'];
+/* Las tres casas tienen la misma cáscara: sala, muros con el hueco de la puerta y losa. La sala es igual en todas las del mismo tipo. */
+const PLANTA=[{alto:26,techo:19,p:[1,8,16]},{alto:44,techo:20.6,p:[13,7,15]},{alto:38,techo:19,p:[12,8,15]}].map(q=>({w:40,d:36,piso:.9,alto:q.alto,techo:q.techo,muros:[],muebles:[],puertas:[{x:q.p[0],z:-1,w:q.p[1],h:q.p[2]-.9}],p:q.p}));
+function cuerpoCasa(m,v,i,col){const L=PLANTA[v],mm=new Molde(),mu=L.muros;L.muros=[];cascara(mm,L,{col,h:L.alto,huecos:[L.p],dentro:DENTRO_C[i],suelo:['#8a5a3c','#9a8a74','#8d8880'][v],hondo:14});if(mu.length)L.muros=mu;return girarMolde(m,mm,18,0,Math.PI/2)}
+function casaBaja(i,luz){const m=new Molde(),h=26,p_=paredes[i],z_=zocalosC[i],q=puertasC[i];cuerpoCasa(m,0,i,p_);zocaloC(m,z_,-3,20,-1,8);hastial(m,h,11,p_);
+ marcoP(m,18,-1,8,16);for(const z of[-12.5,11.5]){ventana(m,18.1,14,z,7,9,luz&&z>0,q);for(let k_=-3;k_<=3;k_+=1.5)m.cil('#d9c08a',.22,.22,10,19.9,14,z+k_,{s:5});m.caja(q,2.4,.7,9,19.7,19.2,z).caja(q,2.4,.7,9,19.7,8.8,z)}
  for(const z of[-14,14])ventana(m,-18.1,14,z,6,8,0,q);m.caja('#b9b1a2',5,1.6,11,20,.3,-1).cil('#2a2623',.35,.35,3,20,21.5,-1,{rz:1.3,s:6}).torno('#2a2623',[[1.4,0],[.5,1.6],[0,1.8]],21.6,20.4,-1,{s:8}).esf('#ffc070',.75,.9,.75,21.6,20,-1,{s:8,luz:2.6});return m.geo()}
-function casaAlta(i,luz){const m=new Molde(),h=44,p_=paredes[i],z_=zocalosC[i],q=puertasC[i];m.caja(p_,36,h+14,40,0,h/2-7,0,{b:.4,w:1}).caja(z_,36.9,18,40.9,0,-4,0,{b:.3}).caja('#cfc4ae',37.4,1.4,41.4,0,22,0,{b:.4});hastial(m,h,11,p_);
- puerta(m,18,-13,7,15,q);m.caja('#4a4d50',1.6,15.4,19,18,8,6.5);for(let y=1.4;y<15;y+=1.35)m.cil('#83888c',.6,.6,18,18.6,y,6.5,{rx:Math.PI/2,s:6});m.caja(z_,3,3,20,18.8,17.2,6.5);
+function casaAlta(i,luz){const m=new Molde(),h=44,p_=paredes[i],z_=zocalosC[i],q=puertasC[i];cuerpoCasa(m,1,i,p_).caja('#cfc4ae',37.4,1.4,41.4,0,22,0,{b:.4});zocaloC(m,z_,-4,18,-13,7);hastial(m,h,11,p_);
+ marcoP(m,18,-13,7,15);m.caja('#4a4d50',1.6,15.4,19,18,8,6.5);for(let y=1.4;y<15;y+=1.35)m.cil('#83888c',.6,.6,18,18.6,y,6.5,{rx:Math.PI/2,s:6});m.caja(z_,3,3,20,18.8,17.2,6.5);
  m.caja('#6b4a2c',9,1.4,36,22,23.4,0);for(let z=-17;z<=17;z+=2.4)m.cil(q,.38,.38,6.4,26,27.2,z,{s:6});m.caja(q,1.2,1,36,26,30.6,0);for(const z of[-17.4,17.4]){m.caja(q,9,1,1,22,30.6,z).cil(q,.8,.8,20,26,34,z,{s:8});for(let x=19;x<26;x+=2.4)m.cil(q,.38,.38,6.4,x,27.2,z,{s:6})}m.caja('#7c321f',10.5,1,38,22.6,44.4,0,{rz:-.18});
  for(const z of[-11,0,11])ventana(m,18.1,33,z,6,11,luz&&z<=0,q);for(const z of[-12,0,12]){ventana(m,-18.1,33,z,6,8,0,q);ventana(m,-18.1,13,z,6,8,0,q)}
  for(const [z,c]of[[-9,'#c2447a'],[3,'#d8a030'],[12,'#b23a2a']]){m.torno('#9a4a2c',[[.8,0],[1.5,1.8],[1.2,1.8]],24.6,24.2,z,{s:8});for(let k_=0;k_<5;k_++)m.esf(k_%2?c:'#3f6a30',.8,.7,.8,24.6+Math.cos(k_*1.3)*.8,26.6+k_%2*.5,z+Math.sin(k_*1.3)*.8,{s:6})}return m.geo()}
-function casaObra(i,luz){const m=new Molde(),h=38,p_=paredes[i],q=puertasC[i];m.caja('#a85a3c',35,h+14,40,0,h/2-7,0,{b:.2}).caja(p_,1.4,h,40.4,17.6,h/2,0,{b:.2,w:1}).caja('#8d8880',38,2,42,0,h+.6,0,{b:.3}).caja('#8d8880',36.8,1.6,41,0,20,0,{b:.2});
+function casaObra(i,luz){const m=new Molde(),h=38,p_=paredes[i],q=puertasC[i];cuerpoCasa(m,2,i,'#a85a3c').caja(p_,.8,h-16,40.4,18,16+(h-16)/2,0,{b:.2,w:1}).caja(p_,.8,16,27.6,18,8,6.2,{b:.2,w:1}).caja(p_,.8,16,4,18,8,-18.1,{b:.2,w:1}).caja('#8d8880',38,2,42,0,h+.6,0,{b:.3}).caja('#8d8880',36.8,1.6,41,0,20,0,{b:.2});
  for(const x of[-15,15])for(const z of[-17.5,17.5]){m.caja('#9a948a',3.4,8,3.4,x,h+5,z,{b:.2});for(const a of[-.8,.8])for(const b of[-.8,.8])m.cil('#7a4a30',.16,.16,5,x+a,h+11,z+b,{s:4,rz:a*.1})}
  m.torno('#1d3f66',[[4.6,0],[5,.8],[5,4],[4.7,4.4],[5,4.8],[5,8.6],[3.8,10],[1.6,10.4],[1.6,11.2],[0,11.2]],-6,h+1.6,5,{s:16});for(let z=-13;z<=13;z+=6.5)m.caja('#a85a3c',1.6,4.6,5.4,17.4,h+3.6,z,{b:.2});
  m.barra('#444',.14,[13,h+8,-15],[13,h+8,15],{s:4});[['#c94f3d',-9],['#e8e2d2',-3],['#3f6fa8',4],['#d8b23c',10]].forEach(([c,z])=>m.caja(c,.3,5,4.2,13,h+5.6,z,{b:.1}));
- puerta(m,18.3,-12,8,15,q);ventana(m,18.3,11,6,12,9,luz,'#44484a');for(const z of[-10,8])ventana(m,18.3,29,z,10,8,luz&&z<0,'#44484a');for(const z of[-10,8])ventana(m,-17.6,28,z,7,7,0,'#44484a');return m.geo()}
+ marcoP(m,18.3,-12,8,15);ventana(m,18.3,11,6,12,9,luz,'#44484a');for(const z of[-10,8])ventana(m,18.3,29,z,10,8,luz&&z<0,'#44484a');for(const z of[-10,8])ventana(m,-17.6,28,z,7,7,0,'#44484a');return m.geo()}
 /* Casa destruida: muros partidos a distinta altura, vigas caídas, escombros y hollín sobre los vanos */
 function casaRuina(i){const m=new Molde(),p_=mezclar(paredes[i],'#5c5148',.35),h0=[[22,30,34,26,12,8],[8,14,28,36,30,20],[30,26,10,6,16,24]][i%3];
  const lado=(n,poner)=>{for(let j=0;j<6;j++){const h=h0[(j+n*2)%6]+((j*5+n*3+i)%4)*1.6;poner((j+.5)/6-.5,h,j)}};
- for(const s of[-1,1])lado(s+1,(f,h,j)=>{const z=f*40,hueco=j==1||j==4;m.caja('#96543a',2.6,hueco?Math.min(h,9)+6:h+6,6.8,s*16.8,hueco?Math.min(h,9)/2-3:h/2-3,z,{b:.25}).caja(p_,.7,(hueco?Math.min(h,8):h*.86)+4,6.7,s*18.2,(hueco?Math.min(h,8):h*.86)/2-2,z,{b:.2,w:1});if(hueco&&h>20)m.caja('#96543a',2.6,h-19,6.8,s*16.8,19+(h-19)/2,z,{b:.25}).caja('#1c1714',.8,6,5,s*18.4,20,z,{b:.3})});
+ for(const s of[-1,1])lado(s+1,(f,h,j)=>{if(s>0&&(j==2||j==3))return;const z=f*40,hueco=j==1||j==4;m.caja('#96543a',2.6,hueco?Math.min(h,9)+6:h+6,6.8,s*16.8,hueco?Math.min(h,9)/2-3:h/2-3,z,{b:.25}).caja(p_,.7,(hueco?Math.min(h,8):h*.86)+4,6.7,s*18.2,(hueco?Math.min(h,8):h*.86)/2-2,z,{b:.2,w:1});if(hueco&&h>20)m.caja('#96543a',2.6,h-19,6.8,s*16.8,19+(h-19)/2,z,{b:.25}).caja('#1c1714',.8,6,5,s*18.4,20,z,{b:.3})});
  for(const s of[-1,1])lado(s+4,(f,h)=>m.caja('#96543a',6.1,h+6,2.6,f*36,h/2-3,s*18.6,{b:.25}).caja(p_,6,h*.8+4,.7,f*36,h*.4-2,s*20,{b:.2,w:1}));
  for(let k_=0;k_<7;k_++)m.barra('#1d1613',.75,[-15+k_*4.6,2,(k_*37%30)-15],[-9+(k_*53%22),14+k_*5%13,(k_*71%34)-17],{s:6});for(let k_=0;k_<26;k_++){const a=k_*2.4,r=3+Math.sqrt(k_/26)*20;m.pon(racimo(k_%4),['#7a4a36','#8a8378','#5c5046','#a8583c'][k_%4],{x:Math.cos(a)*r,y:.4+(k_%3)*.5,z:Math.sin(a)*r,sx:1.4+k_%4*.8,sy:.9+k_%3*.5,sz:1.4+k_%5*.5,ry:a})}
  m.caja('#6b2f22',13,1.2,16,5,6,-6,{rx:.5,rz:.35,b:.2}).caja('#241c18',34,.6,36,0,.6,0,{b:.1});return m.geo()}
 /* Ni el parque ni su marco se tocan: la destrucción empieza una cuadra más allá y se hace más densa hacia afuera. */
 const esRuina=(x,z,i)=>{const [a,b]=local(x,z),d=Math.hypot(a-140,b-240);return a>-110&&a<390&&b>-60&&b<500&&d<330?false:(i*37%100)<(d<520?26:d<1200?19:12)};
+/* sala de cada casa: comparte muros y muebles con su tipo */const MUROS_R=[[-13.4,-1.2,13.2,3],[13.4,-1.2,13.2,3],[0,-34.8,40,3],[-18.6,-18,3,36],[18.6,-18,3,36]],USO_C=[['vivienda','cafe','vivienda'],['tienda','vivienda','drogueria'],['taller','vivienda','bodega']];
 const tiposCasa=[casaBaja,casaAlta,casaObra],grupoCasa={},ruinas=[];
-casas.forEach((q_,i)=>{const [x,z,r,l]=q_,v=i*7%3;if(q_.ruina=esRuina(x,z,i)&&Math.hypot(x-inicioFlota[0],z-inicioFlota[1])>150){(ruinas[i%5]=ruinas[i%5]||[]).push({x,z,r:r+(l<0?Math.PI:0),i});return}const k_=v+','+i%5;(grupoCasa[k_]=grupoCasa[k_]||[]).push({x,z,r:r+(l<0?Math.PI:0)})});
+casas.forEach((q_,i)=>{const [x,z,r,l]=q_,v=i*7%3;if(q_.ruina=esRuina(x,z,i)&&Math.hypot(x-inicioFlota[0],z-inicioFlota[1])>150){const R_=r+(l<0?Math.PI:0),fx=x+Math.cos(R_)*18,fz=z-Math.sin(R_)*18;q_.base=[x+Math.cos(R_)*20,z-Math.sin(R_)*20];nuevoLocal({x:fx,z:fz,r:R_+Math.PI/2,w:40,d:36,ruina:true,techo:900,alto:0,base:q_.base,muros:MUROS_R,muebles:[[6,-14,10,8]],puertas:[{x:0,z:-1,w:13,h:15}]});(ruinas[i%5]=ruinas[i%5]||[]).push({x,z,r:R_,i,base:q_.base});return}
+ const R_=r+(l<0?Math.PI:0),L=PLANTA[v],[pu]=L.puertas;q_.base=[x+Math.cos(R_)*20+Math.sin(R_)*-pu.x*-1*0,z-Math.sin(R_)*20];q_.L=nuevoLocal({...L,x:x+Math.cos(R_)*18,z:z-Math.sin(R_)*18,r:R_+Math.PI/2,base:q_.base,tipo:USO_C[v][i%3],puertas:[{...pu,c:puertasC[i%5]}],perfil:v==2?()=>38.9:(u,w)=>L.alto+11*(1-Math.abs(w+18)/22)+.6});
+ const k_=v+','+i%5;(grupoCasa[k_]=grupoCasa[k_]||[]).push({x,z,r:R_,base:q_.base})});
 ruinas.forEach((l,i)=>manojo(casaRuina(i),matCasa,l));
 for(const k_ in grupoCasa){const [v,i]=k_.split(',').map(Number);manojo(tiposCasa[v](i,i!=1&&i!=3),matCasa,grupoCasa[k_])}
-[techoDosAguas(26,11,4),techoDosAguas(44,11,4)].forEach((g,v)=>manojo(g,matTeja,casas.map(([x,z,r,,],i)=>({x,z,r,i,ru:casas[i].ruina})).filter(q=>!q.ru&&q.i*7%3==v)));
+/* muebles: una malla por tipo de casa y uso, que solo se dibuja de cerca */
+PLANTA.forEach((L,v)=>USO_C[v].forEach((uso,n)=>{const l=casas.filter((q,i)=>q.L&&i*7%3==v&&i%3==n).map(q=>q.L);if(!l.length)return;const A={...L,muebles:[],muros:[...L.muros]},m=new Molde();amoblar(m,A,uso,v*3+n+1);for(const q of l){q.muebles=A.muebles;q.muros=A.muros;q.registro=A.registro;q.sala=A.sala}manojo(m.geo(),matSala,l.map(q=>({x:q.x,z:q.z,r:q.r,base:q.base})),{fijo:190})}));
+[techoDosAguas(26,11,4),techoDosAguas(44,11,4)].forEach((g,v)=>manojo(g,matTeja,casas.map((q,i)=>({x:q[0],z:q[1],r:q[2],i,ru:q.ruina,base:q.base})).filter(q=>!q.ru&&q.i*7%3==v)));
 /* --- Vegetación --- */
 let semilla=1551;const azar=()=>(semilla=semilla*16807%2147483647)/2147483647;
 function sembrar(n,margen,poner){let i=0;for(let k_=0;k_<n*5&&i<n;k_++){const x=azar()*W,y=azar()*W;
@@ -81,7 +106,7 @@ const ceiba=(()=>{const m=new Molde(),e=troncoCurvo(m,'#6a5644',30,3.4,1.9,2);fo
 const mango=(()=>{const m=new Molde(),e=troncoCurvo(m,'#54402f',18,2.6,1.7,-1.6);ramas(m,'#54402f',e,4,8,16,26);for(let i=0;i<8;i++){const a=i*2.1;m.esf('#c98a2c',.8,1.1,.8,e[0]+Math.cos(a)*9,19+i%3*2,e[2]+Math.sin(a)*9,{s:6})}
  return[m.geo(),new Follaje(5).copa(e[0],27,e[2],13,10,13,62,11,['#4c8036','#5f9440','#3e6e2e','#7f9a40'],0).geo()]})();
 const palma=(()=>{const m=new Molde(),e=troncoCurvo(m,'#8a7a62',40,1.7,1.1,4),f=new Follaje(9);for(let i=0;i<14;i++)f.fronda(e[0],40,e[2],i*2.4,16+i%3*2,1.1-i/14*.9,.35+i/14*1,3.4,i%2?'#7fae4c':'#6a9a40');for(let i=0;i<5;i++)m.esf('#7a5a24',1,1.2,1,e[0]+Math.cos(i*1.26)*1.7,39,e[2]+Math.sin(i*1.26)*1.7,{s:6});return[m.geo(),f.geo()]})();
-const arbolesL=[[],[],[]];sembrar(2600,18,(x,y,i)=>{const v=i%7<3?0:i%7<6?1:2;arbolesL[v].push({x,z:y,r:azar()*6.3,s:.8+azar()*.5});const llave=(x/60|0)+','+(y/60|0);(troncos[llave]=troncos[llave]||[]).push([x,y])});
+const arbolesL=[[],[],[]];sembrar(2600,18,(x,y,i)=>{const v=i%7<3?0:i%7<6?1:2;a_={x,z:y,r:azar()*6.3,s:.8+azar()*.5};if(enSitio(x,y,8))return;arbolesL[v].push(a_);const llave=(x/60|0)+','+(y/60|0);(troncos[llave]=troncos[llave]||[]).push([x,y])});
 [ceiba,mango,palma].forEach((g,i)=>manojoArbol(g,arbolesL[i]));
 const arbusto=[(()=>{const m=new Molde();for(let i=0;i<5;i++)m.barra('#5a4a34',.16,[0,0,0],[Math.cos(i*1.3)*2.4,3.4,Math.sin(i*1.3)*2.4],{s:4});for(let i=0;i<7;i++)m.esf(i%2?'#d0486a':'#e0a83a',.4,.4,.4,Math.cos(i*2.2)*3.2,4.2+i%3*.6,Math.sin(i*2.2)*3.2,{s:5});return m.geo()})(),new Follaje(11).copa(0,2.9,0,4,2.8,4,20,4.6,['#6f9f44','#82b04c','#5a8a3a'],1).geo()],platano=(()=>{const m=new Molde().cil('#7d8a4a',.7,1.1,9,0,4.5,0,{s:7});for(let i=0;i<7;i++){const a=i*.9;for(let j=0;j<4;j++)m.caja(i%2?'#5f9a3c':'#4e8432',3.2,.25,3.1-j*.5,Math.cos(a)*(1.4+j*2.7),9.5+Math.sin(j*.9)*3-j*.5,Math.sin(a)*(1.4+j*2.7),{ry:-a,rz:.7-j*.45,b:.1})}return m.geo()})();
 const matasL=[[],[]];sembrar(4200,8,(x,y,i)=>matasL[i%3==0?1:0].push({x,z:y,r:azar()*6.3,s:.65+azar()*.7}));
@@ -98,10 +123,10 @@ function sembrarPasto(cx,cz,R_){let n=0;const L=8.5;for(let i=Math.floor((cx-R_)
 const faroles=[],carros=[],barriles=[],escombros=[],guacales=[],materas=[],pipetas=[];
 for(const [n_calle,[a,q]] of MAPA.calles.entries()){if(a<24||PEATONALES.has(n_calle))continue;let lado=1,acum=60,nc=0;for(let i=1;i<q.length;i++){const [ax,ay]=q[i-1],[bx,by]=q[i],L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;
  while(acum<L){const d=(a/2+4)*lado,x=ax+ux*acum-uy*d,z=ay+uy*acum+ux*d;
-  if(dentro(x,z)&&!choca(x,z)&&profundidadCauce(x,z)==0&&Math.hypot(x-CI[0],z-CI[1])>60){{const ob={x,z,radio:1};faroles.push({x,z,r:Math.atan2(ux*lado,uy*lado),ob});obstaculo(ob)}
-   if(++nc%3==0&&faroles.length%2){const e=(a/2-6)*-lado,cx=ax+ux*(acum+18)-uy*e,cz=ay+uy*(acum+18)+ux*e,r=Math.atan2(ux,uy)+(nc%2?.25:-.12)+(nc%4==0?Math.PI:0);if(Math.hypot(cx-inicioFlota[0],cz-inicioFlota[1])>45&&!choca(cx,cz)&&profundidadCauce(cx,cz)==0){const ob={x:cx,z:cz,r,w:9.6,d:21};carros.push({x:cx,z:cz,r,c:carros.length,ob});obstaculo(ob)}}
-   if(nc%4==1){const e=(a/2+9)*lado,bx_=x-uy*lado*3+ux*7,bz=z+ux*lado*3+uy*7;if(!choca(bx_,bz)){const ob={x:bx_,z:bz,radio:2.2};barriles.push({x:bx_,z:bz,r:nc,ob});obstaculo(ob)}}
-   /* guacales de panela, materas y pipetas de gas contra las fachadas */{const e=(a/2+8.5)*lado,l=[guacales,materas,pipetas,materas][nc%4],bx_=ax+ux*(acum-17)-uy*e,bz=ay+uy*(acum-17)+ux*e,ra=l===guacales?3.2:l===materas?1.9:1.6;if(dentro(bx_,bz)&&!choca(bx_,bz)&&!choca(bx_+2,bz+2)&&profundidadCauce(bx_,bz)==0&&Math.hypot(bx_-inicioFlota[0],bz-inicioFlota[1])>14){const ob={x:bx_,z:bz,radio:ra};l.push({x:bx_,z:bz,r:Math.atan2(ux,uy)+nc%3*.2,ob});obstaculo(ob)}}
+  if(dentro(x,z)&&!tapaAcera(x,z)&&profundidadCauce(x,z)==0&&Math.hypot(x-CI[0],z-CI[1])>60&&!enFachada(x,z,14,6.5)){{const ob={x,z,radio:1};faroles.push({x,z,r:Math.atan2(ux*lado,uy*lado),ob});obstaculo(ob)}
+   if(++nc%3==0&&faroles.length%2){const e=(a/2-6)*-lado,cx=ax+ux*(acum+18)-uy*e,cz=ay+uy*(acum+18)+ux*e,r=Math.atan2(ux,uy)+(nc%2?.25:-.12)+(nc%4==0?Math.PI:0);if(Math.hypot(cx-inicioFlota[0],cz-inicioFlota[1])>45&&!tapaAcera(cx,cz)&&!enFachada(cx,cz,24)&&profundidadCauce(cx,cz)==0){const ob={x:cx,z:cz,r,w:9.6,d:21};carros.push({x:cx,z:cz,r,c:carros.length,ob});obstaculo(ob)}}
+   if(nc%4==1){const e=(a/2+9)*lado,bx_=x-uy*lado*3+ux*7,bz=z+ux*lado*3+uy*7;if(!tapaAcera(bx_,bz)&&!enFachada(bx_,bz)){const ob={x:bx_,z:bz,radio:2.2};barriles.push({x:bx_,z:bz,r:nc,ob});obstaculo(ob)}}
+   /* guacales de panela, materas y pipetas de gas contra las fachadas */{const e=(a/2+8.5)*lado,l=[guacales,materas,pipetas,materas][nc%4],bx_=ax+ux*(acum-17)-uy*e,bz=ay+uy*(acum-17)+ux*e,ra=l===guacales?3.2:l===materas?1.9:1.6;if(dentro(bx_,bz)&&!enFachada(bx_,bz)&&!tapaAcera(bx_,bz)&&!choca(bx_+2,bz+2)&&profundidadCauce(bx_,bz)==0&&Math.hypot(bx_-inicioFlota[0],bz-inicioFlota[1])>14){const ob={x:bx_,z:bz,radio:ra};l.push({x:bx_,z:bz,r:Math.atan2(ux,uy)+nc%3*.2,ob});obstaculo(ob)}}
    if(nc%2){escombros.push({x:x+ux*11,z:z+uy*11,r:nc*1.7,s:.8+nc%3*.25})}}
   lado*=-1;acum+=74}acum-=L}}
 const farolG=new Molde().torno('#2c3032',[[1.5,-3],[1.5,.6],[.8,1.4],[.55,3],[.42,26],[.3,33]],0,0,0,{s:10}).barra('#2c3032',.28,[0,32,0],[4,36,0]).barra('#2c3032',.28,[4,36,0],[9,36.4,0]).caja('#3a3f42',5.4,1.1,2.4,10.5,36.4,0).caja('#ffba66',4.2,.5,1.8,10.6,35.7,0,{luz:5,b:.1}).caja('#d8c23a',1.1,3,1.1,0,3.4,0,{b:.1}).geo();

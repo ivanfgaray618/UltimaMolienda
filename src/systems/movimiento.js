@@ -16,34 +16,33 @@ function agachar(){if(!puedePostura())return;if(p.post==1){p.post=0;return}if(!p
 function acostar(){if(!puedePostura()||p.firme===false)return;p.post=p.post==2?0:2;p.barre=null;if(p.post==2&&Math.hypot(p.vx,p.vy)>.6)polvareda(p.x,p.y,6,.8)}
 function avanzarPostura(){if(p.nada||p.moto||p.agarre||p.trepa||p.salva||p.tumbado>0){p.post=0;p.barre=null}const m=p.post||0,b=p.bajo||0;p.bajo=b<m?Math.min(m,b+(b>=1?.055:.1)):Math.max(m,b-(b>1?.05:.09))}
 /* --- Alturas: a qué altura queda el techo en un punto, o null si ahí no hay una casa a la que se pueda subir --- */
-const cubetaTecho={};casas.forEach((q,i)=>{if(q.ruina)return;const l=(q[0]/60|0)+','+(q[1]/60|0);(cubetaTecho[l]=cubetaTecho[l]||[]).push([q[0],q[1],q[2],i*7%3])});
-const centroReal=reales.map(q=>[q.reduce((a,b)=>a+b[0],0)/q.length,q.reduce((a,b)=>a+b[1],0)/q.length]);
-const apoyoReal=reales.map(q=>{const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);return[xs.reduce((a,b)=>a+b,0)/xs.length,ys.reduce((a,b)=>a+b,0)/ys.length]});
-function techoEn(x,y){for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [a,b,r,v] of cubetaTecho[((x/60|0)+i)+','+((y/60|0)+j)]||[]){const u=x-a,w=y-b,c_=Math.cos(r),n=Math.sin(r),X=Math.abs(u*c_-w*n);if(X<18.2&&Math.abs(u*n+w*c_)<20.2)return alturaTerreno(a,b)+(v==2?39.8:(v?44:26)+11*(1-X/22)+1.5)}
- for(let i=0;i<reales.length;i++){const [a,b,c_,d]=cajasReales[i];if(x>a&&x<b&&y>c_&&y<d&&enPoli(x,y,reales[i]))return alturaTerreno(...apoyoReal[i])+45.6}return null}
+function techoEn(x,y){const L=localEn(x,y);if(L){if(L.ruina)return null;const [u,v]=enLocal(L,x,y);return L.y+(L.perfil?L.perfil(u,v):L.alto)}
+ for(let i=0;i<reales.length;i++){const [a,b,c_,d]=cajasReales[i];if(x>a&&x<b&&y>c_&&y<d&&enPoli(x,y,reales[i]))return localReal[i]?localReal[i].y+44.7:alturaTerreno((a+b)/2,(c_+d)/2)+45.6}return null}
+/* Dentro de una sala y por debajo del cielo raso */
+const bajoTecho=(x,y,alt)=>{const L=localEn(x,y);return L&&(L.ruina||alt<L.y+L.techo-3)?L:null},macizo=(x,y,alt=alturaP())=>choca(x,y,true)||!!localEn(x,y)&&!bajoTecho(x,y,alt);
 const alturaP=()=>pisoEn(p.x,p.y)+salto;
 /* ¿Cabe el jugador aquí, a la altura a la que va? Encima de un techo sí. */
-function cabeP(x,y,r=RADIO_JUGADOR,s=salto>2,alt=alturaP()){for(const [a,b] of[[0,0],[r,0],[-r,0],[0,r],[0,-r]]){const X=x+a,Y=y+b;if(!dentro(X,Y))return false;if(choca(X,Y,s)){const h=techoEn(X,Y);if(h===null||alt<h-2.4)return false}}return true}
+function cabeP(x,y,r=RADIO_JUGADOR,s=salto>2,alt=alturaP()){for(const [a,b] of[[0,0],[r,0],[-r,0],[0,r],[0,-r]]){const X=x+a,Y=y+b;if(!dentro(X,Y))return false;const L=localEn(X,Y);if(choca(X,Y,s)||L&&!bajoTecho(X,Y,alt)&&!L.ruina){const h=techoEn(X,Y);if(h===null||alt<h-2.4)return false}}return true}
 /* Lo que sostiene los pies, medido desde el suelo */
-function apoyoP(){const h=choca(p.x,p.y,true)?techoEn(p.x,p.y):null;if(h!==null&&alturaP()>h-3)return h-pisoEn(p.x,p.y);return libre(p.x,p.y,RADIO_JUGADOR)||salto<3&&p.firme!==false&&!vy?0:libre(p.x,p.y,RADIO_JUGADOR,true)?6:0}
+function apoyoP(){const h=macizo(p.x,p.y)?techoEn(p.x,p.y):null;if(h!==null&&alturaP()>h-3)return h-pisoEn(p.x,p.y);return libre(p.x,p.y,RADIO_JUGADOR)||salto<3&&p.firme!==false&&!vy?0:libre(p.x,p.y,RADIO_JUGADOR,true)?6:0}
 /* Al caer pegado a una pared, la pared lo empuja hacia afuera */
 function despegar(){if(cabeP(p.x,p.y))return;let nx=0,ny=0;for(let i=0;i<8;i++){const a=i*.7854;if(!choca(p.x+Math.cos(a)*4,p.y+Math.sin(a)*4,true)){nx+=Math.cos(a);ny+=Math.sin(a)}}const l=Math.hypot(nx,ny);if(l>.1){p.x+=nx/l*.7;p.y+=ny/l*.7}}
 /* ¿Una bala a esa altura choca con lo que hay ahí? Por encima de los techos pasa. */
-function tapaBala(x,y,z_,piso){if(!choca(x,z_,y>piso+7,true))return false;const h=y>piso+20?techoEn(x,z_):null;return h!==null?y<h:y<piso+38}
+function tapaBala(x,y,z_,piso){const L=localEn(x,z_);if(L&&!L.ruina&&y>L.y+L.techo-L.piso)return y<techoEn(x,z_);if(!choca(x,z_,y>piso+7,true))return false;const h=y>piso+20?techoEn(x,z_):null;return h!==null?y<h:y<piso+38}
 /* --- Saltar por encima y trepar --- */
 function intentarTrepar(){let [dx,dy]=direccionPedida();const l=Math.hypot(dx,dy);if(l>.1){dx/=l;dy/=l}else{const a=enIso()?heroeR:th;dx=Math.sin(a);dy=Math.cos(a)}
- const alt=alturaP();let s=0;for(let q=3;q<=8;q+=.5)if(!cabeP(p.x+dx*q,p.y+dy*q,.4,false,alt)){s=q;break}if(!s)return false;const X=p.x+dx*(s+.6),Y=p.y+dy*(s+.6);
- if(!choca(X,Y,true)){/* bajo: lo salva de un envión, o se sube si es muy ancho */for(let q=s+3;q<=s+15;q+=1){const x=p.x+dx*q,y=p.y+dy*q;if(cabeP(x,y,RADIO_JUGADOR,false,alt)&&!chocaAuto(x,y,1.6)){if(!gastar(8,4))return false;empezarSalva('salta',x,y,pisoEn(x,y),26+q*.5|0,dx,dy);return true}if(!libre(x,y,1,true))break}
-  if(!gastar(9,4))return false;empezarSalva('sube',p.x+dx*(s+2.6),p.y+dy*(s+2.6),pisoEn(p.x+dx*(s+2.6),p.y+dy*(s+2.6))+6,30,dx,dy);return true}
- const h=techoEn(X,Y);if(h===null||h<alt+4)return false;if(p.cansa||resistencia()<14){aviso='Sin aliento para trepar';avisoT=60;return true}
- const [nx,ny]=normalMuro(X,Y);if(nx||ny){dx=-nx;dy=-ny}p.trepa={dx,dy,n:0,f:0,x:p.x,y:p.y};p.post=0;recargando=0;vy=0;p.firme=true;sonar('ropa');return true}
+ const alt=alturaP();let s=0;for(let q=3;q<=8;q+=.5)if(!cabeP(p.x+dx*q,p.y+dy*q,.4,false,alt)){s=q;break}if(!s)return false;let e_=.6;while(e_<1.7&&!macizo(p.x+dx*(s+e_),p.y+dy*(s+e_),alt))e_+=.5;const X=p.x+dx*(s+e_),Y=p.y+dy*(s+e_);
+ if(!macizo(X,Y,alt)){/* bajo: lo salva de un envión, o se sube si es muy ancho */let lim=s;while(lim<s+18&&!choca(p.x+dx*lim,p.y+dy*lim,true))lim+=.4;/* nunca más allá del primer muro */for(let q=s+3;q<=Math.min(s+15,lim-1.5);q+=1){const x=p.x+dx*q,y=p.y+dy*q;if(cabeP(x,y,RADIO_JUGADOR,false,alt)&&!chocaAuto(x,y,1.6)){if(!gastar(8,4))return false;empezarSalva('salta',x,y,pisoEn(x,y),26+q*.5|0,dx,dy);return true}if(!libre(x,y,1,true))break}
+  if(lim<s+3.4||!gastar(9,4))return false;empezarSalva('sube',p.x+dx*(s+2.6),p.y+dy*(s+2.6),pisoEn(p.x+dx*(s+2.6),p.y+dy*(s+2.6))+6,30,dx,dy);return true}
+ const h=techoEn(X,Y);if(h===null||h<alt+4||bajoTecho(p.x,p.y,alt))return false;if(p.cansa||resistencia()<14){aviso='Sin aliento para trepar';avisoT=60;return true}
+ const [nx,ny]=normalMuro(X,Y,(x,y)=>macizo(x,y,1e9));if(nx||ny){dx=-nx;dy=-ny}p.trepa={dx,dy,n:0,f:0,x:p.x,y:p.y};p.post=0;recargando=0;vy=0;p.firme=true;sonar('ropa');return true}
 function empezarSalva(tipo,x,y,alt,T,dx,dy){p.salva={tipo,x0:p.x,y0:p.y,a0:alturaP(),x1:x,y1:y,a1:alt,n:0,T,r:Math.atan2(dx,dy),dx,dy,lado:Math.random()<.5?1:-1};p.trepa=null;p.post=0;p.barre=null;vy=0;recargando=0;sonar('ropa')}
 function avanzarSalva(){const g=p.salva;g.n++;const f=Math.min(1,g.n/g.T),s=f*f*(3-2*f),corona=g.tipo!='salta';p.vx=g.dx*.4;p.vy=g.dy*.4;
  /* primero sube y después avanza */const q=corona?Math.max(0,Math.min(1,(f-.42)/.5)):s,h=corona?Math.min(1,f/.62):f;p.x=g.x0+(g.x1-g.x0)*q*(corona?q*(3-2*q)/Math.max(q,1e-6):1);p.y=g.y0+(g.y1-g.y0)*q*(corona?q*(3-2*q)/Math.max(q,1e-6):1);
  const alt=corona?g.a0+(g.a1-g.a0)*h*h*(3-2*h):g.a0+(g.a1-g.a0)*s+Math.sin(f*Math.PI)*4.6;salto=Math.max(0,alt-pisoEn(p.x,p.y));if(f>=1){p.salva=null;vy=0;p.vx=g.dx*(corona?.15:.7);p.vy=g.dy*(corona?.15:.7);p.firme=true;salto=apoyoP();polvareda(p.x,p.y,3,.5)}}
 function soltarPared(imp){const g=p.trepa;p.trepa=null;p.firme=false;vy=imp?.45:-.01;p.vx=-g.dx*(imp?.95:.25);p.vy=-g.dy*(imp?.95:.25)}
 function avanzarTrepa(){const g=p.trepa,[,,av,lat]=direccionPedida(),sube_=av>.1||k[' ']?1:av<-.1?-1:0;g.n++;let X=p.x+g.dx*4.4,Y=p.y+g.dy*4.4;
- /* pegado al muro, a un brazo de distancia */{const d=choca(p.x+g.dx*3,p.y+g.dy*3,true)?-.12:choca(X,Y,true)?0:.2;if(cabeP(p.x+g.dx*d,p.y+g.dy*d,1,true)){p.x+=g.dx*d;p.y+=g.dy*d}}
+ /* pegado al muro, a un brazo de distancia */{const d=macizo(p.x+g.dx*3,p.y+g.dy*3,1e9)?-.12:macizo(X,Y,1e9)?0:.2;if(cabeP(p.x+g.dx*d,p.y+g.dy*d,1,true)){p.x+=g.dx*d;p.y+=g.dy*d}}
  if(lat){const x=p.x-g.dy*-lat*-.16,y=p.y+g.dx*-lat*-.16,h=techoEn(x+g.dx*4.4,y+g.dy*4.4);if(h!==null&&cabeP(x,y,1.6,true)){p.x=x;p.y=y;g.f+=.09}}X=p.x+g.dx*4.4;Y=p.y+g.dy*4.4;p.vx=p.vy=0;
  const h=techoEn(X,Y);if(h===null){if(g.n>20)soltarPared(false);return}
  if(!gastar(sube_>0?.24:.07)||p.cansa){aviso='¡Se te acabaron las fuerzas!';avisoT=70;soltarPared(false);return}

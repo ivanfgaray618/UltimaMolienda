@@ -4,7 +4,7 @@ const lerpAng=(a,b,f)=>a+((((b-a+Math.PI)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Ma
 function girarIso(d){giroMeta+=d*Math.PI/4}
 /* ¿Algo tapa al jugador? Se recorre la línea hacia la cámara y se compara con las alturas de los edificios. */
 function tapado(x,y,h){const s=Math.sin(giroIso),q=Math.cos(giroIso),lejos=Math.hypot(x-CI[0],y-CI[1])<380?230:95,tan=Math.tan(inclIso);
- for(let a=5;a<lejos;a+=4){const X=x+s*a,Y=y+q*a;if(dentro(X,Y)&&h+a*tan<alturaTerreno(X,Y)+(lejos>100?205:62)&&choca(X,Y,true))return 1}
+ for(let a=5;a<lejos;a+=4){const X=x+s*a,Y=y+q*a;if(dentro(X,Y)&&h+a*tan<alturaTerreno(X,Y)+(lejos>100?205:62)&&(choca(X,Y,true)||localEn(X,Y)))return 1}
  for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)for(const [tx,tz] of troncos[((x+s*65)/60+i|0)+','+((y+q*65)/60+j|0)]||[]){const u=tx-x,v=tz-y,a=u*s+v*q;if(a>1&&a<130&&Math.abs(u*q-v*s)<32)return 1}return 0}
 /* Temblor: ruido suave (no senos que se repiten), con peso según el cuadrado del golpe */
 const tablaT=Array.from({length:256},()=>Math.random()*2-1),temblor=(c_,f=17)=>{const x=performance.now()/1000*f+c_*37.3,i=Math.floor(x),u=x-i,s=u*u*(3-2*u);return(tablaT[i&255]*(1-s)+tablaT[i+1&255]*s)*.75+tablaT[(i*3+c_*11)&255]*.25*(1-Math.abs(u*2-1))};
@@ -50,10 +50,10 @@ let anchoP=0,altoP=0,pixelP=0;
 function ajustarLienzo(w,h){if(h!=altoP)escalaPixel=escalaDeseada();if(w!=anchoP||h!=altoP||pixelP!=escalaPixel){anchoP=w;altoP=h;pixelP=escalaPixel;R.setPixelRatio(escalaPixel);R.setSize(w,h,false)}}
 function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLienzo(w,h);C.aspect=w/h;
  const iso=enIso(),hx=ix(p),hz=iy(p),sal=p.psalto===undefined?salto:p.psalto+(salto-p.psalto)*alfa,hy=modo==1?p.alt:p.moto?p.moto.alt:pisoJugador(hx,hz)+sal;UNI.tiempo.value+=dt;sacudida=Math.max(0,sacudida-dt*1.7);
- dibujarMotos();heroe.visible=modo!=2;posarHeroe(hx,hy,hz,dt);if(enPrimera()&&!p.moto||p.fuera||p.enBus)heroe.visible=false;
+ dibujarMotos();dibujarTalleres();dibujarCarrera();heroe.visible=modo!=2;posarHeroe(hx,hy,hz,dt);if(enPrimera()&&!p.moto||p.fuera||p.enBus)heroe.visible=false;
  if(iso){camaraIso(hx,hy,hz,w,h,dt);if(conMando)cursorMando(hx,hy,hz);if(!tactil)miraIso=mirarIso();if(!pausa&&!ruedaAbierta){if(conMando){if(miraMando)th=Math.atan2(miraIso.punto.x-hx,miraIso.punto.z-hz);else if(Math.hypot(p.vx,p.vy)>.08&&!fuego&&!apunta)th=Math.atan2(p.vx,p.vy)}else if(tactil){if(!fuego&&Math.hypot(p.vx,p.vy)>.08)th=Math.atan2(p.vx,p.vy)}else if(miraIso)th=Math.atan2(miraIso.punto.x-hx,miraIso.punto.z-hz)}}
  else if(modo==1){const [cx,cz]=mundo(60,10);C.position.set(cx,p.alt+70,cz);C.up.set(0,1,0);C.lookAt(p.x,p.alt+8,p.y)}
- else if(modo==2){const [cx,cz]=mundo(-33,105),base_=alturaTerreno(cx,cz),sq=sacudida*sacudida*.01;C.position.set(cx,base_+148,cz);C.up.set(0,1,0);C.lookAt(cx+Math.sin(th+sq)*Math.cos(incl),base_+148+Math.sin(incl+sq),cz+Math.cos(th+sq)*Math.cos(incl))}
+ else if(modo==2){const [cx,cz]=mundo(-33,105),base_=nivelPlaza(),sq=sacudida*sacudida*.01;C.position.set(cx,base_+148,cz);C.up.set(0,1,0);C.lookAt(cx+Math.sin(th+sq)*Math.cos(incl),base_+148+Math.sin(incl+sq),cz+Math.cos(th+sq)*Math.cos(incl))}
  else if(plano)camaraPlano(dt);
  else camaraTercera(hx,hy,hz,dt);
  dibujarVista(dt);
@@ -80,4 +80,4 @@ function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLi
  const m=p.moto,d=m?m.g.rotation.y:apunta||cadera>0||iso?th:heroeR,sx=Math.sin(d),sz=Math.cos(d);const lm=m?m.mo.carro?m.mo.l/2+.4:3.6:2;faro.position.set(hx+sx*lm,hy+(m?5:7.4),hz+sz*lm);faro.target.position.set(hx+sx*60,Math.max(pisoEn(hx+sx*60,hz+sz*60),hy-12)+2,hz+sz*60);faro.target.updateMatrixWorld();faro.intensity=modo==0?(m?1.5:linterna?.8*armaActual().luz:0)*(.12+.88*luzNoche):0;faro.angle=m?m.mo.carro?.56:.42:.5;if(plano&&(plano.charla||C.position.distanceTo(plano.foco)<60)){/* luz de relleno junto a la cámara: que se lean las caras */_pd.copy(plano.foco).sub(C.position).setY(0).normalize();faro.position.set(C.position.x-_pd.z*3,C.position.y+3.2,C.position.z+_pd.x*3);faro.target.position.copy(plano.foco);faro.target.updateMatrixWorld();faro.angle=.6;faro.intensity=(.1+.3*luzNoche)*Math.min(plano.charla?3:2,Math.max(1,faro.position.distanceTo(plano.foco)/7))}
  const br=1-luzNoche*.62;for(const x of basicos)x.color.setScalar(br);for(const r of rotulos)r.visible=modo!=2&&Math.hypot(r.position.x-hx,r.position.z-hz)<(iso?260:800);
  uHumo.niebla.value.copy(S.fog.color);humaredas.visible=!iso;cielo.visible=!iso;cielo.position.copy(C.position);uCielo.nubes.value=clima.nubes;actualizarManojos(iso?focoIso.x:hx,iso?focoIso.z:hz,iso?Math.ceil(zoomIso*Math.max(2.4,w/h*1.35)/30)*30+90:950*alcanceVista);
- if(R.setClearColor)R.setClearColor(colorNiebla,1);dibujarModo(dt);if(p.mis){dibujarPersonas(pausa?0:dt);dibujarObjetosM()}dibujarMascotas(pausa?0:dt);if(!pausa)moverTelas(heroe,dt);efectos(camara());renderizar(camara());marcarHUD()}
+ if(R.setClearColor)R.setClearColor(colorNiebla,1);dibujarModo(dt);if(p.mis){dibujarPersonas(pausa?0:dt);dibujarObjetosM()}dibujarMascotas(pausa?0:dt);dibujarLocales(pausa?0:dt);if(!pausa)moverTelas(heroe,dt);efectos(camara());renderizar(camara());marcarHUD()}

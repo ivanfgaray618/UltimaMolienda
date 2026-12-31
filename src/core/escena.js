@@ -137,7 +137,7 @@ function enOtraCalle(x,z,propia,margen=0){for(let j=0;j<MAPA.calles.length;j++){
   for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],dx=q[i][0]-ax,dz=q[i][1]-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-ax-dx*f,z-az-dz*f)<r)return true}}return false}
 function tramosLibres(secciones,lateral,propia){const r=[];let a=[];for(const s of secciones){const [x,z]=puntoSeccion(s,lateral,0);if(enOtraCalle(x,z,propia,1)){if(a.length>1)r.push(a);a=[]}else a.push(s)}if(a.length>1)r.push(a);return r}
 /* Las cuatro cuadras del parque son peatonales: adoquín a nivel, sin andén ni línea. */
-const PEATONALES=new Set(MAPA.calles.map(([,q],i)=>q.every(([x,y])=>{const [a,b]=local(x,y);return a>-100&&a<372&&b>95&&b<485})?i:-1).filter(i=>i>=0));
+const PEATONALES=new Set(MAPA.calles.map(([,q],i)=>q.every(([x,y])=>{const [a,b]=local(x,y);return a>-100&&a<372&&b>95&&b<485})||i==1?i:-1).filter(i=>i>=0));
 function tramos(lineas,agua=false){
  let indice=0;
  for(const [ancho,q] of lineas){

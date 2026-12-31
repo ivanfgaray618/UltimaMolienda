@@ -2,7 +2,8 @@
 const J=document.getElementById('j'),nodo=(tag,css)=>{const n=document.createElement(tag);n.style.cssText=css;J.insertBefore?J.insertBefore(n,caja):J.append(n);return n};
 const base=document.createElement('canvas');base.width=base.height=1400;
 {const g=base.getContext('2d');g.scale(.2,.2);g.fillStyle='#3c5a30';g.fillRect(0,0,W,W);g.lineCap=g.lineJoin='round';
- for(const [lista,col] of [[MAPA.agua,'#4aa3d0'],[MAPA.calles,'#cfc8ba']])for(const [a,q] of lista){g.strokeStyle=col;g.lineWidth=a;g.beginPath();q.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}}
+ for(const [lista,col] of [[MAPA.agua,'#4aa3d0'],[MAPA.calles,'#cfc8ba']])for(const [a,q] of lista){g.strokeStyle=col;g.lineWidth=a;g.beginPath();q.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+ g.fillStyle='#b98a5a';for(const P of PREDIOS)if(!P.e.k){g.beginPath();[[-1,0],[1,0],[1,1],[-1,1]].forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](...deLocal(P,a*P.w/2,-b*P.d)));g.fill()}}
 const panelMapa=nodo('div','');panelMapa.className='mapa-overlay';panelMapa.hidden=true;
 const tarjetaMapa=document.createElement('section');tarjetaMapa.className='mapa-tarjeta';panelMapa.append(tarjetaMapa);
 const encabezadoMapa=document.createElement('header');encabezadoMapa.className='mapa-encabezado';
@@ -15,7 +16,7 @@ const leyendaMapa=document.createElement('div');leyendaMapa.className='mapa-leye
 leyendaMapa.innerHTML='<span><i class="marca-jugador"></i>Tu ubicación</span><span><i class="marca-objetivo"></i>Objetivo actual</span><span><i class="marca-flota"></i>Flota Águila</span><span><i class="marca-iglesia"></i>Iglesia de San Miguel Arcángel</span><span><i class="marca-policia"></i>Estación de Policía · Carrera 7</span>';
 tarjetaMapa.append(leyendaMapa);
 // Google Maps pin projected relative to the church's in-game anchor.
-const estacionPolicia=[iglesia[0]-733,iglesia[1]+325];
+const estacionPolicia=(P=>P?deLocal(P,P.E,16):[iglesia[0]-733,iglesia[1]+325])(PREDIOS.find(P=>P.e.u=='policia'));
 let mapaVisible=false;
 function puntoMapa(g,x,z,color,texto,forma='circle',etiquetaIzquierda=false){
  const px=x*.2,py=z*.2;
@@ -34,6 +35,7 @@ function dibujarMapaGrande(){
  puntoMapa(g,estacionPolicia[0],estacionPolicia[1],'#40b9ff','Policía','square');
  puntoMapa(g,lugares[0][1],lugares[0][2],'#ff9e46','Flota Águila','square');
  for(const s of conTiendas()?tiendas:[])puntoMapa(g,s.x,s.y,s.tipo=='armas'?'#ff5a3a':'#4ad0ff',s.tipo=='armas'?'Armería':'Motos','square');
+ if(conTiendas()){for(const T of talleres)puntoMapa(g,T.x,T.y,'#ffb52e','Taller','square');for(const P of PISTAS)puntoMapa(g,P.ins[0],P.ins[1],'#7fe08a',P.n)}if(carrera){g.strokeStyle='#7fe08a';g.lineWidth=5;g.beginPath();carrera.P.l.forEach(([x,y],i)=>i?g.lineTo(x*.2,y*.2):g.moveTo(x*.2,y*.2));if(carrera.P.vuelta)g.closePath();g.stroke()}
  for(const m of motos)if(m.mia||m.usada)puntoMapa(g,m.x,m.y,'#fff',m.mo.carro?'Tu carro':'Tu moto');
  if(p.mis&&p.mis.sec.foto==1)puntoMapa(g,...pozo(),'#c58bff','Álbum');
  puntoMapa(g,p.x,p.y,'#ff6048','Tú','jugador',true);

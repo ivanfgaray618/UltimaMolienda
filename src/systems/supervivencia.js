@@ -39,9 +39,9 @@ MODOS.super={n:'Supervivencia',dureza:.5,tRevive:260,sangra:.05,vidaRevive:40,ti
   anunciar('Supervivencia · '+(this.etapa+1)+' de '+ETAPAS_S.length,E.n,E.a)},
  surtirYo(){p.armas={machete:true};p.rar={};p.mun={};p.carg={};darArma('pistola',72);p.rar.pistola=0;elegirArma('pistola')},
  /* --- En línea --- */
- inicioRed(c_){return{...this.datoRed(),lugar:combs.indexOf(c_)+1}},
+ inicioRed(c_){return{...this.datoRed(),lugar:combs.indexOf(c_)+1,en:c_.tarde?[r1(c_.x),r1(c_.y)]:0}},
  datoRed(){return{k:'super',et:this.etapa,est:this.est,ra:this.radio||0,tR:this.tR||0,refs:this.refs.map(f=>f?[r1(f.x),r1(f.y),r2(f.r),f.abierta?1:0]:0)}},
- recibirInicio(d){this.recibir(d,true);const [x,y]=this.refs[0]?this.refs[0].M(-9+ent(d.lugar,0,3)*6,6):inicioFlota;p.x=p.px=x;p.y=p.py=y;if(this.refs[0])th=this.refs[0].r+Math.PI;this.surtirYo()},
+ recibirInicio(d){this.recibir(d,true);const [x,y]=this.refs[0]?this.refs[0].M(-9+ent(d.lugar,0,3)*6,6):inicioFlota;p.x=p.px=x;p.y=p.py=y;if(this.refs[0])th=this.refs[0].r+Math.PI;this.surtirYo();if(Array.isArray(d.en)){p.x=p.px=pos(d.en[0]);p.y=p.py=pos(d.en[1]);const id=ETAPAS_S[this.etapa].arm[0];darArma(id,ARMAS[id].reserva);p.rar[id]=0;elegirArma(id)}},
  recibir(d,nuevo){const et=ent(d.et,0,3),cambia=nuevo||et!==this.etapa,v=this.refs;this.refs=lista(d.refs,2).map(q=>{if(!Array.isArray(q))return null;const x=pos(q[0]),y=pos(q[1]),i=v.findIndex(f=>f&&Math.hypot(f.x-x,f.y-y)<3);let f;if(i>=0){f=v[i];v[i]=null}else f=hacerRefugio(x,y,[x,y,num(q[2],-9,9)]);abrirPuerta(f,!!q[3]);return f});for(const f of v)quitarRefugio(f);this.etapa=et;this.est=d.est=='camino'?'camino':'dentro';this.radio=ent(d.ra,0,2);this.tR=num(d.tR,0,1e5);
   if(cambia){limpiarEspeciales();const E=ETAPAS_S[et];anunciar('Supervivencia · '+(et+1)+' de '+ETAPAS_S.length,E.n,E.a);const f=this.refs[0];if(!nuevo&&f&&!p.fuera){if(!f.dentro(p.x,p.y)){[p.x,p.y]=f.M(azarE(-10,10),5);p.px=p.x;p.py=p.y;salto=vy=0}p.h=Math.max(50,p.h);if(!p.armas.pistola)this.surtirYo()}}},
  estadoRed(){return[this.tR||0,this.radio||0]},verEstado(a){if(Array.isArray(a)){this.tR=num(a[0],0,1e5);this.radio=ent(a[1],0,2)}},

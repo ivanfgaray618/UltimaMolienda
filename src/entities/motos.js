@@ -1,6 +1,6 @@
 /* Vehículos en marcha: física de motos y carros (agarre lateral, pendiente, saltos, choques), tráfico, robo y chatarra. */
 let motos=[];
-function nuevaMoto(id,x,y,r,op={}){const mo=MODELOS_MOTO[id],color=op.color||mo.color,m={id,mo,x,y,r,vx:0,vy:0,vz:0,alt:pisoEn(x,y),giro:0,incl:0,cab:0,rueda:0,salud:100,mia:false,g:construirMoto(id,color),...op};motos.push(m);return m}
+function nuevaMoto(id,x,y,r,op={}){const mo=moDe(id,op.per),color=op.color||mo.color,m={id,mo,x,y,r,vx:0,vy:0,vz:0,alt:pisoEn(x,y),giro:0,incl:0,cab:0,rueda:0,salud:100,mia:false,g:construirMoto(id,color,op.per),...op};motos.push(m);return m}
 const COLORES_MOTO=['#b3261e','#1f4fa8','#1c1e20','#d0a020','#2f5d50','#d8d8d2'],COLORES_AUTO=['#e2e2dc','#17191c','#7a1a1e','#8f979c','#1f3a5a','#5a4a3a'];
 const colorDe=(id,i)=>id=='taxi'?'#f2c21a':id=='raptor'?['#1f4f9c','#c2561a','#17191c'][i%3]:MODELOS_MOTO[id].carro&&id!='willys'?COLORES_AUTO[i%6]:id=='willys'?['#4a5a34','#8a2a20','#2a4a6a'][i%3]:COLORES_MOTO[i*5%6];
 /* Distancia desde un punto hasta la carrocería (0 = encima o dentro) */
@@ -19,8 +19,8 @@ function poblarMotos(){for(const m of motos){S.remove(m.g);if(m.piloto)S.remove(
 const adelante=r=>[Math.sin(r),Math.cos(r)];
 function moverMoto(m,gas,dirG,fmano){
  const [fx,fz]=adelante(m.r),mo=m.mo,todo=mo.tipo=='trocha'||mo.todoterreno,x0=m.x,y0=m.y;let vf=m.vx*fx+m.vy*fz,vl=m.vx*fz-m.vy*fx;const suelo=pisoEn(m.x,m.y),toca=m.alt<=suelo+.12;
- const fz_=cajaDeCambios(m,vf,gas);if(toca){if(gas>0)vf+=mo.acel*gas*fz_*Math.max(0,1-vf/(mo.max*(m.salud<35?.72:1)));else if(gas<0)vf=vf>.05?vf-.036:Math.max(-.35,vf-.012);
-  vf-=pendienteEn(m.x,m.y,fx,fz)*.034;vf*=fmano?.982:gas?.997:.99;const calle=dentro(m.x,m.y)&&grid[idx(m.x,m.y)]==2;if(!calle&&!todo)vf*=.991;if(enAgua(m.x,m.y)){vf*=.95;if(aguaEn(m.x,m.y)>4.5){vf*=.9;m.salud-=.22;if(p.moto===m&&t%60==0){aviso='El motor se está ahogando';avisoT=60}}}vl*=fmano?.968:calle||todo?mo.agarre:mo.agarre+.09;
+ const fz_=cajaDeCambios(m,vf,gas);if(toca){if(gas>0)vf+=mo.acel*gas*fz_*Math.max(0,1-vf/(mo.max*(m.salud<35?.72:1)));else if(gas<0)vf=vf>.05?vf-(mo.freno||.036):Math.max(-.35,vf-.012);
+  vf-=pendienteEn(m.x,m.y,fx,fz)*.034;vf*=fmano?.982:gas?.997:.99;/* casi quieta y sin acelerar: el pie la sostiene en la loma */if(!gas&&Math.abs(vf)<.12)vf=0;const calle=dentro(m.x,m.y)&&grid[idx(m.x,m.y)]==2;if(!calle&&!todo)vf*=.991;if(enAgua(m.x,m.y)){vf*=.95;if(aguaEn(m.x,m.y)>4.5){vf*=.9;m.salud-=.22;if(p.moto===m&&t%60==0){aviso='El motor se está ahogando';avisoT=60}}}vl*=fmano?.968:calle||todo?mo.agarre:mo.agarre+.09;
   const k_=Math.min(1,Math.abs(vf)/.55)*(1-Math.min(.55,Math.abs(vf)/mo.max*.55))*(fmano?1.55:1);m.r-=m.giro*mo.giro*k_*Math.sign(vf||1)}
  m.giro+=(dirG-m.giro)*.13;const [nx,nz]=adelante(m.r);
  if(toca){m.vx=nx*vf+nz*vl;m.vy=nz*vf-nx*vl}
@@ -43,7 +43,8 @@ function bajarMoto(volar){const m=p.moto;if(!m)return;const [fx,fz]=adelante(m.r
 function tumbarPiloto(m){const q=m.piloto,[fx,fz]=adelante(m.r),la=m.mo.carro?m.mo.w/2+3:4,c_={x:m.x+fz*la,y:m.y-fx*la,r:m.r,civil:true,huye:600,sin:[],h:1};if(!libre(c_.x,c_.y,2)){c_.x=m.x;c_.y=m.y}q.m.visible=true;vivos.set(c_,q.m);civ.push(c_);m.piloto=null;m.vx=m.vy=0;p.fama=(p.fama||0)+1;sonar('carne',m.x,m.y);polvareda(c_.x,c_.y,6);pausaGolpe(3);ruidoCerca(260,m.x,m.y)}
 function avanzarMotos(){
  for(let i=motos.length-1;i>=0;i--){const m=motos[i];m.px=m.x;m.py=m.y;m.palt=m.alt;m.pr=m.r;
-  if(redMoto(m));else if(m.piloto){const q=m.piloto,L=q.via;let a=L[q.i],b=L[q.i+q.d];if(!b){q.d*=-1;q.s=0;b=L[q.i+q.d];if(!b)continue}const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l,dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy),frena=d<34&&(dx*ux+dy*uy)/(d||1)>.55&&!p.moto;
+  if(m.mo.blin&&m.sal0>m.salud&&m.sal0-m.salud<90)m.salud+=(m.sal0-m.salud)*m.mo.blin;m.sal0=m.salud;
+  if(redMoto(m));else if(m.corre)correrRival(m);else if(m.piloto){const q=m.piloto,L=q.via;let a=L[q.i],b=L[q.i+q.d];if(!b){q.d*=-1;q.s=0;b=L[q.i+q.d];if(!b)continue}const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l,dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy),frena=d<34&&(dx*ux+dy*uy)/(d||1)>.55&&!p.moto;
    if(q.apura>0)q.apura--;q.va=(q.va||0)+((frena?0:q.v*(q.apura>0?1.7:1))-(q.va||0))*.06;m.rueda+=q.va/(m.mo.carro?m.g.userData.q.r:RADIO_RUEDA);q.s+=q.va/l;if(q.s>=1){q.i+=q.d;q.s=0}
    const ca=m.mo.carro?7.5:6,tx=a[0]+ux*q.s*l-uy*ca,ty=a[1]+uy*q.s*l+ux*ca;m.x+=(tx-m.x)*.12;m.y+=(ty-m.y)*.12;if(Math.hypot(tx-m.x,ty-m.y)>60){m.x=tx;m.y=ty}const r=Math.atan2(ux,uy);let dr=((r-m.r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;m.r+=dr*.07;m.giro+=(Math.max(-1,Math.min(1,-dr*2.5))-m.giro)*.1;m.incl+=((m.mo.carro?Math.atan(pendienteEn(m.x,m.y,uy,-ux)):-dr*.5)-m.incl)*.1;m.alt=pisoEn(m.x,m.y);m.cab+=(-Math.atan(pendienteEn(m.x,m.y,ux,uy))-m.cab)*.2;m.vf=q.va;
    if(distVeh(m,p.x,p.y)<(m.mo.carro?1.6:3)&&q.va>.5&&!p.moto){lastimar(m.mo.carro?24:14);p.vx=ux*1.2;p.vy=uy*1.2;sacudir(.4);q.va=0;aviso='¡Te atropellaron!';avisoT=80}if(t%9==0&&d<250)humoEscape(m)}
@@ -51,9 +52,9 @@ function avanzarMotos(){
   if(m.salud<40&&t%6==0)humo(m.x,m.alt+4,m.y,{color:m.salud<18?'#1c1a18':'#77736c',tam:1.6});if(m.salud<18&&t%3==0)llama(m.x,m.alt+3,m.y,.7);if(m.salud<18)m.salud-=.05;
   if(m.salud<=0&&(!enRedCliente()||m.revienta)){redExplota(m);const [fx,fz]=adelante(m.r);if(p.moto===m){bajarMoto(true);lastimar(12)}if(m.piloto)tumbarPiloto(m);motos.splice(i,1);explotar(m.x,m.alt,m.y);incendiar(m.x,m.y,m.mo.carro?12:9,m.mo.carro?520:300);if(!enRedCliente())danoArea(m.x,m.y,m.mo.carro?44:34,m.mo.carro?24:18);
    /* queda el casco quemado y las ruedas salen rodando */const u=m.g.userData;for(const r of u.ruedas){if(m.mo.carro&&Math.random()<.4)continue;r.updateWorldMatrix(true,false);const q=new THREE.Mesh(r.geometry,matQuemado);q.castShadow=true;const w=new THREE.Vector3().setFromMatrixPosition(r.matrixWorld);r.visible=false;resto(q,w.x,w.y,w.z,(w.x-m.x)*azarE(.05,.12)+azarE(-.2,.2),azarE(.5,1.1),(w.z-m.y)*azarE(.05,.12)+azarE(-.2,.2),700,1.3)}
-   m.g.traverse(q=>{if(q.isMesh)q.material=matQuemado});m.cae=m.mo.carro?0:1.35;m.g.position.y=pisoEn(m.x,m.y)-(m.mo.carro?.7:-.4);m.g.rotation.set(m.cab+(m.cabeceo||0)*.4,m.r,0);u.incl.rotation.z=m.cae;m.vx=m.vy=undefined;chatarra.push(m);if(chatarra.length>6)S.remove(chatarra.shift().g)}}}
+   m.g.traverse(q=>{if(q.userData.sinQuemar)q.visible=false;else if(q.isMesh)q.material=matQuemado});m.cae=m.mo.carro?0:1.35;m.g.position.y=pisoEn(m.x,m.y)-(m.mo.carro?.7:-.4);m.g.rotation.set(m.cab+(m.cabeceo||0)*.4,m.r,0);u.incl.rotation.z=m.cae;m.vx=m.vy=undefined;chatarra.push(m);if(chatarra.length>6)S.remove(chatarra.shift().g)}}}
 /* Conducción del jugador */
-function conducir(gas,dirG,fmano){const m=p.moto,vel=moverMoto(m,gas,dirG,fmano);if(!p.moto)return;p.x=m.x;p.y=m.y;p.vx=m.vx;p.vy=m.vy;salto=0;
+function conducir(gas,dirG,fmano){if(carrera&&carrera.est=='cuenta'){gas=dirG=0;fmano=true}const m=p.moto,vel=moverMoto(m,gas,dirG,fmano);if(!p.moto)return;p.x=m.x;p.y=m.y;p.vx=m.vx;p.vy=m.vy;salto=0;
  if(vel>m.mo.max*.85&&t%4==0&&!AJ.movimiento)estela(m.g,'#ff5a2a',12,.2);if(t%7==0)humoEscape(m);sonarMotor(Math.min(1,(m.rpm||0)*.72+vel/m.mo.max*.28)*(m.mo.carro?.7:1),m.mo.carro);if(vel>1)ruidoCerca(130);
  if(vel>.55)for(const c_ of combs){if(c_.estado=='muerto'||c_.rueda>0||t-(c_.tAtr||0)<40||distVeh(m,c_.x,c_.y)>(m.mo.carro?2:3.2))continue;c_.tAtr=t;danarDe(c_,vel*38,yo,null,false,m.vx/vel,m.vy/vel);if(!c_.remoto){c_.vx=m.vx*.8;c_.vy=m.vy*.8}m.salud-=2;sacudir(.22)}
  if(vel>.55)for(const e of z){const dx=e.x-m.x,dy=e.y-m.y,d=Math.hypot(dx,dy);if(d<24&&distVeh(m,e.x,e.y)<(m.mo.carro?2:3.6)&&!(e.golpe>0)){herir(e,vel*5.5,{parte:vel>1.5?'pierna':'torso',limbo:Math.random()<.5?0:2,punto:new THREE.Vector3(e.x,m.alt+5,e.y)},m.vx/vel,m.vy/vel,vel*1.7);m.vx*=m.mo.carro?.95:.86;m.vy*=m.mo.carro?.95:.86;m.salud-=m.mo.carro?.9:2.2;sacudir(.22);pausaGolpe(2)}}}

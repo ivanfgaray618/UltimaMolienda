@@ -30,7 +30,7 @@ function avanzarInfectados(){if(enRedCliente())return moverReplicas();if(p.sinAg
   let s=0,ux=0,uy=0;const cojo=(e.sin[0]?1:0)+(e.sin[2]?1:0),freno=[1,.55,.28][cojo]*(e.repta?.5:1),F=(e.anda||0)*(T_.rapido?.42:.62)+e.fase,tiron=T_.rapido?1:.45+.87*Math.abs(Math.sin(F));
   if(e.est=='persigue'){if(--e.memo<0||q>700){e.est='busca';e.alerta=false;e.espera2=0;e.memo=420}
    const tx=e.visto>0||q<30?p.x:e.tx,ty=e.visto>0||q<30?p.y:e.ty,X=tx-e.x,Y=ty-e.y,d=Math.hypot(X,Y)||1;if(e.visto>0){e.tx=p.x;e.ty=p.y}else if(d<9&&q>30){e.est='busca';e.alerta=false;e.espera2=60;e.memo=420}
-   ux=X/d;uy=Y/d;const junto=p.moto&&p.moto.mo.carro?distVeh(p.moto,e.x,e.y)<=2.6:q<=7.5;if(!junto)s=e.v*.3*freno*tiron*(enAgua(e.x,e.y)?.45:1);
+   ux=X/d;uy=Y/d;{const w=porPuerta(e.x,e.y,tx,ty);if(w){const a=w[0]-e.x,b=w[1]-e.y,l=Math.hypot(a,b)||1;ux=a/l;uy=b/l}}const junto=p.moto&&p.moto.mo.carro?distVeh(p.moto,e.x,e.y)<=2.6:q<=7.5;if(!junto)s=e.v*.3*freno*tiron*(enAgua(e.x,e.y)?.45:1);
    if(T_.rapido){/* corren a lo loco y se cansan */e.aire=(e.aire===undefined?420:e.aire)-1;if(e.aire<0){s*=.42;if(e.aire<-150)e.aire=420}}
    if(q<16&&q>8&&e.visto>0&&!cojo&&!e.repta&&!p.agarre&&!(p.sinAgarre>0)&&salto<4&&!p.moto&&!p.nada&&!(e.golpe>0)&&!(e.sin[1]&&e.sin[3])&&e.tipo!='terminal'&&e.v>.3&&Math.random()<.012){e.salta=15;e.r=Math.atan2(dx,dy);sonar('grunido',e.x,e.y)}}
   else if(T_.quieto){/* el acechador espera inmóvil */}

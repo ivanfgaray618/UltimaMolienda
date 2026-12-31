@@ -3,7 +3,7 @@
    Todo el mundo comparte estos uniformes; cada fotograma los actualizan render.js, luces.js y clima.js. */
 const SOL=new THREE.Vector3(-220,135,-240).normalize();
 const UNI={jugador:{value:new THREE.Vector3()},oclusion:{value:0},radioOcl:{value:26},noche:{value:0},tiempo:{value:0},colorSol:{value:new THREE.Color('#ff9a4a')},viento:{value:1},
- mojado:{value:0},lluvia:{value:0},reflejo:{value:null},matReflejo:{value:new THREE.Matrix4()},conReflejo:{value:0},corte:{value:new THREE.Vector4(0,0,0,1)},contraluz:{value:new THREE.Color('#5a6a90')},agua:{value:new THREE.Vector2(-1e5,0)}};
+ mojado:{value:0},lluvia:{value:0},reflejo:{value:null},matReflejo:{value:new THREE.Matrix4()},conReflejo:{value:0},corte:{value:new THREE.Vector4(0,0,0,1)},contraluz:{value:new THREE.Color('#5a6a90')},agua:{value:new THREE.Vector2(-1e5,0)},sala:{value:new THREE.Vector4()},salaT:{value:new THREE.Vector4()},salaC:{value:new THREE.Vector2()},hueco:{value:null}};
 /* Sombras suaves con penumbra variable (PCSS): busca qué tapa la luz y difumina más cuanto más lejos está.
    Usa 14 lecturas en vez de las 25 del filtro original, así que también es más rápido. */
 {const k='shadowmap_pars_fragment',t_=THREE.ShaderChunk[k],i=t_.indexOf('float getShadow('),j=t_.indexOf('vec2 cubeToUV(');
@@ -72,7 +72,7 @@ function vestir(mat,{tipo='estuco',esc=.06,fue=1,man=.35,mundo=false,charcos=fal
  mat.extensions={derivatives:true};if(env){mat.envMapIntensity=env;mat.envMap=ENTORNO;conEntorno.push(mat)}
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{uRel:{value:relieve(tipo)},uTierra:{value:relieve('piedra')},uRuido:{value:relieve('nube')},uLadri:{value:relieve('ladrillo')},uEsc:{value:esc},uFue:{value:fue},uMan:{value:man},uJug:UNI.jugador,uOcl:UNI.oclusion,uRad:UNI.radioOcl,uNoche:UNI.noche,uTiempo:UNI.tiempo,uSol:{value:SOL},uColSol:UNI.colorSol,uBrote:{value:new THREE.Color(brote||'#000')},uViento:UNI.viento,
-   uMojado:UNI.mojado,uLluvia:UNI.lluvia,uReflejo:UNI.reflejo,uMatRef:UNI.matReflejo,uConRef:UNI.conReflejo,uCorte:UNI.corte,uContraluz:UNI.contraluz,uAgua:UNI.agua});
+   uMojado:UNI.mojado,uLluvia:UNI.lluvia,uReflejo:UNI.reflejo,uMatRef:UNI.matReflejo,uConRef:UNI.conReflejo,uCorte:UNI.corte,uContraluz:UNI.contraluz,uAgua:UNI.agua,uSala:UNI.sala,uSalaT:UNI.salaT,uSalaC:UNI.salaC,uHueco:UNI.hueco});
   sh.vertexShader=cab+`varying vec3 vPm,vNm,vWm;uniform float uTiempo,uViento;
 #ifndef REL_MUNDO
 varying mat3 vRm;
@@ -136,7 +136,7 @@ reflectedLight.directDiffuse+=piel_*directLight.color*material.diffuseColor*(max
 #ifdef BROTE
 {float t_=pow(saturate(dot(geometry.viewDir,-normalize(directLight.direction+geometry.normal*.3))),2.);reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*uBrote*t_*.8;}
 #endif`);
-  sh.fragmentShader=cab+`varying vec3 vPm,vNm,vWm;uniform sampler2D uRel,uTierra,uRuido,uLadri,uReflejo;uniform float uEsc,uFue,uMan,uOcl,uRad,uNoche,uTiempo,uMojado,uLluvia,uConRef;uniform vec3 uJug,uSol,uColSol,uBrote,uContraluz;uniform vec4 uCorte;uniform vec2 uAgua;uniform mat4 uMatRef;
+  sh.fragmentShader=cab+`varying vec3 vPm,vNm,vWm;uniform sampler2D uRel,uTierra,uRuido,uLadri,uReflejo;uniform float uEsc,uFue,uMan,uOcl,uRad,uNoche,uTiempo,uMojado,uLluvia,uConRef;uniform vec3 uJug,uSol,uColSol,uBrote,uContraluz;uniform vec4 uCorte,uSala,uSalaT;uniform vec2 uAgua,uSalaC;uniform sampler2D uHueco;uniform mat4 uMatRef;
 #ifndef REL_MUNDO
 varying mat3 vRm;
 #endif
@@ -156,7 +156,13 @@ varying float vCapa;
 #endif
 float charco_=0.,piel_=0.,pelo_=0.,cuero_=0.,humedo_=0.,rug_=0.,alt_=.5;vec3 brillo_=vec3(0.),pert_=vec3(0.);
 `+GLSL_RUIDO+sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',luz).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+#ifdef SUELO
+if(texture2D(uHueco,vWm.xz/7000.).r>.5)discard;/* bajo las casas no hay loma que se meta en la sala */
+#endif
 #ifdef OCULTA
+if(uSalaT.w>.01){vec2 e_=vWm.xz-uSala.xy,q_=vec2(e_.x*uSala.z-e_.y*uSala.w,e_.x*uSala.w+e_.y*uSala.z);float h_=vWm.y-uSalaT.z;
+ if(h_>2.6&&abs(q_.x)<uSalaT.x+4.&&q_.y<11.&&q_.y>-uSalaT.y-5.){bool pared_=abs(q_.x)>uSalaT.x-3.||q_.y>-3.||q_.y<-uSalaT.y+3.;float cer_=dot(vec2(q_.x/uSalaT.x,(q_.y+uSalaT.y*.5)/(uSalaT.y*.5)),uSalaC);
+  if(h_>(pared_&&cer_>.25?2.6:13.5)&&uSalaT.w>bayer8(gl_FragCoord.xy)+.01)discard;}}
 if(dot(uCorte,vec4(vWm,1.))<0.)discard;
 if(uOcl>.01&&vWm.y>uJug.y-3.){vec3 j_=(viewMatrix*vec4(uJug,1.)).xyz,f_=-vViewPosition;
  vec2 d_=isOrthographic?f_.xy-j_.xy:f_.xy*(j_.z/min(f_.z,-.01))-j_.xy;float cerca_=smoothstep(4.,12.,f_.z-j_.z);

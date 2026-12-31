@@ -19,7 +19,7 @@ function pintarTienda(){const s=tiendaAbierta;panelT.innerHTML='<section><header
  if(s.tipo=='armas'){for(const id of ORDEN_ARMAS){const a=ARMAS[id];if(id=='machete')continue;if(!p.armas[id])fila(iconos[id],a.n,'Daño '+(a.lanza?'en área':(a.dano*(a.perd||1)).toFixed(1))+(a.auto?' · automática':''),a.precio,'Comprar',()=>{darArma(id);return a.n+' en tu arsenal.'});else fila(iconos[id],'Munición: '+a.n,'Tienes '+(p.mun[id]+p.carg[id])+' · paquete de '+a.paq,a.bala,'Comprar',()=>{p.mun[id]+=a.paq;return'+'+a.paq+' para '+a.n+'.'})}
   {const d=document.createElement('article');d.className='taller-t';d.innerHTML='<div><b>Taller</b><small>Miras, silenciadores, cargadores y camuflajes para tus armas</small></div>';const b=document.createElement('button');b.textContent='Personalizar';b.onclick=()=>abrirTaller(true);d.append(b);l.prepend(d)}
   fila('','Botiquín','Recupera 50 de salud',80,'Comprar',()=>{p.h=Math.min(100,p.h+50);return'Te sientes mejor.'})}
- else{for(const id in MODELOS_MOTO){const m=MODELOS_MOTO[id];fila(fotoVehiculo(id),m.n,'Máx. '+Math.round(m.max*43)+' km/h · '+(m.carro?m.todoterreno?'carro, sirve en trocha':'carro':{calle:'urbana',clasica:'estable',trocha:'agarra en tierra',deportiva:'la más rápida',naked:'ágil',scooter:'liviana'}[m.tipo]),m.precio,'Comprar',()=>{const fx=Math.sin(s.r),fz=Math.cos(s.r);nuevaMoto(id,s.x+fx*(m.carro?10:6)+fz*(m.carro?20:9),s.y+fz*6-fx*(m.carro?20:9)+(m.carro?fz*4:0),s.r+Math.PI/2,{mia:true});return m.n+' te espera afuera.'})}
+ else{for(const id in MODELOS_MOTO){const m=MODELOS_MOTO[id];fila(fotoVehiculo(id),m.n,'Máx. '+Math.round(m.max*43)+' km/h · '+(m.carro?m.todoterreno?'carro, sirve en trocha':'carro':{calle:'urbana',clasica:'estable',trocha:'agarra en tierra',deportiva:'la más rápida',naked:'ágil',scooter:'liviana'}[m.tipo]),m.precio,'Comprar',()=>{const fx=Math.sin(s.r),fz=Math.cos(s.r);const n=nuevaMoto(id,s.x+fx*(m.carro?10:6)+fz*(m.carro?20:9),s.y+fz*6-fx*(m.carro?20:9)+(m.carro?fz*4:0),s.r+Math.PI/2,{mia:true});guardarGaraje(n);return m.n+' te espera afuera.'})}
   const m=motos.find(q=>q.usada&&q.salud<95&&Math.hypot(q.x-s.x,q.y-s.y)<70);if(m)fila('','Reparar '+m.mo.n,'Estado '+Math.max(0,m.salud|0)+' %',120,'Reparar',()=>{m.salud=100;return'Quedó como de fábrica.'})}
  cr.focus()}
 /* Las fotos del catálogo se toman la primera vez que se abre la tienda */
@@ -30,7 +30,7 @@ function fotoVehiculo(id){if(fotosMoto[id])return fotosMoto[id];const mo=MODELOS
 function interaccion(){if(pausa||p.entra||plano)return null;if(modo==2)return{txt:'Bajar (E)',f:bajarCampanario};if(modo!=0)return null;
  if(p.agarre)return{txt:'¡Sacúdetelo! Pulsa rápido (E)',f:forcejear};
  if(p.trepa||p.salva||salto>9&&!p.nada)return null;
- if(p.enBus||p.fuera)return null;if(p.moto)return Math.hypot(p.moto.vx,p.moto.vy)<1.1?{txt:'Bajarte (E)',f:()=>bajarMoto()}:null;
+ if(p.enBus||p.fuera)return null;if(p.hace&&enHistoria())return{txt:p.hace.txt,f:()=>p.hace=null};{const q=interaccionCarrera()||interaccionTaller();if(q)return q}if(p.moto)return Math.hypot(p.moto.vx,p.moto.vy)<1.1?{txt:'Bajarte (E)',f:()=>bajarMoto()}:null;
  
  if(!enHistoria()){const q=interaccionModo();if(q||incapaz())return q}
  {const q=interaccionMision();if(q)return q}
@@ -38,7 +38,8 @@ function interaccion(){if(pausa||p.entra||plano)return null;if(modo==2)return{tx
  const s=conTiendas()&&tiendas.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<12);if(s&&!p.robando&&(!m||Math.hypot(s.x-p.x,s.y-p.y)<=d+1))return{txt:(s.tipo=='armas'?'Entrar a la armería':'Ver vehículos')+' (E)',f:()=>abrirTienda(s)};
  if(m){if(m.piloto)return{txt:m.mo.carro?'Bajar al conductor (E)':'Bajar al motociclista (E)',f:()=>{tumbarPiloto(m);subirse(m)}};if(m.mia||m.usada)return{txt:(m.rosa?'Subirte al Willys de Rosa':(m.mo.carro?'Subirte: ':'Subirte a la ')+m.mo.n)+' (E)',f:()=>subirse(m)};return{txt:p.robando===m?'Haciendo puente… '+Math.round(p.robo/80*100)+' %':(m.mo.carro?'Robar: ':'Robar la ')+m.mo.n+' (E)',f:()=>{if(p.robando===m)return;p.robando=m;p.robo=0;if(m.alarma){m.alarma=false;sonar('alarma',m.x,m.y);aviso='¡La alarma! Vienen hacia ti';avisoT=120;ruidoCerca(480,m.x,m.y)}}}}
  {const q=animalCerca();if(q&&!alPie())return{txt:'Acariciar'+(NOMBRE_M[q.id]?' a '+NOMBRE_M[q.id]:'')+' (E)',f:()=>acariciar(q)}}
- return enHistoria()&&alPie()?{txt:'Subir al campanario (E)',f:()=>{modo=1;sube=0;p.alt=alturaTerreno(p.x,p.y)}}:null}
+ {const q=interaccionVestidor()||interaccionLocal();if(q)return q}
+ return enHistoria()&&alPie()?{txt:'Subir al campanario (E)',f:()=>{modo=1;sube=0;p.alt=nivelPlaza()}}:null}
 const conTiendas=()=>enHistoria()||tipoJuego=='libre';
 function accion(){if(p.enBus)return modoJ().bajar();if(!pausa&&forcejear())return;const q=interaccion();if(q)q.f()}
 function avanzarRobo(){const m=p.robando;if(!m)return;if(distVeh(m,p.x,p.y)>11||p.moto||m.salud<=0){p.robando=null;return}p.robo++;if(t%6==0)rebotar(m.x,m.alt+3.4,m.y);if(p.robo>=80)montar(m)}

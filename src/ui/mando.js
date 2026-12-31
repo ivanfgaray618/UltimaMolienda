@@ -44,7 +44,7 @@ function leerMando(dt){const g=mandoActual();if(!g||document.hidden)return;
  const capa=capaActiva();
  if(capa){palanca.gas=0;fuego=derecho=false;const dx=antesM.girarD?1:antesM.girarI?-1:Math.abs(x)>.55?Math.sign(x):0,dy=antesM.agachar?1:antesM.linterna?-1:Math.abs(y)>.55?Math.sign(y):0,d=Math.abs(x)>Math.abs(y)&&dx?dx+',0':dy?'0,'+dy:dx?dx+',0':'';
   if(d!=repDir){repDir=d;repM=.38;if(d)navegar(...d.split(',').map(Number))}else if(d&&(repM-=dt)<0){repM=.11;navegar(...d.split(',').map(Number))}
-  if(typeof girarPrevia=='function')girarPrevia(rx*dt*3);if(tallerV.activa)tallerV.metaG+=rx*dt*3;
+  if(typeof girarPrevia=='function')girarPrevia(rx*dt*3);if(tallerV.activa)tallerV.metaG+=rx*dt*3;if(tallerA.activa)tallerA.metaG-=rx*dt*3;
   if(pul.saltar){const a=document.activeElement;if(a&&capa.contains(a)&&a!==document.body)a.click();else enfocarPrimero(capa)}if(pul.esquivar||(pul.menu&&pantallaActual!='titulo'))atras();else if(pul.mapa&&mapaVisible)cerrarMapa();if(pul.rueda)pestana(-1);if(pul.siguiente)pestana(1);return}
  repDir='';if(pausa)return;
  if(ruedaAbierta){const l=Math.hypot(rx,ry)>.3?[rx,ry]:[x,y];if(Math.hypot(...l)>.3){rx_=l[0]*90;ry_=l[1]*90;moverRueda(0,0)}if(sol_.rueda)cerrarRueda();return}

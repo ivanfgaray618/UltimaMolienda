@@ -38,7 +38,7 @@ function calcularRuta(x0,y0,x1,y1){const a=nodoCerca(x0,y0),b=nodoCerca(x1,y1),N
  const r=[];for(let i=b;i>=0;i=de[i])r.push(redVial.n[i]);if(r[r.length-1]!==redVial.n[a])return[];r.push([x0,y0]);r.reverse();r.push([x1,y1]);
  /* si el primer nodo queda atrás, se salta */if(r.length>3){const [q,s,u]=r;if((s[0]-q[0])*(u[0]-s[0])+(s[1]-q[1])*(u[1]-s[1])<0&&Math.hypot(s[0]-q[0],s[1]-q[1])<180)r.splice(1,1)}return r}
 let ruta_=[],rutaT=0,rutaX=0,rutaY=0,rutaO=null;
-function objetivoActual(){if(!enHistoria())return modoJ().objetivo();if(typeof objetivoMision=='function'){const o=objetivoMision();if(o)return o}return lugares[capitulos[cap]?capitulos[cap][0]:5]}
+function objetivoActual(){{const o=objetivoCarrera();if(o)return o}if(!enHistoria())return modoJ().objetivo();if(typeof objetivoMision=='function'){const o=objetivoMision();if(o)return o}return lugares[capitulos[cap]?capitulos[cap][0]:5]}
 function avanzarRuta(l){if(!l){ruta_=[];rutaO=null;return}const a=performance.now();if(!enHistoria()&&rutaO&&l&&l[1]===rutaO[1]&&l[2]===rutaO[2])rutaO=l;if(l!==rutaO||a-rutaT>4000||a-rutaT>900&&Math.hypot(p.x-rutaX,p.y-rutaY)>45){rutaT=a;rutaX=p.x;rutaY=p.y;rutaO=l;ruta_=l[5]?[]:Math.hypot(l[1]-p.x,l[2]-p.y)<110?[]:calcularRuta(p.x,p.y,l[1],l[2])}}
 /* --- Minimapa --- */
 const viasMini=[[MAPA.agua,'#3f8fb8'],[MAPA.calles,'#a9a498']].map(([l,col])=>({col,v:l.map(([a,q])=>{const c_=new Path2D();q.forEach(([x,y],i)=>i?c_.lineTo(x,y):c_.moveTo(x,y));return{a,c:c_,b:[Math.min(...q.map(o=>o[0])),Math.max(...q.map(o=>o[0])),Math.min(...q.map(o=>o[1])),Math.max(...q.map(o=>o[1]))]}})}));

@@ -61,12 +61,12 @@ function fusionarEstaticos(grupo,ignora=[]){grupo.updateMatrixWorld(true);const 
  for(const o of fuera)o.parent.remove(o)}
 /* Manojo: instancias que solo suben a la GPU las que están cerca del jugador. */
 const manojos=[],LADO_CUBETA=160;
-function manojo(geo,mat,lista,{sombra=true,alcance=1}={}){
+function manojo(geo,mat,lista,{sombra=true,alcance=1,fijo=0}={}){
  const m=new THREE.InstancedMesh(geo,mat,Math.max(1,lista.length)),cub=new Map(),mz=new Float32Array(lista.length*16);
  m.frustumCulled=false;m.castShadow=sombra;m.receiveShadow=true;m.count=0;if(mat.sombraAlfa)m.customDepthMaterial=mat.sombraAlfa;S.add(m);
  lista.forEach((o,i)=>{const l=Math.floor(o.x/LADO_CUBETA)+','+Math.floor(o.z/LADO_CUBETA);cub.has(l)?cub.get(l).push(i):cub.set(l,[i])});
- const calcular=()=>lista.forEach((o,i)=>{_mm.compose(_mp.set(o.x,alturaTerreno(o.x,o.z)+(o.y||0),o.z),_mq.setFromEuler(_me.set(o.rx||0,o.r||0,o.rz||0)),_ms.set(o.s||1,o.sy||o.s||1,o.s||1));_mm.toArray(mz,i*16)});
- const mj={m,/* esconde una pieza rota para siempre */quitar(i){mz.fill(0,i*16,i*16+16);manojos.sucio=true},restaurar(){calcular();manojos.sucio=true},filtrar(cx,cz,R_){R_*=alcance;let n=0;const a=m.instanceMatrix.array;
+ const calcular=()=>lista.forEach((o,i)=>{_mm.compose(_mp.set(o.x,(o.base?alturaTerreno(...o.base):alturaTerreno(o.x,o.z))+(o.y||0),o.z),_mq.setFromEuler(_me.set(o.rx||0,o.r||0,o.rz||0)),_ms.set(o.s||1,o.sy||o.s||1,o.s||1));_mm.toArray(mz,i*16)});
+ const mj={m,/* esconde una pieza rota para siempre */quitar(i){mz.fill(0,i*16,i*16+16);manojos.sucio=true},restaurar(){calcular();manojos.sucio=true},filtrar(cx,cz,R_){R_=fijo?Math.min(fijo,R_):R_*alcance;let n=0;const a=m.instanceMatrix.array;
   for(let i=Math.floor((cx-R_)/LADO_CUBETA);i<=Math.floor((cx+R_)/LADO_CUBETA);i++)for(let j=Math.floor((cz-R_)/LADO_CUBETA);j<=Math.floor((cz+R_)/LADO_CUBETA);j++)for(const q of cub.get(i+','+j)||[]){for(let h=0;h<16;h++)a[n*16+h]=mz[q*16+h];n++}
   m.count=n;m.instanceMatrix.needsUpdate=true}};
  calcular();alActualizarTerreno(()=>{calcular();manojos.sucio=true});manojos.push(mj);return mj

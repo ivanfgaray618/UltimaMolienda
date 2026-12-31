@@ -1,6 +1,6 @@
 # Villeta: la última molienda
 
-Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en vista isométrica y se puede cambiar a tercera persona. Antes de empezar creas a tu personaje, mujer u hombre. Trae ocho armas con balística propia que se personalizan en el taller, una historia en cinco capítulos con personajes que conversan, catorce motos y carros que se roban o se compran, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
+Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en vista isométrica y se puede cambiar a tercera persona. Antes de empezar creas a tu personaje, mujer u hombre. Trae ocho armas con balística propia que se personalizan en el taller, una historia en cinco capítulos con personajes que conversan, catorce motos y carros que se roban, se compran y se personalizan, carreras, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
 
 ## Ejecutar
 Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
@@ -14,6 +14,7 @@ En el repositorio: Settings → Pages → Deploy from a branch → `main` / `(ro
 - **Continuar**: lista de partidas guardadas. Hay un guardado automático y tres manuales (Esc › Guardar partida).
 - **Nueva partida**: creador de personaje y comienzo de la historia.
 - **Modos**: battle royale, supervivencia y partidas en línea. No tocan la historia ni sus guardados.
+- **Amigos**: tu código, solicitudes, grupo e invitaciones.
 - **Configuración**: gráficos (resolución, FPS, sombras, texturas, niebla…), teclas, mando, sonido y juego.
 - **Extras**: infectados, finales y créditos.
 
@@ -40,6 +41,7 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Nadar rápido / bucear / subir | Shift / C / Espacio |
 | Pitar en vehículo | H |
 | Linterna | L |
+| Aceptar o rechazar una invitación | J / N |
 | Mapa / menú | M / Esc |
 
 ### Mando
@@ -59,7 +61,7 @@ Funciona con los mandos que reconoce el navegador. Los de perfil estándar (Xbox
 En moto o carro, RT acelera, LT frena, A es el freno de mano y RB dispara.
 
 ### Resistencia
-La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar rápido, y se recupera al bajar el ritmo; agachado o quieto, más rápido. Si se vacía, el personaje queda agotado un momento: no corre ni trepa, y si estaba colgado de un muro se cae. Agachado y acostado se dispara con mejor puntería y los infectados tardan más en notarte. Se puede subir a las casas, pero no a la iglesia, la alcaldía ni los locales del parque.
+La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar rápido, y se recupera al bajar el ritmo; agachado o quieto, más rápido. Si se vacía, el personaje queda agotado un momento: no corre ni trepa, y si estaba colgado de un muro se cae. Agachado y acostado se dispara con mejor puntería y los infectados tardan más en notarte. Se puede subir a las casas, pero no a la iglesia.
 
 ### Vehículos y celular
 En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, agacharse (mantenido, acostarse), apuntar, disparar y cambiar de arma.
@@ -69,10 +71,24 @@ En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En cel
 - **Supervivencia**: cuatro sobrevivientes cruzan Villeta de refugio en refugio en cuatro etapas y dos dificultades. El juego aprieta o afloja según cómo va el equipo y suelta tres infectados propios del modo: el escupidor, el melcochudo y el trapichero. Al final se llama al bus por radio y hay que aguantar.
 - **En línea**: modo libre para 8 personas (encargos, armería, vehículos compartidos y modo pasivo), supervivencia para 4 y battle royale para 12 más rivales del juego. Se entra por partida rápida o con el código de una sala privada.
 
+### Amigos e invitaciones
+En el menú, Amigos muestra un código propio que no cambia. Cuando dos personas se agregan, ven en qué anda la otra, se invitan y arman grupo: el grupo entra junto a donde vaya quien lo lidera. Se puede entrar a una partida en marcha: en supervivencia se toma el lugar de un compañero del juego, en battle royale solo hasta que la nube termina su primer cierre; después se espera en la sala a la siguiente.
+
+El código y la lista se guardan en el navegador: si borras los datos del sitio, cambia el código. Los demás solo te ven conectado mientras tienes el juego abierto.
+
 ### Cómo funciona en línea
 Las partidas van de navegador a navegador (WebRTC). Quien abre la sala es el anfitrión y su equipo mueve el mundo: si se va, la partida termina. Para encontrarse se usa el servidor público de [PeerJS](https://peerjs.com), un servicio gratuito de terceros sin garantía de disponibilidad. Solo se envían el nombre y el aspecto del personaje, además de lo que pasa en la partida. Como la conexión es directa, las demás personas podrían ver tu dirección IP. Algunas redes de empresas, colegios o celulares la bloquean.
 
 No hay cuentas ni protección seria contra trampas. Para usar un servidor de encuentro propio (`npx peer --port 9000`), cambia `servidor` en `src/systems/red.js`. La plata y las armas del modo libre se guardan en el navegador.
+
+## El pueblo
+- **Calles**: las que rodean la iglesia y el parque están hechas a partir de fotos. Pasada la esquina de la iglesia la calle baja, como en el pueblo.
+- **Interiores**: las casas, los locales, la terminal y el trapiche tienen al menos una sala a la que se entra caminando, sin pantalla de carga. Adentro se puede registrar y encontrar plata, munición o botiquines. Es una sala por edificio, no todos los pisos.
+- **Almacenes de ropa**: hay vestidor. Te pruebas lo que quieras y pagas al salir.
+- **Talleres**: llega con una moto o un carro al anillo amarillo. Color, acabado, franjas, número, rines, vidrios, alerón, defensas, neón, motor, frenos, llantas y blindaje. Las piezas de motor, frenos, llantas y blindaje cambian cómo anda. En modo libre el mecánico guarda hasta seis vehículos entre partidas.
+- **Carreras**: Villetódromo (vueltas por la autopista), Autopista a fondo y Circuito del parque. Contra rivales en tres dificultades o contrarreloj, con premio y mejor tiempo. En línea alguien convoca y quien llegue en vehículo a la salida antes de 30 segundos corre.
+
+En la pausa, Eventos y talleres marca en el mapa el más cercano.
 
 ## Historia y personajes
 Cada capítulo se divide en etapas: hablar con alguien, buscar algo o resistir una oleada. La gente del pueblo está siempre en su sitio: Valentina (enfermera, cura), Julián (expolicía, reparte munición), Tobías (sacristán), don Efraín (panelero), Sebastián (mecánico, repara vehículos), doña Carmenza (encargo del álbum en el río) y la abuela Rosa. Lo que decides cambia la confianza de cada quien, las pruebas que reúnes y los finales, que son tres.
@@ -89,10 +105,10 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 
 ## Estructura
 - `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
-- `src/world`: pueblo, iglesia y plaza
-- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, motos, combatientes de los modos, infectados especiales, bus y rifle del campanario
-- `src/systems`: colisiones, terreno Copernicus, física, historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`) y red (`red.js`)
-- `src/ui`: controles, mando, rueda de armas, HUD, conversaciones, taller, menú, creador de personaje y minimapa
+- `src/world`: pueblo, iglesia, plaza, frentes del parque (`marco.js`), calles hechas con fotos (`calles-datos.js`, `calles.js`) e interiores (`locales.js`, `sitios.js`)
+- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, piezas de personalización (`tuneo.js`), motos, combatientes de los modos, infectados especiales, bus y rifle del campanario
+- `src/systems`: colisiones, terreno Copernicus, física, historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`), carreras (`carreras.js`), amigos (`amigos.js`) y red (`red.js`)
+- `src/ui`: controles, mando, rueda de armas, HUD, conversaciones, taller de armas y de vehículos, vestidor, menú, creador de personaje y minimapa
 - `src/main.js`: arranque y bucle principal (simulación fija a 60 Hz)
 - `public`: imágenes del menú y tipografía. Los modelos, el relieve de los materiales y los sonidos se generan por código
 
