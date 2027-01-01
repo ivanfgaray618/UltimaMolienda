@@ -1,7 +1,12 @@
 /* Modelos de vehículos, generados por código. Frente hacia +z; 5 unidades = 1 metro. Cada pieza lleva su metal y su
    rugosidad (pintura, cromo, plástico, goma, vidrio), así que un vehículo entero es una malla más sus ruedas. */
 const ACABADO={pintura:{m:.4,ru:.24},mate:{m:.05,ru:.62},cromo:{m:1,ru:.13},metal:{m:.9,ru:.38},hierro:{m:.75,ru:.55},goma:{m:0,ru:.88},plastico:{m:0,ru:.55},vidrio:{m:.1,ru:.045},cuero:{m:0,ru:.5},luz:{m:0,ru:.2}};
-const molde=a=>{const m=new Molde();m.def=ACABADO[a];return m},unir=(...l)=>{const m=new Molde();for(const q of l)m.q.push(...q.q);return m.geo()};
+const molde=a=>{const m=new Molde();m.def=ACABADO[a];return m},unir=(...l)=>{const m=new Molde();for(const q of l)m.q.push(...q.q);return hornearAO(m.geo())};
+/* Oclusión horneada: se llena una rejilla con la forma y cada vértice mira a su alrededor cuántas direcciones están tapadas. Va en el tercer dato de aMat. */
+const DIR_AO=(()=>{const l=[];for(let i=0;i<22;i++){const y=1-(i+.5)/11,r=Math.sqrt(1-y*y),a=i*2.39996;l.push([Math.cos(a)*r,y,Math.sin(a)*r])}return l})();
+function hornearAO(g){const M=g.attributes.aMat,P=g.attributes.position.array,N=g.attributes.normal.array,I=g.index.array;if(!M)return g;g.computeBoundingBox();const b=g.boundingBox,L=Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z),c_=Math.max(.13,L/72),x0=b.min.x-c_*2,y0=b.min.y-c_*2,z0=b.min.z-c_*2,A=Math.ceil((b.max.x-x0)/c_)+3,B=Math.ceil((b.max.y-y0)/c_)+3,D=Math.ceil((b.max.z-z0)/c_)+3,V=new Uint8Array(A*B*D),pon=(x,y,z)=>V[((x-x0)/c_|0)+A*(((y-y0)/c_|0)+B*((z-z0)/c_|0))]=1;
+ for(let i=0;i<I.length;i+=3){const a=I[i]*3,e=I[i+1]*3,d=I[i+2]*3,l=Math.max(Math.hypot(P[a]-P[e],P[a+1]-P[e+1],P[a+2]-P[e+2]),Math.hypot(P[a]-P[d],P[a+1]-P[d+1],P[a+2]-P[d+2]),Math.hypot(P[d]-P[e],P[d+1]-P[e+1],P[d+2]-P[e+2])),n=Math.min(40,Math.ceil(l/c_*1.2));for(let u=0;u<=n;u++)for(let v=0;v<=n-u;v++){const s=u/(n||1),q=v/(n||1),w=1-s-q;pon(P[a]*w+P[e]*s+P[d]*q,P[a+1]*w+P[e+1]*s+P[d+1]*q,P[a+2]*w+P[e+2]*s+P[d+2]*q)}}
+ const R_=[1.7,3,4.8,7.5],W=[1,.8,.55,.3];for(let i=0;i<M.count;i++){const j=i*3,nx=N[j],ny=N[j+1],nz=N[j+2];let o=0,n=0;for(const [dx,dy,dz] of DIR_AO){const k_=dx*nx+dy*ny+dz*nz;if(k_<.18)continue;n+=k_;for(let s=0;s<4;s++){const r=R_[s]*c_,x=(P[j]+nx*c_*.8+dx*r-x0)/c_|0,y=(P[j+1]+ny*c_*.8+dy*r-y0)/c_|0,z=(P[j+2]+nz*c_*.8+dz*r-z0)/c_|0;if(x<0||y<0||z<0||x>=A||y>=B||z>=D)break;if(V[x+A*(y+B*z)]){o+=k_*W[s];break}}}M.array[j+2]=Math.max(0,Math.min(1,(o/(n||1)-.1)*1.25))}return g}
 const MODELOS_MOTO={
  panelera:{n:'Boxer CT 100',precio:600,max:1.75,acel:.017,agarre:.8,giro:.05,color:'#b3261e',tipo:'calle'},
  nkd:{n:'NKD 125',precio:850,max:2,acel:.021,agarre:.82,giro:.052,color:'#1c1e20',tipo:'naked'},

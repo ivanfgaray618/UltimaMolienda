@@ -18,10 +18,10 @@ let profundidadesCauceMalla;
 function enLoteEstadio(x,z){if(typeof ESTADIO=='undefined')return false;const c_=Math.cos(ESTADIO.r),s=Math.sin(ESTADIO.r),u=x-ESTADIO.x,w=z-ESTADIO.z,a=u*c_-w*s,b=u*s+w*c_;return a>-490&&a<270&&Math.abs(b)<322&&!enOtraCalle(x,z,-1,22)}
 function actualizarMallaTerreno(){
  const nx=TNX,nz=TNZ,xz=i=>[MX0+i%nx*PASO_T,MZ0+(i/nx|0)*PASO_T];
- if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(terrenoVertices);for(let i=0;i<terrenoVertices;i++){const [x,z]=xz(i);if(!juntoRio(x,z))continue;let d=profundidadCauce(x,z);/* la malla es gruesa: junto al río se hunde toda para no asomar sobre el talud, y la ribera tapa el borde */if(!enOtraCalle(x,z,-1,14))for(let a=0;a<8;a++)d=Math.max(d,profundidadCauce(x+Math.cos(a*.785)*15,z+Math.sin(a*.785)*15));profundidadesCauceMalla[i]=d}}
+ if(!profundidadesCauceMalla){profundidadesCauceMalla=new Float32Array(terrenoVertices);for(let i=0;i<terrenoVertices;i++){const [x,z]=xz(i);if(!juntoRio(x,z)&&!cercaD(x,z))continue;let d=profundidadCauce(x,z);/* la malla es gruesa: junto al río se hunde toda para no asomar sobre el talud, y la ribera tapa el borde */if(!enOtraCalle(x,z,-1,14))for(let a=0;a<8;a++)d=Math.max(d,profundidadCauce(x+Math.cos(a*.785)*15,z+Math.sin(a*.785)*15));profundidadesCauceMalla[i]=d}}
  /* Bajo las calles el suelo se hunde un poco para que nunca asome entre dos vértices. */
  const cerca2=(x,z)=>{for(const a of[-16,0,16])for(const b of[-16,0,16])if(dentro(x+a,z+b)&&grid[idx(x+a,z+b)]==2&&!enLoteEstadio(x+a,z+b))return 1;return 0},hs=alturasTerreno||new Float32Array(terrenoVertices);
- for(let i=0;i<terrenoVertices;i++){const [x,z]=xz(i);alturaT[i]=hs[i]-profundidadesCauceMalla[i]-.15-cerca2(x,z)*1.1}
+ for(let i=0;i<terrenoVertices;i++){const [x,z]=xz(i);alturaT[i]=hs[i]-profundidadesCauceMalla[i]-.15-cerca2(x,z)*1.1-(typeof enPrado=='function'&&enPrado(x,z)?1:0)}
  /* Color por altura, pendiente y curvatura: valles húmedos, lomas secas, tierra a la vista donde es muy empinado; las hondonadas se ensombrecen. */
  const bajo=new THREE.Color('#34482a'),medio=new THREE.Color('#4c6034'),seco=new THREE.Color('#6c6a3c'),barro=new THREE.Color('#4a3d2b'),tierra=new THREE.Color('#7a5a3a'),q=new THREE.Color(),cl=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
  for(let i=0;i<terrenoVertices;i++){const x=i%nx,z=i/nx|0,o=x?i-1:i,e=x<nx-1?i+1:i,n=z?i-nx:i,s=z<nz-1?i+nx:i,h=hs[i],a=(alturaT[o]-alturaT[e])/((e-o)*PASO_T||1),b=(alturaT[n]-alturaT[s])/((s-n)/nx*PASO_T||1),l=Math.hypot(a,1,b);normalT.set([a/l,1/l,b/l],i*3);
@@ -37,7 +37,7 @@ const cauceCune=MAPA.agua[0],RADIO_AGUA_CUNE=26,RADIO_CAUCE=17,ANCHO_TALUD=13,PR
 const CAUCES=MAPA.agua.map((_,i)=>i?[40,24,22,54]:[RADIO_CAUCE,ANCHO_TALUD,PROFUNDIDAD_CAUCE,RADIO_AGUA_CUNE]),rejaRio=new Map(),LR=100,llaveR=(x,z)=>Math.floor(x/LR)*4096+Math.floor(z/LR);
 MAPA.agua.forEach(([,q],n)=>{const R_=CAUCES[n][0]+CAUCES[n][1]+16;for(let i=1;i<q.length;i++){const [ax,az]=q[i-1],[bx,bz]=q[i];if(Math.max(ax,bx)<MX0-500||Math.min(ax,bx)>MX1+500||Math.max(az,bz)<MZ0-500||Math.min(az,bz)>MZ1+500)continue;const l=Math.ceil(Math.hypot(bx-ax,bz-az)/50),v=new Set();for(let k_=0;k_<=l;k_++)for(const a of[-1,0,1])for(const b of[-1,0,1])v.add(llaveR(ax+(bx-ax)*k_/l+a*R_,az+(bz-az)*k_/l+b*R_));for(const c_ of v)rejaRio.has(c_)?rejaRio.get(c_).push([ax,az,bx-ax,bz-az,n]):rejaRio.set(c_,[[ax,az,bx-ax,bz-az,n]])}});
 const juntoRio=(x,z)=>rejaRio.has(llaveR(x,z));
-function profundidadCauce(x,z){const l=rejaRio.get(llaveR(x,z));if(!l)return 0;let h=0;
+function profundidadCauce(x,z){const l=rejaRio.get(llaveR(x,z));let h=hoyoEn(x,z);if(!l)return h;
  for(const [ax,az,dx,dz,n] of l){const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-ax-dx*t,z-az-dz*t),[R_,T,P]=CAUCES[n];if(d>=R_+T)continue;if(d<=R_){h=Math.max(h,P);continue}const f=(d-R_)/T;h=Math.max(h,P*(1-f*f*(3-2*f)))}
  return h
 }

@@ -2,7 +2,7 @@
    5 unidades = 1 m y 60 ticks = 1 s: 1 u/tick son 12 m/s (43 km/h) y 1 m/s² son .00139 u/tick². */
 const KMH=43.2,G_V=.01363,ACEL_SI=5/3600;
 /* masa en kg (motos y bicicletas, con quien las monta), potencia en kW y resistencia al aire (Cd·A) */
-const REALES_V={panelera:[183,6.1,.55],nkd:[195,8.3,.52],clasica:[210,9.2,.55],bws:[193,7.2,.6],trocha:[193,9,.56],dt125:[190,11,.56],dt175:[186,12.8,.56],xtz250:[225,15.6,.56],cuatri:[350,17,.8],cuatriR:[305,34,.78],mt:[244,31,.5],deportiva:[215,14.6,.34],willys:[1180,46,1.15],taxi:[960,49,.68],logan:[1150,63,.7],duster:[1370,84,.85],prado:[2180,121,1.02],txl:[2480,202,1.05],raptor:[2660,331,1.2],bici:[89,.33,.5],bmx:[91,.36,.52]};
+const REALES_V={panelera:[183,6.1,.55],nkd:[195,8.3,.52],clasica:[210,9.2,.55],bws:[193,7.2,.6],trocha:[193,9,.56],dt125:[190,11,.56],dt175:[186,12.8,.56],xtz250:[225,15.6,.56],cuatri:[350,17,.8],cuatriR:[305,34,.78],mt:[244,31,.5],deportiva:[215,14.6,.34],willys:[1180,46,1.15],taxi:[960,49,.68],logan:[1150,63,.7],duster:[1370,84,.85],prado:[2180,121,1.02],txl:[2480,202,1.05],raptor:[2660,331,1.2],bici:[89,.33,.5],bmx:[91,.36,.52],patineta:[93,.75,.58],patinetaR:[108,2.2,.6]};
 for(const id in REALES_V)if(MODELOS_MOTO[id])[MODELOS_MOTO[id].masa,MODELOS_MOTO[id].kw,MODELOS_MOTO[id].cda]=REALES_V[id];
 const esBici=m=>m.mo.tipo=='bici';
 function datosV(m){if(m.dV&&m.dV.mo===m.mo)return m.dV;const mo=m.mo,q=m.g.userData.q,a=q?q.ejes[0]:mo.tipo=='bici'?2.6:EJE,b=q?-q.ejes[1]:a,l=mo.carro?mo.l:esCuatri(m)?9.6:mo.tipo=='bici'?8.6:9.8,w=mo.carro?mo.w:esCuatri(m)?6:mo.tipo=='bici'?1.7:2.4;return m.dV={mo,a,b,L:a+b,l,w,masa:mo.masa||1000,i:(l*l+w*w)/12,kw:(mo.kw||50)*(mo.acel/(MODELOS_MOTO[m.id].acel||mo.acel))}}
@@ -10,11 +10,11 @@ function datosV(m){if(m.dV&&m.dV.mo===m.mo)return m.dV;const mo=m.mo,q=m.g.userD
 function agarreV(m){const mo=m.mo,calle=dentro(m.x,m.y)&&(grid[idx(m.x,m.y)]==2||realce(m.x,m.y)),todo=mo.tipo=='trocha'||mo.todoterreno;let u=calle?1.16:todo?.94:.72;u*=1+(.85-mo.agarre)*1.1;u*=1-.3*(clima.mojado||0)*(calle?1:.6);if(enAgua(m.x,m.y))u*=.6;return u}
 const pegaV=x=>x/Math.pow(1+Math.pow(Math.abs(x),2.4),1/2.4);
 /* Volante, motor, frenos y llantas. gas 1/-1, dirG 1 = derecha. Devuelve [adelante, izquierda] en el marco del vehículo. */
-function rodarV(m,gas,dirG,fmano){const D=datosV(m),mo=m.mo,[fx,fz]=adelante(m.r);let vf=m.vx*fx+m.vy*fz,vl=m.vx*fz-m.vy*fx,w=m.w||0;const mu=agarreV(m),G=mu*G_V,av=Math.abs(vf),ll=m.llantas||[0,0,0,0],dos=!m.g.userData.q,fl=dos?[ll[1],ll[0]]:[(ll[0]+ll[1])/2,(ll[2]+ll[3])/2],muF=G*(1-.55*fl[0]),muR=G*(1-.55*fl[1]);
- /* la dirección se cierra con la velocidad: lo que dan las llantas y un poco más */m.giro+=(dirG-m.giro)*(dirG?.085+.06/(1+av*2):.17);const tope=Math.min(mo.carro?.6:.68,Math.atan(D.L*G*1.02/Math.max(.02,vf*vf))+(dos?.045:.075)),de=-m.giro*tope+(m.desv||0)*Math.min(1,av*2)+(dos?0:((ll[1]||0)-(ll[0]||0))*.05*Math.min(1,av*2));
+function rodarV(m,gas,dirG,fmano){const D=datosV(m),mo=m.mo,[fx,fz]=adelante(m.r),moto=!mo.carro&&mo.tipo!='bici'&&mo.tipo!='cuatri';let vf=m.vx*fx+m.vy*fz,vl=m.vx*fz-m.vy*fx,w=m.w||0;const mu=agarreV(m),G=mu*G_V,av=Math.abs(vf),ll=m.llantas||[0,0,0,0],dos=!m.g.userData.q,fl=dos?[ll[1],ll[0]]:[(ll[0]+ll[1])/2,(ll[2]+ll[3])/2],pg=moto&&!fmano?1.2:1,muF=G*pg*(1-.55*fl[0]),muR=G*pg*(1-.55*fl[1]);
+ /* la dirección se cierra con la velocidad: lo que dan las llantas y un poco más */m.giro+=(dirG-m.giro)*(dos&&mo.tipo!='bici'?dirG?.13+.1/(1+av*1.5):.2:dirG?.085+.06/(1+av*2):.17);const tope=Math.min(mo.carro?.6:.68,Math.atan(D.L*G*(moto?1.2:1.02)/Math.max(.02,vf*vf))+(moto?.06:dos?.045:.075)),de=-m.giro*tope*(moto?mandoDel(m):1)+(m.desv||0)*Math.min(1,av*2)+(dos?0:((ll[1]||0)-(ll[0]||0))*.05*Math.min(1,av*2));
  let ax=0;const pr=pendienteEn(m.x,m.y,fx,fz),vs=Math.max(2.4,av*12),caja=mo.tipo=='bici'?1:cajaDeCambios(m,vf,gas),vivo=(m.motor===undefined||m.motor>0),tr=mo.carro&&!mo.todoterreno?.62:mo.carro?.95:.8;
- if(gas>0&&vivo){const P=D.kw*1000*.86*Math.min(1,caja)*(m.motor===undefined?1:.45+.55*m.motor/100),f=P/(D.masa*vs)*ACEL_SI;ax+=Math.min(G*tr,f)*gas*Math.min(1,Math.max(0,1-vf/mo.max)*7)}
- else if(gas<0){if(vf>.04)ax-=G*(mo.tipo=='bici'?.55:.86)*Math.min(1.25,(mo.freno||.036)/.036)*-gas;else if(vivo&&vf>-(mo.carro?.42:.12))ax-=.0052*-gas}
+ if(gas>0&&vivo){const P=D.kw*1000*(moto?1.18:.86)*Math.min(1,caja)*(m.motor===undefined?1:.45+.55*m.motor/100),f=P/(D.masa*vs)*ACEL_SI;ax+=Math.min(G*tr,f)*gas*Math.min(1,Math.max(0,1-vf/mo.max)*7)}
+ else if(gas<0){if(vf>.04)ax-=G*(mo.tipo=='bici'?.55:.86)*Math.min(1.25,(mo.freno||.036)/.036)*-gas;else if(vivo&&vf>-(mo.carro?.42:moto?.17:.12))ax-=(moto?.0046:.0052)*-gas}
  if(fmano&&av>.01)ax-=Math.sign(vf)*G*.42;const antes=vf;vf+=ax;if(gas<0&&antes>.04&&vf<0)vf=0;if(fmano&&antes*vf<0)vf=0;
  /* aire, rodadura, freno de motor, llantas bajas y cuesta */vf-=Math.sign(vf)*Math.min(Math.abs(vf),(.6*mo.cda/D.masa*(av*12)*(av*12)*ACEL_SI+G_V*(mu<1&&!mo.todoterreno?.03:mo.tipo=='bici'?.007:.013)+(gas>0||mo.tipo=='bici'?0:.0011)+G_V*.07*(fl[0]+fl[1])));if(!(Math.abs(vf)<.05&&gas==0))vf-=G_V*pr/Math.hypot(1,pr);else if(!gas)vf=0;
  /* eje delantero y trasero por separado: de ahí salen el subviraje, el derrape y el freno de mano */const uso=Math.min(.95,Math.abs(ax)/G),t_=Math.max(0,Math.min(1,(vf-.32)/.3)),wk=vf*Math.tan(de)/D.L;
@@ -88,7 +88,7 @@ function golpeVeh(m,dv,x,z_,nx,nz,otro,eco){const kmh=dv*KMH,D=datosV(m),ca=m.mo
   if(ca&&tras&&kmh>42&&Math.random()<.4)m.fuga=900;if(typeof redGolpeV=='function')redGolpeV(m,'g',x,y,z_,nx,nz,dv);ocupantesV(m,kmh,nx,nz)}}
 /* A quienes van adentro les llega según el cambio de velocidad: en carro protege la cabina, en dos ruedas nada */
 const heridaV=(kmh,ca)=>ca?Math.pow(Math.max(0,kmh-16),1.35)*.5:Math.pow(Math.max(0,kmh-13),1.25)*.78;
-function ocupantesV(m,kmh,nx,nz){const ca=m.mo.carro,d=heridaV(kmh,ca),cae=!ca&&kmh>(esCuatri(m)?30:esBici(m)?14:20);if(p.moto===m){sacudir(Math.min(1.1,kmh*.017));if(kmh>16&&!enRed())pausaGolpe(Math.min(5,kmh/11|0));if(typeof vibrar=='function')vibrar(Math.min(1,kmh/45));if(d>1)lastimar(d);if(cae&&p.moto===m)salirVolando(m)}
+function ocupantesV(m,kmh,nx,nz){const ca=m.mo.carro,d=heridaV(kmh,ca)*(p.moto===m&&p.casco?.62:1),cae=!ca&&kmh>(esCuatri(m)?30:esBici(m)?14:20);if(p.moto===m){sacudir(Math.min(1.1,kmh*.017));if(kmh>16&&!enRed())pausaGolpe(Math.min(5,kmh/11|0));if(typeof vibrar=='function')vibrar(Math.min(1,kmh/45));if(d>1)lastimar(d);if(cae&&p.moto===m)salirVolando(m)}
  for(const c of combs)if(c.enMoto===m&&!c.remoto&&d>4)danarDe(c,d,null,null,false,-nx,-nz);
  if(m.piloto&&!m.corre){if(kmh>(ca?46:26)){const q=m.piloto;echarPiloto(m,heridaV(kmh,ca)>(ca?55:42),nx,nz)}else if(kmh>9){m.piloto.apura=0;m.piloto.susto=1}}}
 /* Sale disparado con la velocidad que traía */

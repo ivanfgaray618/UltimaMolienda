@@ -53,7 +53,7 @@ function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;
  b.l+=fin;b.x+=dx*fin;b.y+=dy*fin;b.z+=dz*fin;
  if(!que){if(b.l>b.a.alcance*1.5)return false;b.vx*=.985;b.vz*=.985;b.vy*=.985;return true}if(que=='fuera')return false;
  /* afina el punto de contacto */let nx=0,ny=0,nz=0,x=b.x,y=b.y,z_=b.z;
- if(que=='suelo'){y=pisoEn(x,z_);const px=pendienteEn(x,z_,1,0),pz=pendienteEn(x,z_,0,1),l=Math.hypot(px,1,pz);nx=-px/l;ny=1/l;nz=-pz/l;if(enAgua(x,z_)){const na=alturaTerreno(x,z_)+ALTURA_AGUA;saltar_('agua',x,na,z_,0,1,0,b.a.perd?.7:1.2);return false}mat=grid[idx(x,z_)]==2||realce(x,z_)?'asfalto':'tierra'}
+ if(que=='suelo'){y=pisoEn(x,z_);const px=pendienteEn(x,z_,1,0),pz=pendienteEn(x,z_,0,1),l=Math.hypot(px,1,pz);nx=-px/l;ny=1/l;nz=-pz/l;if(enAgua(x,z_)){const na=alturaTerreno(x,z_)+nivelAgua(x,z_);saltar_('agua',x,na,z_,0,1,0,b.a.perd?.7:1.2);return false}mat=grid[idx(x,z_)]==2||realce(x,z_)?'asfalto':'tierra'}
  else{for(let i=0,a=0,q=1.3;i<5;i++){q/=2;const X=x-dx*(a+q),Z=z_-dz*(a+q);if(que=='veh'?distVeh(obj,X,Z)<.05:choca(X,Z,true,true))a+=q;if(i==4){x-=dx*a;y-=dy*a;z_-=dz*a}}
   if(que=='veh'){const s=Math.sin(obj.r),c_=Math.cos(obj.r),u=(x-obj.x)*c_-(z_-obj.y)*s,w=(x-obj.x)*s+(z_-obj.y)*c_;if(obj.mo.carro&&Math.abs(w)/obj.mo.l>Math.abs(u)/obj.mo.w*.97){nx=s*Math.sign(w);nz=c_*Math.sign(w)}else{nx=c_*Math.sign(u);nz=-s*Math.sign(u)}mat='metal'}else{[nx,nz]=normalMuro(x,z_);if(!nx&&!nz){nx=-dx/lh;nz=-dz/lh}mat=obj?obj.T.mat:(troncos[(x/60|0)+','+(z_/60|0)]||[]).some(q=>Math.hypot(q[0]-x,q[1]-z_)<3.4)?'madera':'pared'}}
  const tam=(b.a.perd?.8:b.a.vel>50?1.5:1.1)*Math.sqrt(b.e);saltar_(mat,x,y,z_,nx,ny,nz,b.a.perd?.55:b.a.vel>50?1.3:1);

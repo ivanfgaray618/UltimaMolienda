@@ -55,7 +55,7 @@ let marcaT=0;/* 0 impacto, 1 cabeza, 2 baja */let marca=0,recargando=0,golpeM=0,
 const armaActual=()=>statArma(p.arma);
 function darArma(id,balasX){const a=ARMAS[id],nueva=!p.armas[id];if(nueva){p.armas[id]=true;p.carg[id]=a.carga||0;p.mun[id]=0}if(a.carga)p.mun[id]+=balasX===undefined?a.reserva:balasX;return nueva}
 function elegirArma(id){if(!p.armas[id]||p.arma==id)return;p.arma=id;p.raf=0;recargando=0;recarga=Math.max(recarga,9);sonar('rueda')}
-function cambiarArma(d){const l=ORDEN_ARMAS.filter(q=>p.armas[q]);elegirArma(l[(l.indexOf(p.arma)+d+l.length)%l.length])}
+function cambiarArma(d){if(act&&act.sinArmas&&act.sinArmas()){if(act.rueda)act.rueda(Math.sign(d));return}const l=ORDEN_ARMAS.filter(q=>p.armas[q]);elegirArma(l[(l.indexOf(p.arma)+d+l.length)%l.length])}
 function recargarArma(){const a=armaActual();if(!a.carga||a.lanza||recargando||p.carg[p.arma]>=a.carga||p.mun[p.arma]<1)return;recargando=recT=Math.round((a.unoAuno||a.recarga)*rapR(p.arma));p.raf=0;sonar('recargar');if(!a.unoAuno&&!['cerrojo','revolver','doble','ballesta','cohete','lmg'].includes(p.arma))tareas.push({n:14,f(){const o=boca();soltarTrozo('cargador',o.x-Math.sin(th)*2.4,o.y-.8,o.z-Math.cos(th)*2.4,azarE(-.05,.05),-.05,azarE(-.05,.05),{giro:.12,vida:900})}})}
 function terminarRecarga(){const a=armaActual();if(a.unoAuno){if(p.mun[p.arma]>0&&p.carg[p.arma]<a.carga){p.carg[p.arma]++;p.mun[p.arma]--}if(p.mun[p.arma]>0&&p.carg[p.arma]<a.carga){recargando=recT=Math.round(a.unoAuno*rapR(p.arma));sonar('recargar')}return}const n=Math.min(a.carga-p.carg[p.arma],p.mun[p.arma]);p.carg[p.arma]+=n;p.mun[p.arma]-=n}
 /* Daño a un infectado: parte del cuerpo, empuje, sangre, hit-stop y muerte. */

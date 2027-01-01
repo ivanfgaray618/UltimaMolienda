@@ -3,10 +3,10 @@ let th=.47,alfa=1;
 /* Posición interpolada entre dos ticks de simulación, para que se vea fluido a cualquier tasa de refresco. */
 const ix=o=>o.px===undefined||Math.abs(o.x-o.px)>25?o.x:o.px+(o.x-o.px)*alfa,iy=o=>o.py===undefined||Math.abs(o.y-o.py)>25?o.y:o.py+(o.y-o.py)*alfa;
 function crearInfectado(q,tipo=tipoZombi()){const T_=TIPOS_Z[tipo];return{...q,tipo,v:azarE(...T_.v),h:T_.h,sin:[false,false,false,false],kx:0,ky:0,fase:Math.random()*9,espera:azarE(200,500)|0}}
-function zombi(){const q=cercaDe(240,900);return q&&crearInfectado(q)}
+function zombi(){if(act&&act.paz)return null;const q=cercaDe(240,900);return q&&crearInfectado(q)}
 let enPartida=false;
 function limpiarMundo(){cerrarCarrera();if(p)p.gps=null;registrados.clear();if(typeof limpiarModo=='function'&&!enHistoria())limpiarModo();if(typeof plano!='undefined'){plano=null;secuencia=null;olaViva=false;filaT.length=0;tarjetaT=0;tarjeta_.hidden=charlaP.hidden=cineP_.hidden=true;charla.activa=false;document.body.classList.remove('en-cine')}finCap=false;salto=vy=0;voltereta=recarga=recargando=0;congelado=0;modo=0;civ=[];if(typeof cadaveres!='undefined'){for(const q of cadaveres)S.remove(q.m);cadaveres.length=0;for(const q of lanzados)S.remove(q.m);lanzados.length=0;for(const q of fuegos)q.n=1;balas.length=tareas.length=0;restaurarCosas()}}
-function nuevo(){limpiarMundo();tJugado=ultAuto=0;enPartida=true;
+function nuevo(){limpiarMundo();if(act)acabarAct();tJugado=ultAuto=0;enPartida=true;
  p={x:inicioFlota[0],y:inicioFlota[1],h:100,vx:0,vy:0,plata:350,bajas:0,arma:'pistola',armas:{},carg:{},mun:{},moto:null,aire:100,est:100,acc:{},accT:{},curas:{venda:2,bocadillo:1,bloque:1},escudo:0,mis:misNueva()};rearmarTodo();darArma('machete');darArma('pistola',36);darArma('molotov',2);
  th=flota.rotation.y;hora=.765;cap=0;adoptar(personaje.mascota);poblarMotos();z=[];for(let i=0;i<34;i++){const e=zombi();if(e)z.push(e)}poblarVictimas(true);
  cajas=[];for(let i=0;i<34;i++){const q=cercaDe(60,1500);if(q)cajas.push({...q,tipo:cajaAzar(i)})}

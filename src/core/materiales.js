@@ -79,8 +79,8 @@ float caustica_(sampler2D r,vec2 p,float t){float a=texture2D(r,p*.031+vec2(t*.0
 `;
 /* Viste un MeshStandardMaterial. Opciones: tipo de relieve, escala, fuerza, manchas y las capas que se activan.
    mundo: coordenadas de mundo (suelo, calles). Sin él se usan las del propio objeto, que no "nadan" al moverse. */
-function vestir(mat,{tipo='estuco',esc=.06,fue=1,man=.35,mundo=false,charcos=false,oculta=true,nocturno=false,viento=false,brote=null,suelo=false,cuerpo=false,muro=false,porVertice=false,pelaje=false,causticas=false,reposo=false,follaje=false,sinHebras=false,oxido=0,musgo=false,env=0}={}){
- const D=[mundo&&'REL_MUNDO',charcos&&'CHARCOS',oculta&&'OCULTA',nocturno&&'NOCTURNO',viento&&'VIENTO',brote&&'BROTE',suelo&&'SUELO',cuerpo&&'CUERPO',muro&&'MURO',porVertice&&'PBR_VERTICE',pelaje&&'PELAJE',causticas&&'CAUSTICAS',reposo&&'REPOSO',follaje&&'FOLLAJE',sinHebras&&'SIN_HEBRAS',oxido&&'OXIDO',(musgo||suelo)&&'MUSGO',!mundo&&!oculta&&'ENTIDAD'].filter(Boolean),cab=D.map(x=>'#define '+x+'\n').join('');
+function vestir(mat,{tipo='estuco',esc=.06,fue=1,man=.35,mundo=false,charcos=false,oculta=true,nocturno=false,viento=false,brote=null,suelo=false,cuerpo=false,muro=false,porVertice=false,pelaje=false,causticas=false,reposo=false,follaje=false,sinHebras=false,oxido=0,musgo=false,sala=false,vehiculo=false,env=0}={}){
+ const D=[mundo&&'REL_MUNDO',charcos&&'CHARCOS',oculta&&'OCULTA',nocturno&&'NOCTURNO',viento&&'VIENTO',brote&&'BROTE',suelo&&'SUELO',cuerpo&&'CUERPO',muro&&'MURO',porVertice&&'PBR_VERTICE',pelaje&&'PELAJE',causticas&&'CAUSTICAS',reposo&&'REPOSO',follaje&&'FOLLAJE',sinHebras&&'SIN_HEBRAS',oxido&&'OXIDO',sala&&'SALA',vehiculo&&'VEHICULO',(musgo||suelo)&&'MUSGO',!mundo&&!oculta&&'ENTIDAD'].filter(Boolean),cab=D.map(x=>'#define '+x+'\n').join('');
  mat.extensions={derivatives:true};if(env){mat.envMapIntensity=env;mat.envMap=ENTORNO;conEntorno.push(mat)}
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{uRel:{value:relieve(tipo)},uTierra:{value:relieve('piedra')},uRuido:{value:relieve('nube')},uLadri:{value:relieve('ladrillo')},uEsc:{value:esc},uFue:{value:fue},uMan:{value:man},uJug:UNI.jugador,uCalor:UNI.calor,uOcl:UNI.oclusion,uRad:UNI.radioOcl,uNoche:UNI.noche,uTiempo:UNI.tiempo,uSol:{value:SOL},uColSol:UNI.colorSol,uBrote:{value:new THREE.Color(brote||'#000')},uViento:UNI.viento,
@@ -172,14 +172,16 @@ varying vec3 vMat;
 #ifdef PELAJE
 varying float vCapa;
 #endif
-#ifdef PBR_VERTICE
+#if defined(PBR_VERTICE)&&!defined(VEHICULO)
 #define MASCARA_ vMat.z
+#elif defined(VEHICULO)
+#define MASCARA_ 0.
 #else
 #define MASCARA_ 1.
 #endif
 float charco_=0.,piel_=0.,pelo_=0.,cuero_=0.,humedo_=0.,rug_=0.,alt_=.5,tela_=0.,muerta_=0.,sudor_=0.,grasa_=0.,seco_=0.,tr_=.5,ox_=0.;vec3 brillo_=vec3(0.),pert_=vec3(0.);
 `+GLSL_RUIDO+sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',luz).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-#ifdef SUELO
+#ifdef REL_MUNDO
 if(distance(vWm.xz,uCerca.xy)<uCerca.z&&texture2D(uHueco,(vWm.xz-vec2(${MX0}.,${MZ0}.))/vec2(${MW}.,${MD}.)).r>.5)discard;/* bajo las casas no hay loma que se meta en la sala */
 #endif
 #ifdef OCULTA
@@ -256,6 +258,27 @@ if(pelo_>.01){float h_=texture2D(uRuido,vec2(vPm.x*2.6+vPm.z*2.1,vPm.y*.22)).a;d
 #endif
 #endif
 diffuseColor.rgb*=1.+man_*(alt_-.55)*1.6+man_*(mugre_-.5)*.9;rug_=(alt_-.5)*.2+(mugre_-.5)*.3-(tr_-.5)*.8;
+#ifdef VEHICULO
+/* Cada acabado trae su propio detalle: escamas en la pintura, grano en el cuero, surcos en la goma, cepillado en el metal, polvo abajo y filos gastados */
+{float luz_=step(1.001,max(vColor.r,max(vColor.g,vColor.b))),go_=step(.8,vMat.y)*step(vMat.x,.02),cu_=step(abs(vMat.y-.5),.02)*step(vMat.x,.02),pi_=step(abs(vMat.x-.4),.05)*step(abs(vMat.y-.24),.05),me_=step(.7,vMat.x)*step(.3,vMat.y),af_=length(fwidth(vPm)),cer_=1.-smoothstep(.02,.07,af_);
+vec2 s_=dom_.x?vPm.zy:dom_.y?vPm.xz:vPm.xy;
+if(luz_<.5){vec3 h_=vec3(azar_(floor(s_*48.)),azar_(floor(s_*48.)+19.),azar_(floor(s_*48.)+41.))-.5;pert_+=h_*.1*pi_*cer_;
+float n1_=texture2D(uRuido,s_*.9).a,n2_=texture2D(uRuido,s_*.9+vec2(.012,0.)).a,n3_=texture2D(uRuido,s_*.9+vec2(0.,.012)).a;pert_+=vec3(n1_-n2_,n1_-n3_,n2_-n3_)*(cu_*3.2+go_*2.2)*cer_;
+float ce_=texture2D(uRuido,vec2(s_.x*.16,s_.y*3.1)).a;rug_+=(ce_-.5)*.55*me_;diffuseColor.rgb*=1.+(ce_-.5)*.22*me_;
+float cv_=length(fwidth(vNm))/max(af_,.004),fi_=smoothstep(1.6,5.,cv_)*smoothstep(.46,.66,texture2D(uRuido,s_*.31+.37).a)*(1.-go_)*(1.-cu_)*cer_;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.49,.47),fi_*.38);
+float po_=texture2D(uRuido,s_*.11).a,ba_=smoothstep(3.,.2,vPm.y)*smoothstep(.34,.74,po_)*(1.-uMojado*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.235,.175),ba_*(go_>.5?.34:.42));rug_-=ba_*.9;
+diffuseColor.rgb*=1.-.74*vMat.z;}}
+#endif
+#ifdef SALA
+/* Acabados de interior: el número que trae cada pieza dice qué dibujo lleva (ver acabados.js) */
+{float k_=vMat.z;if(k_>.5){vec2 s_=dom_.x?vPm.xz:dom_.y?vPm.zy:vPm.xy;float af_=max(fwidth(s_.x),fwidth(s_.y));vec3 c0_=diffuseColor.rgb;
+if(k_<1.5||k_>6.5||(k_>2.5&&k_<4.5)){float l_=k_<1.5?3.6:k_<3.5?1.5:k_<4.5?3.4:k_<7.5?8.:900.;vec2 t_=s_/l_,f_=fract(t_),e_=min(f_,1.-f_)*l_;float j_=smoothstep(.01,.045+af_*1.1,min(e_.x,e_.y)),g_=azar_(floor(t_)+7.);
+if(k_>3.5&&k_<4.5){vec2 q_=abs(f_-.5);float d_=q_.x+q_.y,r_=length(q_),w_=.015+af_*.2;vec3 os_=c0_*vec3(.36,.34,.38),cl_=mix(c0_,vec3(.86,.8,.68),.75);c0_=mix(cl_,c0_,smoothstep(w_,-w_,d_-.46));c0_=mix(c0_,os_,smoothstep(w_,-w_,abs(r_-.3)-.035));c0_=mix(c0_,cl_,smoothstep(w_,-w_,d_-.25));c0_=mix(c0_,os_,smoothstep(w_,-w_,max(q_.x,q_.y)-.075));c0_=mix(c0_,os_,smoothstep(w_,-w_,.84-d_));}
+c0_*=k_>6.5?1.:.92+.16*g_;j_=mix(j_,.9,smoothstep(.1,.5,af_/l_));diffuseColor.rgb=c0_*mix(k_>6.5?.72:.58,1.,j_);if(k_>6.5)brillo_=diffuseColor.rgb*.2;rug_-=(1.-j_)*1.4;}
+else if(k_<2.5){float fi_=floor(s_.y/2.5),h_=azar_(vec2(fi_,3.)),x_p=s_.x/15.+h_*5.;vec2 f_=vec2(fract(x_p),fract(s_.y/2.5)),e_=min(f_,1.-f_)*vec2(15.,2.5);float g_=azar_(vec2(fi_,floor(x_p)+2.)),v_=texture2D(uRuido,vec2(s_.x*.035+g_*3.,s_.y*.42+g_)).a,j_=mix(smoothstep(.01,.06+af_*1.3,min(e_.x,e_.y)),.9,smoothstep(.25,1.,af_));diffuseColor.rgb=c0_*(.74+.4*g_)*(.72+.56*v_)*mix(.4,1.,j_);rug_+=(v_-.5)*.3-(1.-j_);}
+else if(k_<5.5){vec2 q_=dom_.x?s_.yx:s_;float v_=texture2D(uRuido,vec2(q_.x*.5,q_.y*.045)).a,a_=.5+.5*sin(q_.x*7.+v_*16.);diffuseColor.rgb=c0_*(.68+.46*v_+.16*a_);rug_+=(v_-.5)*.35;}
+else{float t_=sin(s_.x*52.)*sin(s_.y*52.)*(1.-smoothstep(.02,.06,af_)),v_=texture2D(uRuido,s_*.11).a;diffuseColor.rgb=c0_*(1.+t_*.1)*(.84+.32*v_);}}}
+#endif
 #ifdef OXIDO
 {/* óxido: lo que se ve ya no es metal, es una costra naranja y áspera */vec4 o_=texture2D(uOxido,qd_*.55+.2);float z_o=texture2D(uRuido,qd_*.13+vPm.y*.02).a;ox_=smoothstep(.02,.16,uCuantoOx+(z_o-.5)*.9-o_.a*.75+.1);
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.16,.06,.025),vec3(.42,.17,.055),smoothstep(.15,.6,o_.a+z_o*.3)),ox_*.85);}
@@ -344,7 +367,13 @@ if(s_>.01)totalEmissiveRadiance+=caustica_(uRuido,vWm.xz*2.4+vWm.y*.8,uTiempo)*s
 #ifdef CUERPO
 /* mira térmica: de frente más caliente que en los bordes */
 if(uCalor>.5)totalEmissiveRadiance=vec3(16.+40.*pow(saturate(dot(normal,v_)),1.8))*(.72+.28*smoothstep(-6.,9.,vPm.y));
-#endif`)};
+#endif`);
+  /* barniz: segunda capa transparente que refleja el cielo sobre la pintura, y rincones que no reciben reflejo */if(vehiculo)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+{float oc_=1.-.8*vMat.z;reflectedLight.indirectSpecular*=oc_;reflectedLight.indirectDiffuse*=oc_;
+#if defined(USE_ENVMAP)&&defined(ENVMAP_TYPE_CUBE_UV)
+float pi_=step(abs(vMat.x-.4),.05)*step(abs(vMat.y-.24),.05);if(pi_>.5){vec3 nb_=normalize(vRm*normalize(vNm));float f_=.04+.96*pow(1.-saturate(dot(geometry.viewDir,nb_)),5.);reflectedLight.indirectSpecular+=getLightProbeIndirectRadiance(geometry.viewDir,nb_,.06,maxMipLevel)*f_*1.15*oc_*(1.-saturate(-rug_)*.8);}
+#endif
+}`)};
  mat.customProgramCacheKey=()=>'v'+D.join();return mat
 }
 /* superficie(color): material PBR. brillo (0-90) se traduce a rugosidad; env activa los reflejos del cielo. */
@@ -358,8 +387,8 @@ const mats={},M=col=>{if(mats[col])return mats[col];const t_=tipoPorColor[col]||
 const pieza_=(rug,metal,env,o)=>vestir(new THREE.MeshStandardMaterial({vertexColors:true,metalness:metal,roughness:rug}),{oculta:false,env,...o});
 const matMetal=pieza_(.36,.82,1.1,{tipo:'cepillado',esc:.5,fue:.25,man:.12}),matMate=pieza_(.72,0,.45,{tipo:'madera',esc:.16,fue:.4,man:.35});
 /* Vehículos y objetos con metal, rugosidad y pintura distintos en cada pieza: un solo dibujo por vehículo */
-const matVehiculo=pieza_(.5,0,1,{tipo:'estuco',esc:.3,fue:.05,man:.12,porVertice:true});
-const matAbandonado=superficie('#ffffff',{tipo:'metal',oxido:.42,esc:.05,fue:.25,man:1.1,porVertice:true,env:.5},{vertexColors:true});
+const matVehiculo=pieza_(.5,0,1,{tipo:'estuco',esc:.3,fue:.05,man:.12,porVertice:true,vehiculo:true});
+const matAbandonado=superficie('#ffffff',{tipo:'metal',oxido:.42,esc:.05,fue:.25,man:1.1,porVertice:true,vehiculo:true,env:.5},{vertexColors:true});
 const matQuemado=pieza_(.95,0,.2,{tipo:'piedra',esc:.12,fue:.9,man:.8});matQuemado.color.set('#241c17');
 /* Personajes: la misma piel y ropa, con huesos o sin ellos (miembros sueltos) */
 const opCuerpo={cuerpo:true,tipo:'tela',esc:.55,fue:.62,man:.38,env:.28},matCuerpo=pieza_(.86,0,.28,opCuerpo),matCuerpoSuelto=pieza_(.86,0,.28,opCuerpo);matCuerpo.skinning=true;

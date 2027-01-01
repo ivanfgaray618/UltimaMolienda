@@ -30,7 +30,7 @@ function fotoVehiculo(id){if(fotosMoto[id])return fotosMoto[id];const mo=MODELOS
 function interaccion(){if(pausa||p.entra||plano)return null;if(modo==2)return{txt:'Bajar (E)',f:bajarCampanario};if(modo!=0)return null;
  if(p.agarre)return{txt:'¡Sacúdetelo! Pulsa rápido (E)',f:forcejear};
  if(p.trepa||p.salva||salto>9&&!p.nada)return null;
- if(p.enBus||p.fuera)return null;if(p.hace&&enHistoria())return{txt:p.hace.txt,f:()=>p.hace=null};{const q=enHistoria()&&!p.moto&&p.mis&&/usar|varios/.test(etapa().t)&&interaccionMision()||interaccionCarrera()||interaccionTaller();if(q)return q}if(p.moto){const V=Math.hypot(...velV(p.moto));if(p.asiento&&!ocupaV(p.moto,0))return{txt:'Pasar al volante (E)',f:pasarAlVolante};return V<1.1?{txt:'Bajarte (E)',f:()=>bajarMoto()}:null}
+ if(p.enBus||p.fuera)return null;if(p.hace&&enHistoria())return{txt:p.hace.txt,f:()=>p.hace=null};{const q=enHistoria()&&!p.moto&&p.mis&&/usar|varios/.test(etapa().t)&&interaccionMision()||interaccionCarrera()||interaccionTaller()||interaccionActividad();if(q)return q}if(p.moto){const V=Math.hypot(...velV(p.moto));if(p.asiento&&!ocupaV(p.moto,0))return{txt:'Pasar al volante (E)',f:pasarAlVolante};return{txt:V>.5?'Tirarte en marcha (E)':'Bajarte (E)',f:()=>bajarMoto()}}
  
  if(!enHistoria()){const q=interaccionModo();if(q||incapaz())return q}
  {const q=interaccionMision();if(q)return q}

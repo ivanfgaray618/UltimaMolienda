@@ -82,8 +82,8 @@ const uFinal={t:{value:null},bloom:{value:null},pt:{value:new THREE.Vector2()},c
 const matFinal=pase(uFinal,`uniform sampler2D t,bloom;uniform vec2 pt;uniform float cuadro,dolor,noche,conBloom,conSuave,exposicion,visor;
 /* FXAA compacto; la luminancia se comprime para que los brillos HDR no rompan la detección de bordes */
 float lu(vec3 c){float l=dot(c,vec3(.299,.587,.114));return l/(1.+l);}
-vec3 suave(){vec3 m=texture2D(t,u).rgb;float a=lu(texture2D(t,u+vec2(-1.,-1.)*pt).rgb),b=lu(texture2D(t,u+vec2(1.,-1.)*pt).rgb),c=lu(texture2D(t,u+vec2(-1.,1.)*pt).rgb),d=lu(texture2D(t,u+pt).rgb),e=lu(m);
- float mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));if(mx-mn<max(.02,mx*.09))return m;
+vec3 suave(){vec3 m=texture2D(t,u).rgb;vec3 a3=texture2D(t,u+vec2(-1.,-1.)*pt).rgb,b3=texture2D(t,u+vec2(1.,-1.)*pt).rgb,c3=texture2D(t,u+vec2(-1.,1.)*pt).rgb,d3=texture2D(t,u+pt).rgb;float a=lu(a3),b=lu(b3),c=lu(c3),d=lu(d3),e=lu(m);
+ float mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));/* lejos de un borde se afila con las mismas muestras: texturas nítidas sin lecturas de más */if(mx-mn<max(.02,mx*.09))return max(m+(m-.25*(a3+b3+c3+d3))*.55,0.);
  vec2 r=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float q=1./(min(abs(r.x),abs(r.y))+max((a+b+c+d)*.03,.004));r=clamp(r*q,-6.,6.)*pt;
  vec3 A=.5*(texture2D(t,u-r*.1667).rgb+texture2D(t,u+r*.1667).rgb),B=A*.5+.25*(texture2D(t,u-r*.5).rgb+texture2D(t,u+r*.5).rgb);float l=lu(B);return l<mn||l>mx?A:B;}
 /* ACES (ajuste de Stephen Hill). Los colores del juego están en espacio gamma: se pasan a lineal y se devuelven. */
@@ -117,7 +117,7 @@ const espejo=v=>v.addScaledVector(_n,-2*v.dot(_n)),sesgo_=new THREE.Matrix4().se
 let cercaRio=0;
 function reflejar(cam){const x=UNI.jugador.value.x,z_=UNI.jugador.value.z,quiere=AJ.reflejos&&modo==0;if(cuadro%15==0)cercaRio=humedadDe(x,z_);
  if(!quiere||(clima.mojado<.12&&cercaRio<.45)){UNI.conReflejo.value=0;return}if(cuadro%2==0&&UNI.conReflejo.value)return;
- const rio=cercaRio>.5&&profundidadCauce(x,z_)<=0||cercaRio>.75,h=alturaTerreno(x,z_);_n.set(-pendienteEn(x,z_,1,0),1,-pendienteEn(x,z_,0,1)).normalize();_pl.set(x,h+(rio?ALTURA_AGUA:ALTURA_CALLE),z_);
+ const rio=cercaRio>.5&&profundidadCauce(x,z_)<=0||cercaRio>.75,h=alturaTerreno(x,z_);_n.set(-pendienteEn(x,z_,1,0),1,-pendienteEn(x,z_,0,1)).normalize();_pl.set(x,h+(rio?nivelAgua(x,z_):ALTURA_CALLE),z_);
  const v=cam.isOrthographicCamera?camRefO:camRefP;v.copy(cam,false);v.layers.set(0);cam.getWorldPosition(_ra);cam.getWorldDirection(_rb).add(_ra);
  const up=v.up.set(0,1,0).applyQuaternion(cam.quaternion);espejo(_ra.sub(_pl)).add(_pl);espejo(_rb.sub(_pl)).add(_pl);espejo(up);v.position.copy(_ra);v.lookAt(_rb);v.updateMatrixWorld();v.projectionMatrix.copy(cam.projectionMatrix);v.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
  UNI.matReflejo.value.copy(sesgo_).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);UNI.corte.value.set(_n.x,_n.y,_n.z,-_n.dot(_pl)+.3);const o=UNI.oclusion.value;UNI.oclusion.value=0;UNI.conReflejo.value=0;
@@ -143,8 +143,8 @@ function renderizar(cam){
  let o=rtMezcla.texture,ow=anchoRT,oh=altoRT;
  if(AJ.brillo){for(let i=0;i<NIVELES;i++){const r=rtBloom[i][0];uBaja.t.value=o;uBaja.px.value.set(1/ow,1/oh);uBaja.umbral.value=i?0:1;pintar(matBaja,r);o=r.texture;ow=r.width;oh=r.height}
  for(let i=NIVELES-2;i>=0;i--){const r=rtBloom[i][1];uSube.t.value=o;uSube.t2.value=rtBloom[i][0].texture;uSube.px.value.set(1/ow,1/oh);pintar(matSube,r);o=r.texture;ow=r.width;oh=r.height}}
- /* lente */const ahora=performance.now(),dtm=Math.max(4,ahora-tAnterior),l=uLente;tAnterior=ahora;l.mov.value=AJ.movimiento&&!uFinal.visor.value&&camAnterior===cam&&!pausa?Math.min(1.4,.55*16.7/dtm):0;l.previa.value.copy(vpAnterior);vpAnterior.copy(_vp);camAnterior=cam;l.asp.value=anchoRT/altoRT;l.radioJ.value=p.moto?p.moto.mo.carro?17:9:6;
- l.abre.value=AJ.profundidad&&modo==0&&!(enPrimera()&&ads<.3)&&!(ads>.8&&(armaActual().tele||conMiraPuesta()))?orto?.0032:plano?.0085:apunta?.006:.0032:0;l.rango.value=orto?62:5;const fm=_ra.copy(UNI.jugador.value);if(plano)fm.copy(plano.foco);else if(!orto&&apunta&&puntoFoco)fm.copy(puntoFoco);const df=orto?_rb.set(0,0,-1).applyQuaternion(cam.quaternion).dot(fm.sub(n.ojo.value)):fm.distanceTo(n.ojo.value);l.foco.value+=(df-l.foco.value)*(Math.abs(df-l.foco.value)>400?1:.12);if(plano){l.rango.value=plano.charla?2.6:40;if(plano.charla)l.foco.value=df}else if(!orto&&!apunta)l.rango.value=26;
+ /* lente */const ahora=performance.now(),dtm=Math.max(4,ahora-tAnterior),l=uLente;tAnterior=ahora;/* solo la velocidad de un vehículo arrastra la imagen: a pie todo queda nítido */const vm_=p.moto&&!plano?Math.hypot(p.moto.vx,p.moto.vy):0;l.mov.value=AJ.movimiento&&vm_>.9&&!uFinal.visor.value&&camAnterior===cam&&!pausa?Math.min(1,.4*16.7/dtm)*Math.min(1,(vm_-.9)/1.6):0;l.previa.value.copy(vpAnterior);vpAnterior.copy(_vp);camAnterior=cam;l.asp.value=anchoRT/altoRT;l.radioJ.value=p.moto?p.moto.mo.carro?17:9:6;
+ /* el desenfoque es de cine: jugando no se aplica nunca */l.abre.value=AJ.profundidad&&plano&&!orto?.0085:0;l.rango.value=orto?62:5;const fm=_ra.copy(UNI.jugador.value);if(plano)fm.copy(plano.foco);else if(!orto&&apunta&&puntoFoco)fm.copy(puntoFoco);const df=orto?_rb.set(0,0,-1).applyQuaternion(cam.quaternion).dot(fm.sub(n.ojo.value)):fm.distanceTo(n.ojo.value);l.foco.value+=(df-l.foco.value)*(Math.abs(df-l.foco.value)>400?1:.12);if(plano){l.rango.value=plano.charla?2.6:40;if(plano.charla)l.foco.value=df}else if(!orto&&!apunta)l.rango.value=26;
  let img=rtMezcla.texture;if(l.abre.value||l.mov.value){l.t.value=img;pintar(matLente,rtLente);img=rtLente.texture}
  uFinal.exposicion.value=2.75+luzNoche*.25;uFinal.t.value=img;uFinal.bloom.value=o;uFinal.pt.value.set(1/anchoRT,1/altoRT);uFinal.dolor.value=Math.max(dolor/20,sacudida*.5);
  pintar(matFinal,null)}
