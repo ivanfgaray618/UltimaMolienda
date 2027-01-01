@@ -1,6 +1,6 @@
 # Villeta: la última molienda
 
-Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en tercera persona con cámara libre y se puede cambiar a isométrica, primera persona y otras. Antes de empezar creas a tu personaje, mujer u hombre. Trae quince armas con balística propia que se personalizan en el taller, una historia de 50 misiones con personajes que conversan, motos, cuatrimotos y carros que se roban, se compran y se personalizan, carreras, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
+Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en tercera persona con cámara libre y se puede cambiar a isométrica, primera persona y otras. Antes de empezar creas a tu personaje, mujer u hombre. Trae quince armas con balística propia que se personalizan en el taller, una historia de 50 misiones con personajes que conversan, motos, cuatrimotos, patinetas y carros que se roban, se compran y se personalizan, carreras, golf, tenis, senderismo, un celular con juegos, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
 
 ## Ejecutar
 Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
@@ -45,6 +45,10 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Mirar atrás en un vehículo | Mantener C |
 | Nadar rápido / bucear / subir | Shift / C / Espacio |
 | Pitar en vehículo | H |
+| Caballito / cargar adelante (con el freno levanta la llanta trasera) en moto | Shift / Z |
+| Tirarse de un vehículo en marcha | E |
+| Cambiar de emisora en vehículo | X |
+| Celular | P |
 | Linterna | L |
 | Aceptar o rechazar una invitación | J / N |
 | Mapa / menú | M / Esc |
@@ -60,7 +64,7 @@ Funciona con los mandos que reconoce el navegador. Los de perfil estándar (Xbox
 | Rueda de armas / siguiente arma | LB / RB | L1 / R1 |
 | Correr / cambiar cámara / mirar atrás | L3 / R3 / mantener R3 | Igual |
 | Agacharse / acostarse | ↓ / mantener ↓ | Igual |
-| Linterna / zoom / girar cámara | ↑ / mantener ↑ / ← → | Igual |
+| Linterna / celular / girar cámara | ↑ / mantener ↑ / ← → | Igual |
 | Mapa / pausa | Vista / Menú | Share / Options |
 
 En moto o carro, RT acelera, LT frena, A es el freno de mano y RB dispara.
@@ -75,9 +79,16 @@ La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar
 - **Salud y escudo**: vendas, botiquín, bocadillo veleño, aguapanela, guarapo y placa blindada.
 - **Energía**: tinto cargado y bloque de panela. La panela también sirve de combustible.
 
-### Vehículos y celular
-Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gastan combustible. También hay dos bicicletas: no gastan nada ni hacen ruido, pero cansan (Shift para pedalear a fondo).
+### Cámara
+La cámara se queda donde la dejas. Solo vuelve sola detrás del personaje o del vehículo tras 10 segundos sin tocar nada.
 
+### Celular
+Se abre con P y el juego sigue corriendo. Trae contactos (taxi, mecánico, droguería a domicilio y lugares), mensajes, cámara con selfi, galería de ocho fotos, mapa, radio de cuatro emisoras, banco y cuatro juegos con récord: Culebra cañera, Bloques de panela, Vía La Vega y Rompecocos.
+
+### Vehículos y pantalla táctil
+Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gastan combustible. También hay dos bicicletas, que no gastan nada ni hacen ruido pero cansan (Shift para pedalear a fondo), y dos patinetas eléctricas.
+
+- **Motos:** el personaje pasa la pierna, prende de pedal o de botón y se pone el casco; al bajarse se lo quita. Retrocede empujando con los pies, apoya el pie al parar y se inclina en las curvas. Hay caballitos, frenadas sobre la llanta delantera y vueltas en el aire, y los caballitos y saltos largos salen anunciados. El casco reduce el daño en las caídas.
 - **Manejo:** cada vehículo usa masa, potencia y resistencia al aire parecidas a las reales. El agarre va por eje, así que se puede derrapar, irse de largo en una curva o frenar mal en piso mojado.
 - **Choques:** el daño depende de cuánto cambia la velocidad en el golpe. Uno leve raya; uno fuerte hunde la lata, rompe vidrios y farolas, tuerce la dirección, suelta una llanta o mata el motor. A quienes van adentro también les duele, y en dos ruedas se sale volando.
 - **Disparos:** la marca queda donde pega la bala. Se pueden pinchar llantas, romper vidrios, dañar el motor, perforar el tanque o darle a quien maneja.
@@ -103,13 +114,18 @@ No hay cuentas ni protección seria contra trampas. Para usar un servidor de enc
 
 ## El pueblo
 - **Mapa**: 2,4 × 2,8 km de Villeta con las calles, quebradas, barrios, comercios y relieve reales. Las casas ocupan la huella real de cada edificio; su fachada es un modelo genérico, salvo las del parque y las calles hechas con fotos.
-- **Mapa en pantalla**: con M se abre; se acerca con la rueda, se arrastra y permite poner una marca con ruta. El barrio y la calle se ven siempre arriba a la izquierda, y el nombre entra en grande al cambiar de barrio. Los límites de los barrios son aproximados.
+- **Mapa en pantalla**: con M se abre; se acerca con la rueda, se arrastra y permite poner una marca con ruta. Los lugares tienen iconos y se filtran por tipo. El barrio y la calle se ven siempre arriba a la izquierda, y el nombre entra en grande al cambiar de barrio. Los límites de los barrios son aproximados.
 - **Fauna**: dos guacamayas que recorren el pueblo, palomas, gallinazos, garzas, gallinas, vacas, iguanas, mariposas y luciérnagas.
 - **Calles**: las que rodean la iglesia y el parque están hechas a partir de fotos. Pasada la esquina de la iglesia la calle baja, como en el pueblo.
 - **Interiores**: se entra caminando a las casas y locales, sin pantalla de carga. Los edificios de varios pisos tienen escaleras y todos sus pisos se recorren; los infectados y los rivales también suben. La alcaldía, el hospital, la biblioteca y la plaza de mercado tienen distribución propia. Las casas muy angostas quedan de un piso. Se puede registrar y encontrar plata, munición o botiquines.
 - **Almacenes de ropa**: hay vestidor. Te pruebas lo que quieras y pagas al salir.
 - **Talleres**: llega con una moto o un carro al anillo amarillo. Color, acabado, franjas, número, rines, vidrios, alerón, defensas, neón, motor, frenos, llantas y blindaje. Las piezas de motor, frenos, llantas y blindaje cambian cómo anda. En modo libre el mecánico guarda hasta seis vehículos entre partidas.
-- **Carreras**: Villetódromo (vueltas por la autopista), Autopista a fondo y Circuito del parque. Contra rivales en tres dificultades o contrarreloj, con premio y mejor tiempo. En línea alguien convoca y quien llegue en vehículo a la salida antes de 30 segundos corre.
+- **Iglesia San Miguel Arcángel, parque, alcaldía y plaza de la panela**: rehechos a partir de fotos. La iglesia tiene nave, altar y bancas.
+- **Salto de los Micos**: siete saltos con su poza. Camilo, de Turismo de Villeta, organiza la caminata: se sube por el sendero, se salta al agua y se sigue al de arriba. También hay contrarreloj.
+- **Club Payandé**: golf de seis hoyos con reglas y dos caddies. Juanes mide y sugiere palo; Nicolás lee la caída del green. También hay cancha de tenis y piscinas.
+- **Club Social**: tenis y piscina, por el barrio Las Acacias.
+- **Discotecas**: La Melaza y La Estelar tienen música, barra, gente bailando y un juego de baile al ritmo.
+- **Carreras**: Villetódromo (vueltas por la autopista) y Autopista a fondo. Contra rivales en tres dificultades o contrarreloj, con premio y mejor tiempo. En línea alguien convoca y quien llegue en vehículo a la salida antes de 30 segundos corre.
 
 En la pausa, Eventos y talleres marca en el mapa el más cercano.
 
@@ -133,10 +149,10 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 
 ## Estructura
 - `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, niveles de detalle (`detalle.js`), luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
-- `src/world`: pueblo, iglesia, plaza, frentes del parque (`marco.js`), calles hechas con fotos (`calles-datos.js`, `calles.js`) e interiores (`locales.js`, `sitios.js`)
-- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, piezas de personalización (`tuneo.js`), motos, bicicletas (`bicicletas.js`), pasajeros (`pasajeros.js`), combatientes de los modos, infectados especiales, bus y rifle del campanario
-- `src/systems`: colisiones, terreno Copernicus, física, manejo y choques de vehículos (`choques.js`), historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`), carreras (`carreras.js`), amigos (`amigos.js`) y red (`red.js`)
-- `src/ui`: controles, mando, rueda de armas, HUD, conversaciones, taller de armas y de vehículos, vestidor, menú, creador de personaje y minimapa
+- `src/world`: pueblo, iglesia, plaza, frentes del parque (`marco.js`), calles hechas con fotos (`calles-datos.js`, `calles.js`), interior de la iglesia (`templo.js`), destinos (`salto.js`, `clubes.js`, `discotecas.js`) e interiores (`locales.js`, `sitios.js`, `acabados.js`)
+- `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, piezas de personalización (`tuneo.js`), motos, pilotaje de motos y casco (`pilotaje.js`), bicicletas (`bicicletas.js`), patinetas (`patinetas.js`), pasajeros (`pasajeros.js`), combatientes de los modos, infectados especiales, bus y rifle del campanario
+- `src/systems`: colisiones, terreno Copernicus, física, manejo y choques de vehículos (`choques.js`), historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`), actividades (`actividades.js`, `senderismo.js`, `golf.js`, `tenis.js`, `baile.js`), carreras (`carreras.js`), amigos (`amigos.js`) y red (`red.js`)
+- `src/ui`: controles, mando, celular (`celular.js`), rueda de armas, HUD, conversaciones, taller de armas y de vehículos, vestidor, menú, creador de personaje y minimapa
 - `src/main.js`: arranque y bucle principal (simulación fija a 60 Hz)
 - `public`: imágenes del menú y tipografía. Los modelos, el relieve de los materiales y los sonidos se generan por código
 

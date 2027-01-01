@@ -168,7 +168,32 @@ El ahorro depende de hacia dónde se mire: hacia el centro del pueblo se han vis
 
 Sombras del sol y faros, niebla volumétrica, oclusión y rebote de luz en pantalla, reflejo en charcos, profundidad de campo, resplandor, curva fílmica ACES y suavizado FXAA. Todo se apaga por separado en Configuración › Gráficos.
 
-## 9. Lista de revisión para arte nuevo
+## 9. Diez técnicas para vehículos y objetos duros
+
+Así se ven hoy motos, carros, bicicletas, cuatrimotos y patinetas. Sirven igual para un arma, un electrodoméstico o una máquina.
+
+| Técnica | Qué aporta | Dónde está | Cómo usarla |
+| --- | --- | --- | --- |
+| Biseles | El filo recoge luz y la pieza deja de verse recortada | `Molde.caja` (opción `b`), `geoPerfil` | Bisel de 0,1 a 0,5 unidades. Ninguna arista visible de cerca va en 90° |
+| PBR | Cada material responde distinto a la luz | `molde(acabado)` y `ACABADO` | Un acabado por pieza: pintura, cromo, metal, goma, plástico, cuero, vidrio o luz |
+| Mapa de normales | Grano y rayones sin más triángulos | `vestir()`, capa `vehiculo` | Goma y cuero con grano, metal cepillado y escamas en la pintura. Lo que cambia la silueta se modela |
+| Instancias | Lo repetido se dibuja una sola vez | `manojo()` en `src/core/modelador.js` | Para más de unas diez copias iguales. Lo que se mueve por separado no va aquí |
+| HDRI | El metal tiene qué reflejar | `actualizarEntorno()` en `src/core/luces.js` | Agrega el material a `conEntorno`. Es un cielo generado que cambia con la hora y las nubes, no una foto |
+| Sombras | Asientan el objeto en el suelo | `castShadow` y `receiveShadow`; sol, faro y mapa de sombras | Las piezas menudas no proyectan sombra |
+| Oclusión ambiental | Oscurece juntas y huecos | `hornearAO()` en `src/entities/carroceria.js`, más la de pantalla en `src/core/post.js` | `unir()` la calcula una vez y la guarda en el vértice (`aMat.z`) |
+| Resplandor (*bloom*) | Faros, testigos y neón alumbran | `src/core/post.js` | Acabado `luz`, con color por encima de 1. Solo lo que emite luz debe pasar el umbral |
+| Luz volumétrica | El haz del faro se ve en la niebla | `matNiebla` en `src/core/post.js` | El faro y seis luces cercanas entran solos; se registran en `fuentes` |
+| Reflejos | La laca brilla aparte de la pintura | Capa `vehiculo` (barniz) y `reflejar()` para el piso mojado | El barniz solo cubre la pintura. Goma y cuero no lo llevan |
+
+**Receta corta para un vehículo nuevo**
+
+1. Arma cada pieza con `molde(acabado)` y biseles; júntalas con `unir()`, que hornea la oclusión.
+2. Usa `matVehiculo`. Ya trae escamas, grano, filos gastados, polvo abajo y barniz.
+3. Deja aparte lo que gira: ruedas, manubrio y pedales.
+4. Registra masa, potencia y agarre en `REALES_V`, en `src/systems/choques.js`.
+5. Míralo al mediodía, de noche con el faro prendido y mojado.
+
+## 10. Lista de revisión para arte nuevo
 
 - [ ] La rugosidad varía dentro de la pieza.
 - [ ] Nada es metálico a medias: 0 o 1, salvo transiciones finas.
@@ -179,7 +204,7 @@ Sombras del sol y faros, niebla volumétrica, oclusión y rebote de luz en panta
 - [ ] La procedencia y la licencia quedaron anotadas en `herramientas/texturas.json`.
 - [ ] Se midió el costo antes y después.
 
-## 10. Lo que falta
+## 11. Lo que falta
 
 | Mejora | Por qué | Dificultad |
 | --- | --- | --- |
