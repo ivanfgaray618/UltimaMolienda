@@ -124,7 +124,7 @@ No hay cuentas ni protección seria contra trampas. Para usar un servidor de enc
 - **Salto de los Micos**: siete saltos con su poza. Camilo, de Turismo de Villeta, organiza la caminata: se sube por el sendero, se salta al agua y se sigue al de arriba. También hay contrarreloj.
 - **Club Payandé**: golf de seis hoyos con reglas y dos caddies. Juanes mide y sugiere palo; Nicolás lee la caída del green. También hay cancha de tenis y piscinas.
 - **Club Social**: tenis y piscina, por el barrio Las Acacias.
-- **Discotecas**: La Melaza y La Estelar tienen música, barra, gente bailando y un juego de baile al ritmo.
+- **Copa Cabana y Piscina VIP**: discotecas para mayores de 18 años. Tienen música, barra, reservados, gente bailando y un juego de baile al ritmo; la Piscina VIP además tiene piscina, bar al aire libre y portero.
 - **Carreras**: Villetódromo (vueltas por la autopista) y Autopista a fondo. Contra rivales en tres dificultades o contrarreloj, con premio y mejor tiempo. En línea alguien convoca y quien llegue en vehículo a la salida antes de 30 segundos corre.
 
 En la pausa, Eventos y talleres marca en el mapa el más cercano.

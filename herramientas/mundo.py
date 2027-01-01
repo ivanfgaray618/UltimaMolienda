@@ -18,7 +18,13 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree, ConvexHull
 
 GEO, TIF, OVT = sys.argv[1:4]
-X0, Z0, X1, Z1, CELDA = -3800, -5400, 8200, 8600, 20
+X0, Z0, X1, Z1, CELDA = -3800, -9400, 9200, 8600, 20     # el terreno se parte en bloques de 1.000: los lados deben ser multiplos
+# Lo que ya esta publicado no se mueve: si el recuadro crece, se conservan vias, casas, lugares y alturas del anterior y solo se agrega lo de afuera
+def leer(ruta, a, b):
+    t = open(ruta, encoding="utf8").read(); i = t.index(a) + len(a); return json.loads(t[i:t.rindex(b) + 1] if b != '"' else '"' + t[i:t.index('"', i)] + '"')
+VJ = leer("src/world/villeta-datos.js", "const MUNDO_V=", "}")
+VX0, VZ0, VX1, VZ1 = VJ["x0"], VJ["z0"], VJ["x1"], VJ["z1"]
+def en_viejo(x, z, m=0): return VX0 + m < x < VX1 - m and VZ0 + m < z < VZ1 - m
 BASE = 813.4                      # msnm del parque principal: altura cero del juego
 # del grado a la unidad del juego (ajuste por minimos cuadrados contra las 1.643 esquinas de MAPA.calles; error maximo 0,7)
 CX, CZ, CO = (554497.7362339979, 1.9795124764699992), (-1.426365271020586, -553000.6177690363), (3500.0026190374238, 3610.606978495256)
@@ -62,6 +68,14 @@ for f in FT:
     l = [i for i, (x, z) in enumerate(q) if X0 - 900 < x < X1 + 900 and Z0 - 900 < z < Z1 + 900]
     q = q[max(0, l[0] - 1):l[-1] + 2]
     nuevas.append([ANCHO[p["highway"]], [list(v) for v in q], *dato])
+# cada via que ya estaba sigue en su puesto (los indices se usan en otros archivos); si salia del recuadro viejo, ahora llega mas lejos
+orden_, libres = [], list(range(len(nuevas)))
+for v in VJ["calles"]:
+    pv = {tuple(c) for c in v[1]}; m = max(libres, key=lambda i: len(pv & {tuple(c) for c in nuevas[i][1]}), default=None)
+    if m is not None and len(pv & {tuple(c) for c in nuevas[m][1]}) >= max(2, len(pv) * .7): orden_.append(nuevas[m]); libres.remove(m)
+    else: orden_.append(v)
+print("vias conservadas %d, agregadas %d" % (len(orden_), len(libres)))
+nuevas = orden_ + [nuevas[i] for i in libres]
 # el tramo alto de la quebrada Cune no estaba en el juego: se empalma aguas arriba
 arriba = next(f for f in FT if f["properties"].get("@id") == "way/243975922")["geometry"]["coordinates"]
 M["agua"][0][1] = [[int(round(v)) for v in juego(w)] for w in arriba[:-1]] + M["agua"][0][1]
@@ -187,7 +201,14 @@ hv, fv = bandas(via); H = hv * fv + H * (1 - fv)
 for i, (d_, _) in enumerate(fuera(gx.astype(float), gz.astype(float))): H = np.where(d_ < 26, nivel[i], H)
 H = np.where(fv > .98, H, H * .5 + ndimage.gaussian_filter(H, .8) * .5)
 for i, (d_, _) in enumerate(fuera(gx.astype(float), gz.astype(float))): H = np.where(d_ < 26, nivel[i], H)
-q_ = np.round(H * 16).astype(np.int32); dif = np.diff(q_, axis=1, prepend=0); dif[1:, 0] = np.diff(q_[:, 0]); dif = np.clip(dif, -32768, 32767).astype("<i2")
+# dentro del recuadro anterior queda el relieve de antes; afuera, el nuevo se acomoda al borde en 360 unidades
+b_ = np.frombuffer(gzip.decompress(base64.b64decode(leer("src/systems/terreno-datos.js", 'TERRENO_LOCAL_GZIP="', '"'))), np.uint8); k_ = len(b_) // 2
+VNX, VNZ = (VX1 - VX0) // CELDA + 1, (VZ1 - VZ0) // CELDA + 1; d_ = (b_[:k_].astype(np.uint16) | b_[k_:].astype(np.uint16) << 8).astype(np.int16).astype(np.int64).reshape(VNZ, VNX)
+d_[0, 0] &= 65535; d_[:, 0] = np.cumsum(d_[:, 0]); HV = np.cumsum(d_, axis=1) / 16
+i0, j0 = (VX0 - X0) // CELDA, (VZ0 - Z0) // CELDA; I_, J2 = np.meshgrid(np.arange(NX) - i0, np.arange(NZ) - j0); ci, cj = np.clip(I_, 0, VNX - 1), np.clip(J2, 0, VNZ - 1)
+dif_ = (HV - H[j0:j0 + VNZ, i0:i0 + VNX])[cj, ci]; f = np.clip(1 - np.hypot(I_ - ci, J2 - cj) * CELDA / 360, 0, 1); H = H + dif_ * f * f * (3 - 2 * f)
+print("empalme con el relieve anterior: diferencia media %.1f, maxima %.1f" % (abs(dif_[(f < 1) & (f > .9)]).mean(), abs(dif_).max()))
+q_ = np.round(H * 16).astype(np.int32); dif = np.diff(q_, axis=1, prepend=0); dif[1:, 0] = np.diff(q_[:, 0]); assert 0 <= q_[0, 0] < 65536 and abs(dif.ravel()[1:]).max() < 32768, "altura fuera de rango"; dif = (dif & 65535).astype("<u2")   # la primera esquina va sin signo
 b = dif.view(np.uint8).reshape(-1, 2); gz_ = base64.b64encode(gzip.compress(b[:, 0].tobytes() + b[:, 1].tobytes(), 9)).decode()
 # Lo que se ve al fondo: todo el DEM, un punto cada ~123 m
 fx, fz = np.meshgrid(np.arange(X0 - 13000, X1 + 13001, 600), np.arange(Z0 - 7000, Z1 + 9001, 600)); fh = alto(fx.ravel(), fz.ravel()).reshape(fx.shape)
@@ -224,10 +245,12 @@ def celdas(x, z, r, w, d):
     return j[ok], i[ok]
 def fachada(q, v):                                     # +x del modelo sale a la calle
     return math.atan2(-v[1], v[0])
-casas, tira = [], [0, 0, 0]
+casas, tira = [[*c, 0] for c in VJ["casas"]], [0, 0, 0]
+for c in VJ["casas"]: jj, ii = celdas(c[0], c[1], c[2], c[3], c[4]); oc[jj, ii] = True
 orden = sorted(huellas, key=lambda h: -len(h))
 for h in huellas:
     if not (X0 + 60 < h[:, 0].min() and h[:, 0].max() < X1 - 60 and Z0 + 60 < h[:, 1].min() and h[:, 1].max() < Z1 - 60): continue
+    if en_viejo(*h.mean(0), 60): continue
     ar, u, v, s0, s1, t0, t1 = caja(h)
     if ar < 16 * 25 or min(s1 - s0, t1 - t0) < 17: tira[0] += 1; continue
     lados = []
@@ -264,12 +287,14 @@ OSM_USO = {"restaurant": "restaurante", "cafe": "cafe", "ice_cream": "cafe", "ba
            "townhall": "oficina", "police": "policia", "marketplace": "super", "prison": "policia"}
 OSM_CAT = {"school": "colegio", "place_of_worship": "iglesia", "bus_station": "bus", "fuel": "gasolina", "police": "policia", "townhall": "publico", "library": "publico", "cinema": "rumba", "marketplace": "mercado", "hospital": "salud", "prison": "publico"}
 CAT2 = {"christian_place_of_worship": "iglesia", "place_of_learning": "colegio", "education": "colegio", "college_university": "colegio", "specialty_school": "colegio", "government_office": "publico", "swimming_pool": "piscina", "stadium_arena": "deporte", "park": "parque", "library": "publico", "museum": "publico", "hospital": "salud"}
-lug, vistos = [], []
+lug = [list(l) for l in VJ["lugares"]]
 def norm(t):
     t = t.lower()
     for a, b_ in zip("áéíóúñü", "aeiounu"): t = t.replace(a, b_)
     return set(re.findall(r"[a-z0-9]{3,}", t)) - {"villeta", "hotel", "restaurante", "los", "las", "del", "cundinamarca", "cund"}
+vistos = [(norm(l[0]), l[3], l[4]) for l in lug]
 def meter(nombre, uso, cat, x, z, conf):
+    if en_viejo(x, z, 80): return
     nombre = re.split(r"\s[|•–]\s|\n", re.sub(r"\s+", " ", nombre).strip())[0][:34].strip(" -.")
     if len(nombre) < 3 or not (X0 + 80 < x < X1 - 80 and Z0 + 80 < z < Z1 - 80): return
     t = norm(nombre)
@@ -285,8 +310,8 @@ for f in PL:
     p = f["properties"]; k = p.get("basic_category")
     if p["confidence"] < .5 or k in (None, "mountain", "river", "historic_site", "bridge", "sport_league", "event_or_party_service") : continue
     u = USO.get(k, "oficina"); meter(p["names"]["primary"], u, CAT2.get(k) or MAPA_CAT[u], *juego(f["geometry"]["coordinates"]), p["confidence"])
-C2 = cKDTree(np.array([c[:2] for c in casas])); usados = set()
-for l in lug:                                              # cada negocio ocupa el predio libre mas cercano
+C2 = cKDTree(np.array([c[:2] for c in casas])); usados = {l[5] for l in lug if l[5] >= 0}
+for l in lug[len(VJ["lugares"]):]:                                              # cada negocio ocupa el predio libre mas cercano
     for d, i in zip(*C2.query(l[3:5], k=12)):
         if d < 95 and i not in usados and casas[i][5] < 60: usados.add(int(i)); l[5] = int(i); break
 print("lugares con nombre: %d, con local propio: %d" % (len(lug), len(usados)))
@@ -296,6 +321,7 @@ BARRIOS = [["El Centro", 3000, 3450], ["El Centro", 1950, 3300], ["El Centro", 2
            ["Bello Horizonte", 943, 5868], ["Bello Horizonte", 300, 5900], ["Murillo Toro", -33, 3753], ["Murillo Toro", 900, 3650], ["Paso Real", 2426, 5520], ["San Antonio", 1875, 8173], ["San Antonio", 1630, 7517], ["Barranquillita", 2595, 7021], ["Carlos Lleras", 2923, 7300], ["Carlos Lleras", 2500, 7900],
            ["Cayundá", -1480, 5080], ["Cayundá", -1250, 5900], ["Cayundá Alto", -2264, 3900], ["Cayundá Alto", -2700, 4300], ["Las Acacias", 1106, 1519], ["El Recreo", 728, 1100], ["El Recreo", 1500, 700], ["Alto de Asemito", 3300, 1950], ["Sixto López", 3797, 1300], ["Ciudad Cristales", 4460, 1790], ["Palmanova", 6034, 1370],
            ["Arenal del Río", 6162, 351], ["Arenal del Río", 6150, -900], ["El Jardín", 4000, -1243], ["El Jardín", 3700, -2300], ["Villa de las Terrazas", 4700, -700], ["El Dorado", 5315, -316], ["El Topacio", 7624, 118], ["El Mirador", 5344, 5351], ["El Mirador", 5900, 6000], ["Hacienda Germania", -8059, 1057], ["Villa Elsal", 200, -3290]]
+BARRIOS = VJ["barrios"] + [b for b in [["Payandé Bajo", 6300, -5300], ["Payandé Bajo", 5200, -6300], ["Payandé Bajo", 7200, -6300], ["Payandé Alto", 8000, -8300], ["Payandé Alto", 6200, -7900], ["Payandé Alto", 4200, -8900]] if b not in VJ["barrios"]]   # veredas: limite aproximado
 areas = []
 for f in FT:
     p, g = f["properties"], f["geometry"]
@@ -304,12 +330,14 @@ for f in FT:
     if not t: continue
     q = [[int(round(v)) for v in juego(w)] for w in g["coordinates"][0][:-1]]
     if all(X0 < x < X1 and Z0 < z < Z1 for x, z in q): areas.append([t, p.get("name", ""), q])
+areas = VJ["areas"] + [a for a in areas if not en_viejo(*np.mean(a[2], 0))]
 ed = []
 for f in FT:
     p, g = f["properties"], f["geometry"]
     if g["type"] == "Polygon" and "building" in p:
         q = [[int(round(v)) for v in juego(w)] for w in g["coordinates"][0][:-1]]; x, z = np.mean(q, 0)
         if X0 < x < X1 and Z0 < z < Z1: ed.append([p.get("name", ""), int(p.get("building:levels", 0)), q, not any(abs(np.mean([v[0] for v in c]) - x) < 25 and abs(np.mean([v[1] for v in c]) - z) < 25 for c in M["casas"])])
+ed = VJ["edificios"] + [e for e in ed if not en_viejo(*np.mean(e[2], 0))]
 V = {"x0": X0, "z0": Z0, "x1": X1, "z1": Z1, "viejas": [[n, a, nn, c] for n, (a, q, nn, c) in enumerate(CALLES[:len(M["calles"])])], "calles": CALLES[len(M["calles"]):], "agua": AGUA, "casas": [c[:5] for c in casas], "lugares": lug, "barrios": BARRIOS, "areas": areas, "edificios": ed}
 t = "/* Generado por herramientas/mundo.py. Vias, areas y rios: OpenStreetMap (ODbL). Huellas y lugares: Overture Maps (ODbL y CDLA-Permissive-2.0; Google Open Buildings, Microsoft, OSM, Meta). */\nconst MUNDO_V=" + json.dumps(V, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open("src/world/villeta-datos.js", "w", encoding="utf8", newline="\n").write(t); print("villeta-datos.js %.0f KB; edificios OSM %d (%d nuevos); areas %d" % (len(t) / 1024, len(ed), sum(e[3] for e in ed), len(areas)))

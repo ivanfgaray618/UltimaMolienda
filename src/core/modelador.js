@@ -36,7 +36,7 @@ class Molde{
    _mm.compose(_mp.set(o.x||0,o.y||0,o.z||0),o.q||_mq.setFromEuler(_me.set(o.rx||0,o.ry||0,o.rz||0)),_ms.set(o.sx||1,o.sy||o.sx||1,o.sz||o.sx||1));_mn.getNormalMatrix(_mm);
    col.set(color);const l=o.luz||0,c3=l?[1+col.r*l+.002,1+col.g*l,1+col.b*l]:[col.r,col.g,col.b];
    for(let i=0;i<a.count;i++){const j=(v0+i)*3;_mv.fromBufferAttribute(a,i).applyMatrix4(_mm);P[j]=_mv.x;P[j+1]=_mv.y;P[j+2]=_mv.z;
-    _mv.fromBufferAttribute(b,i).applyMatrix3(_mn).normalize();Q[j]=_mv.x;Q[j+1]=_mv.y;Q[j+2]=_mv.z;K.set(c3,j);if(X){X[j]=o.m||0;X[j+1]=o.ru||0;X[j+2]=o.w||0}}
+    _mv.fromBufferAttribute(b,i).applyMatrix3(_mn).normalize();Q[j]=_mv.x;Q[j+1]=_mv.y;Q[j+2]=_mv.z;if(o.propio){const k_=g.attributes.color.array;K[j]=k_[i*3];K[j+1]=k_[i*3+1];K[j+2]=k_[i*3+2]}else K.set(c3,j);if(X){X[j]=o.m||0;X[j+1]=o.ru||0;X[j+2]=o.w||0}}
    {const n=g.index?g.index.count:a.count,vuelta=_mm.determinant()<0;for(let i=0;i<n;i++){const h=vuelta?i-i%3+2-i%3:i;I[i0+i]=v0+(g.index?g.index.getX(h):h)}}
    v0+=a.count;i0+=g.index?g.index.count:a.count}
   const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(Q,3));r.setAttribute('color',new THREE.BufferAttribute(K,3));if(X)r.setAttribute('aMat',new THREE.BufferAttribute(X,3));r.setIndex(new THREE.BufferAttribute(I,1));return r}

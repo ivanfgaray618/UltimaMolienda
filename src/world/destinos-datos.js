@@ -49,7 +49,7 @@ function accesoA(ancho,nombre,clase,...pts){let m=null,d=1e9;const [x,z]=pts[0];
 accesoA(18,'Entrada al Salto de los Micos','trocha',[-985,590],[-1030,470],[-1092,372]);
 accesoA(22,'Entrada al Club Payandé','calle',[6560,-4640],[6440,-4642],[6352,-4642]);
 accesoA(22,'Entrada al Club Social','calle',[640,1040],[520,1050],[446,1050]);
-accesoA(22,'Entrada a la Estelar','calle',[2860,-1300],[2762,-1290]);
+accesoA(22,'Entrada a la Piscina VIP','calle',[2860,-1300],[2762,-1290]);
 /* --- Lotes reservados: ahí no se siembran casas, árboles ni pasto alto --- */
 function reservarDestinos(){const pon=(x,z)=>{if(dentro(x,z)&&!grid[idx(x,z)])grid[idx(x,z)]=3};for(const E of EXPLANADAS)for(let x=E.x-E.w/2-26;x<=E.x+E.w/2+26;x+=10)for(let z=E.z-E.d/2-26;z<=E.z+E.d/2+26;z+=10)pon(x,z);
  for(let x=CAJA_S[0];x<CAJA_S[1];x+=10)for(let z=CAJA_S[2];z<CAJA_S[3];z+=10){const [s,d]=cauceSalto(x,z);if(d<118&&d>-58&&s>S_INI-90&&s<S_FIN+40)pon(x,z)}

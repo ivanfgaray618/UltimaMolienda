@@ -41,7 +41,7 @@ async function cargarTerreno(){
   const n=TNX*TNZ;if(datos.byteLength!==n*2)throw new Error(`El DEM local tiene un tamaño inesperado: ${datos.byteLength} bytes.`);
   /* primero los bytes bajos y luego los altos; cada fila guarda diferencias con el vértice anterior */
   const b=new Uint8Array(datos);alturasTerreno=new Float32Array(n);let ini=0;
-  for(let j=0;j<TNZ;j++){let a=0;for(let i=0;i<TNX;i++){const k_=j*TNX+i,d=(b[k_]|b[n+k_]<<8)<<16>>16;if(i)a+=d;else a=ini=ini+d;alturasTerreno[k_]=a/16}}
+  for(let j=0;j<TNZ;j++){let a=0;for(let i=0;i<TNX;i++){const k_=j*TNX+i,d=(b[k_]|b[n+k_]<<8)<<16>>16;if(i)a+=d;else a=ini=ini+(j?d:d&65535);/* la primera esquina va sin signo: pasa de 2.048 */alturasTerreno[k_]=a/16}}
   tallarTerreno();
   actualizarMallaTerreno();
   for(const [obj,x,z,y] of objetosTerreno)obj.position.y=y+alturaTerreno(x,z);

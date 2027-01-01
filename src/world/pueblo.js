@@ -130,7 +130,10 @@ const uCasasL={jug:{value:new THREE.Vector3(0,0,900)}},casasLejos=(()=>{const ma
 function verCasasLejos(R_,x,z){uCasasL.jug.value.set(x,z,R_-2);for(const m of casasLejos)m.visible=R_>0}
 /* --- Vegetación --- */
 let semilla=1551;const azar=()=>(semilla=semilla*16807%2147483647)/2147483647;
-function sembrar(n,margen,poner){let i=0;for(let k_=0;k_<n*5&&i<n;k_++){const x=MX0+azar()*MW,y=MZ0+azar()*MD;
+/* El casco siempre recibe las mismas matas; las veredas del norte y del oriente se siembran aparte, con su propia semilla y más monte */
+const CASCO=[-3800,-5400,8200,8600],enCasco=(x,y)=>x>CASCO[0]&&x<CASCO[2]&&y>CASCO[1]&&y<CASCO[3];
+function sembrar(n,margen,poner){const a=sembrarEn(n,margen,poner,CASCO[0],CASCO[1],CASCO[2]-CASCO[0],CASCO[3]-CASCO[1],0),s=semilla;semilla=7001+margen;const extra=n*((MW*MD)/((CASCO[2]-CASCO[0])*(CASCO[3]-CASCO[1]))-1)*1.5|0,b=sembrarEn(extra,margen,(x,y,i)=>{if(!enCasco(x,y))poner(x,y,i)},MX0,MZ0,MW,MD,a,true);semilla=s;return b}
+function sembrarEn(n,margen,poner,X0,Z0,AN,LA,i0,fuera){let i=i0;const fin=i0+n;for(let k_=0;k_<n*(fuera?16:5)&&i<fin;k_++){const x=X0+azar()*AN,y=Z0+azar()*LA;if(fuera&&enCasco(x,y))continue;
  if([[0,0],[margen,0],[-margen,0],[0,margen],[0,-margen]].every(([a,b])=>dentro(x+a,y+b)&&!grid[idx(x+a,y+b)])&&profundidadCauce(x,y)==0)poner(x,y,i++)}return i}
 function racimo(n){return geoCache('racimo'+n,()=>esculpir(geoEsf(12),(x,y,z)=>{const r=.86+.2*Math.sin(x*7+n*3)*Math.cos(z*6+n)+.13*Math.sin(y*11+x*9+n*5);return[x*r,y*r,z*r]}))}
 function copaArbol(m,x,y,z,r,n,c){for(let i=0;i<n;i++){const a=i*2.4,e=i/n,d=r*.62*Math.sqrt(e);m.pon(racimo(i%4),c[i%c.length],{x:x+Math.cos(a)*d,y:y+(1-e)*r*.55-r*.1+(i%3)*r*.08,z:z+Math.sin(a)*d,sx:r*(.62-e*.2),sy:r*(.46-e*.12),sz:r*(.62-e*.2),ry:a})}return m}
