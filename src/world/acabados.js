@@ -52,3 +52,5 @@ function colgar(m,L,tipo,n){const [a,b,f,z0]=L.util||L.sala,A=L.piso,B=L.muebles
   else if(e=='diploma'){marco(3.6,2.6,9.6,'#2a2623');o('#c9a24a',.6,.6,.08,1,8.9,.28);for(let j=0;j<4;j++)o('#8a8478',2.2-j*.3,.14,.06,0,10.3-j*.4,.28)}
   else if(e=='llaves'){o('#8a6a48',6,4,.25,0,8.6,.14,MAD);for(let j=0;j<7;j++){const h=1.3+j%4*.45;o(j%3?'#b4bac0':'#c8442f',.26,h,.18,-2.5+j*.83,9.9-h/2,.34,MET);o('#b4bac0',.55,.4,.18,-2.5+j*.83,9.9-h,.34,MET)}}
   else if(e=='tacos'){o('#4a2a18',5,.5,.6,0,11,.3,MAD);o('#4a2a18',5,.5,.9,0,4,.4,MAD);for(let j=0;j<5;j++)m.barra(j%2?'#b98a52':'#8a4a26',.11,pt(-2+j,4.2,.5),pt(-2+j,11.6,.4),{s:5})}}})}
+/* ladrillo a la vista, compartido por el marco del parque y las calles */
+const matLadrilloM=()=>matLadrilloM.m||(matLadrilloM.m=superficie('#ffffff',{tipo:'ladrillo',esc:.12,fue:1,man:.45,brillo:12},{vertexColors:true}));

@@ -1,5 +1,5 @@
 /* El celular: se saca sin detener el juego. Flechas o rueda para moverse, clic o Enter para entrar, clic derecho o Retroceso para volver. */
-const CEL=document.createElement('div');CEL.className='celular';CEL.hidden=true;CEL.setAttribute('aria-label','Celular');CEL.innerHTML='<div class="cel-cuerpo"><div class="cel-barra"><b></b><i></i><span><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M1 9h2v2H1zM5 7h2v4H5zM9 4h2v7H9zM13 1h2v10h-2zM20 2h11v8H20zM31.500 4.500H33v3h-1.500z"/></svg></span></div><div class="cel-pantalla"></div><div class="cel-inicio"></div></div>';document.getElementById('j').append(CEL);
+const CEL=document.createElement('div');CEL.className='celular';CEL.hidden=true;CEL.setAttribute('aria-label','Celular');CEL.innerHTML='<div class="cel-cuerpo"><div class="cel-barra"><b></b><i></i><span><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M1 9h2v2H1zM5 7h2v4H5zM9 4h2v7H9zM13 1h2v10h-2zM20 2h11v8H20zM31.500 4.500H33v3h-1.500z"/></svg></span></div><div class="cel-pantalla"></div><div class="cel-inicio"></div></div><p class="cel-teclas" aria-hidden="true"></p>';document.getElementById('j').append(CEL);
 const pantC=CEL.querySelector('.cel-pantalla'),relojC=CEL.querySelector('.cel-barra b'),visorCel=document.createElement('div');visorCel.className='visor-cel';visorCel.hidden=true;visorCel.innerHTML='<i></i><b></b><span></span>';document.getElementById('j').append(visorCel);
 const datosC=Object.assign({leidos:0,rec:{},fotos:[],fondo:0,vib:true},ALMACEN.leer('celular',{})),guardarC=()=>ALMACEN.poner('celular',datosC);
 const cel={on:false,app:'',pila:[],items:[],sel:0,cols:1,juego:null,foto:false,selfie:false,radio:-1,espera:[],prox:35,cae:0,sube:0};
@@ -23,10 +23,10 @@ const MENSAJES_C=[['Turismo de Villeta','El sendero del Salto de los Micos ya ab
 /* Globo de aviso cuando entra un mensaje con el celular guardado */
 const globoC=document.createElement('div');globoC.className='globo-cel';globoC.hidden=true;document.getElementById('j').append(globoC);let globoH=0;
 const extraC=[];
-function avisoC(de,txt){extraC.unshift([de,txt]);if(extraC.length>12)extraC.pop();globoC.textContent='';globoC.append(nodoM('b','',de),nodoM('span','',txt));globoC.hidden=false;globoC.classList.remove('entra');void globoC.offsetWidth;globoC.classList.add('entra');globoH=6.5;sonar('mensaje');if(datosC.vib)vibrar(.25);if(cel.on&&cel.app=='mensajes')pintarC()}
+function avisoC(de,txt){extraC.unshift([de,txt]);if(extraC.length>12)extraC.pop();globoC.textContent='';globoC.append(nodoM('b','',de),nodoM('span','',txt));if(!cel.on&&!tactil)globoC.append(nodoM('small','',(conMando?'Cruceta arriba':p.moto?nombreTecla(teclaDe('p')):'↑ o '+nombreTecla(teclaDe('p')))+' para sacar el celular'));globoC.hidden=false;globoC.classList.remove('entra');void globoC.offsetWidth;globoC.classList.add('entra');globoH=6.5;sonar('mensaje');if(datosC.vib)vibrar(.25);if(cel.on&&cel.app=='mensajes')pintarC()}
 const llegados=()=>MENSAJES_C.slice(0,datosC.llegaron||0);
 /* --- Navegación --- */
-function puedeCel(){return enPartida&&!pausa&&!plano&&modo==0&&!charla.activa&&!p.fuera&&!p.derribado&&!p.agarre&&!p.nada&&!(p.tumbado>0)&&!ruedaAbierta&&!enVictoria&&!p.entra&&!act}
+function puedeCel(){return enPartida&&!pausa&&!plano&&modo==0&&!charla.activa&&!p.fuera&&!p.derribado&&!p.agarre&&!p.preso&&!p.nada&&!(p.tumbado>0)&&!ruedaAbierta&&!enVictoria&&!p.entra&&!act}
 function alternarCel(){if(cel.on)cerrarCel();else abrirCel()}
 function abrirCel(){if(!puedeCel())return;cel.on=true;cel.pila=[];cel.cae=0;for(const q of['arrowup','arrowdown','arrowleft','arrowright'])delete k[q];fuego=tiro=derecho=boton=false;CEL.hidden=false;void CEL.offsetWidth;document.body.classList.add('con-celular');irC('inicio',true);sonar('celular')}
 function cerrarCel(){if(!cel.on)return;cel.on=false;cel.juego=null;salirFoto();document.body.classList.remove('con-celular');cel.cae=.26;sonar('celular')}
@@ -40,7 +40,9 @@ const cabC=t_=>{const h=nodoM('header','',t_);h.onpointerdown=e=>{e.stopPropagat
 function filaC(t_,sub,f,cls){const b=nodoM('div','fila-c '+(cls||''));b.append(nodoM('b','',t_));if(sub)b.append(nodoM('small','',sub));ponItem(b,f);return b}
 function ponItem(el,f){const i=cel.items.length;el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();marcarC(i,true);sonar('rueda');f()};cel.items.push({el,f});(cel.lista||pantC).append(el)}
 const notaC=t_=>{const n=pantC.querySelector('.nota-c')||nodoM('p','nota-c');n.textContent=t_;pantC.append(n)};
-function pintarC(){const s=cel.sel;pantC.textContent='';pantC.scrollTop=0;cel.items=[];cel.cols=1;cel.lista=null;CEL.dataset.app=cel.app;CEL.style.setProperty('--fondo-c',FONDOS_C[datosC.fondo%FONDOS_C.length][1]);PANT_C[cel.app]();marcarC(s,true)}
+/* qué botón hace qué, al pie del aparato */
+function teclasC(){const q=CEL.querySelector('.cel-teclas');if(tactil){q.textContent='';return}const d=(a,t_)=>'<span>'+a+t_+'</span>',K_=t_=>'<kbd>'+t_+'</kbd>',g=conMando&&mandoActual();q.innerHTML=g?d('<i>'+dibujarAccion(g,'saltar')+'</i>','Abrir')+d('<i>'+dibujarAccion(g,'esquivar')+'</i>','Volver'):cel.juego?d(K_('←')+K_('↑')+K_('→'),'Jugar')+d(K_('Retroceso'),'Salir'):d(K_('↑')+K_('↓'),'Mover')+d(K_('Enter'),'Abrir')+d(K_('Retroceso'),'Volver')}
+function pintarC(){teclasC();const s=cel.sel;pantC.textContent='';pantC.scrollTop=0;cel.items=[];cel.cols=1;cel.lista=null;CEL.dataset.app=cel.app;CEL.style.setProperty('--fondo-c',FONDOS_C[datosC.fondo%FONDOS_C.length][1]);PANT_C[cel.app]();marcarC(s,true)}
 const nuevosC=()=>Math.max(0,(datosC.llegaron||0)-datosC.leidos);
 const PANT_C={
  inicio(){cel.cols=3;const g=nodoM('div','cel-apps');pantC.append(g);cel.lista=g;for(const id in APPS_C){const [n,c_,d]=APPS_C[id],b=nodoM('div','app-c');b.innerHTML='<i style="background:'+c_+'">'+svgC(d)+'</i>';b.append(nodoM('span','',n));if(id=='mensajes'&&nuevosC())b.firstChild.append(nodoM('em','',nuevosC()));ponItem(b,()=>abrirApp(id))}},
@@ -91,7 +93,7 @@ function dibujarJuegoC(dt){const q=cel.juego;if(!q)return;if(q.fin){q.fin+=dt;if
 /* --- Entradas ---. Se atienden antes que las del juego y solo mientras está afuera. */
 const FLECHA_C={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]},WASD_C={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
 addEventListener('keydown',e=>{if(!cel.on||pausa||e.ctrlKey||e.metaKey)return;const f=(e.key||'').toLowerCase(),n=traducir(e),q=cel.juego,v=FLECHA_C[f]||q&&WASD_C[n],ya=()=>{e.preventDefault();e.stopImmediatePropagation()};if(v){ya();if(q){if(v[0])q.x=v[0];if(v[1])q.y=v[1];if(!e.repeat){if(v[0])q.px=v[0];if(v[1])q.py=v[1]}}else moverC(...v);return}
- if(f=='enter'||q&&f==' '){ya();if(e.repeat)return;if(q)q.pa=true;else aceptarC();return}if(f=='backspace'||f=='escape'){ya();if(!e.repeat)volverC();return}if(n=='p'){ya();if(!e.repeat)cerrarCel()}},true);
+ if(f=='enter'||q&&f==' '){ya();if(e.repeat)return;if(q)q.pa=true;else aceptarC();return}if(f=='backspace'||f=='escape'){ya();if(!e.repeat)volverC();return}if(n=='p'){ya();if(!e.repeat)cerrarCel();return}if(n==' '||n=='e'){ya();if(!e.repeat)aceptarC()}},true);
 addEventListener('keyup',e=>{const q=cel.juego;if(!q)return;const v=FLECHA_C[(e.key||'').toLowerCase()]||WASD_C[traducir(e)];if(v){if(v[0]&&q.x==v[0])q.x=0;if(v[1]&&q.y==v[1])q.y=0}},true);
 addEventListener('mousedown',e=>{if(!cel.on||pausa||tactil||!document.pointerLockElement)return;e.preventDefault();e.stopImmediatePropagation();if(e.button==0){if(cel.juego)cel.juego.pa=true;else aceptarC()}else if(e.button==2)volverC()},true);
 addEventListener('wheel',e=>{if(!cel.on||pausa||cel.juego)return;e.preventDefault();e.stopImmediatePropagation();const a=performance.now();if(Math.abs(e.deltaY)>3&&a-(cel.tR||0)>70){cel.tR=a;if(cel.foto)cambiarSelfie();else marcarC(cel.sel+Math.sign(e.deltaY))}},{capture:true,passive:false});

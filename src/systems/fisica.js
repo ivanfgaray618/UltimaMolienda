@@ -8,7 +8,15 @@ function direccionPedida(){let av=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0),la
  if(toque){av=Math.max(-1,Math.min(1,(toque.y0-toque.y)/40));lat=Math.max(-1,Math.min(1,(toque.x-toque.x0)/40))}
  if(conMando&&!av&&!lat){av=p.moto?palanca.gas:-palanca.y;lat=palanca.x}
  const n=Math.max(1,Math.hypot(av,lat)),a=enIso()?giroIso+Math.PI:th,fx=Math.sin(a),fz=Math.cos(a);return[(fx*av-fz*lat)/n,(fz*av+fx*lat)/n,av,lat]}
-function caminar(){if(enVictoria){p.vx=p.vy=0;return}
+/* A una casa solo se entra por sus puertas. Se compara en qué sala se está antes y después del paso: si cambió sin cruzar un vano
+   (saltando contra la pared, resbalando del alero, rodando), el paso se deshace y el cuerpo queda afuera. */
+const salaDe=(x,y,alt)=>{const L=bajoTecho(x,y,alt);return L&&!L.ruina&&!(L.portico&&enLocal(L,x,y)[1]>L.portico)?L:null};
+function cruzaVano(L,x0,y0,x1,y1){const q=enLocal(L,x0,y0),r=enLocal(L,x1,y1),ok=(x,w,z_)=>[q,r].some(([u,v])=>Math.abs(u-x)<w/2+.6&&Math.abs(v-z_)<5);return L.puertas.some(o=>ok(o.x,o.w||6,o.z))||(L.huecosF||[]).some(h=>ok(h[0],h[1],0))}
+function caminar(){const x0=p.x,y0=p.y,a0=alturaP(),A=salaDe(x0,y0,a0);caminar_();if(p.moto||p.nada||p.entra)return;const B=salaDe(p.x,p.y,alturaP());if(A===B||Math.hypot(p.x-x0,p.y-y0)>6)return;if(!B&&(p.pl||salto<1))return;if(cruzaVano(B||A,x0,y0,p.x,p.y))return;
+ if(B){p.salva=p.trepa=null;voltereta=0;const h=techoEn(p.x,p.y);/* venía por encima del techo: se queda arriba */if(h!==null&&a0>h-5&&macizo(p.x,p.y,h+1)){salto=h-pisoEn(p.x,p.y,p);vy=0;p.firme=true;return}
+  p.x=x0;p.y=y0;p.vx=p.vy=0;if(salaDe(x0,y0,alturaP()))/* ya estaba metido en el muro: sale por el lado más cercano */expulsar(B)}else{p.x=x0;p.y=y0;p.vx=p.vy=0}}
+function expulsar(L){const [u,v]=enLocal(L,p.x,p.y),w=L.w/2,l=[[w-u,w+3,v],[u+w,-w-3,v],[-v,u,3],[v+L.d,u,-L.d-3]].sort((a,b)=>a[0]-b[0]);for(const q of l){const [x,y]=deLocal(L,q[1],q[2]);if(libre(x,y,1,true)&&!salaDe(x,y,alturaP())){p.x+=(x-p.x)*.5;p.y+=(y-p.y)*.5;if(salaDe(p.x,p.y,alturaP())){p.x=x;p.y=y}return}}}
+function caminar_(){if(enVictoria){p.vx=p.vy=0;return}
  if(p.entra){avanzarEntrada();if(p.entra||p.moto)return}if(p.sale>0){p.sale--;p.vx=p.vy=0;return}
  revisarAgua();const [dx,dy]=direccionPedida(),pide=Math.hypot(dx,dy),aire=p.firme===false,agua_=enAgua(p.x,p.y)&&salto<4,dispara_=(fuego||tiro)&&!armaActual().cuerpo&&!enIso(),corre=k.shift&&!apunta&&!dispara_&&pide>.1&&!p.cansa;avanzarPostura();avanzarBrio();avanzarCarrera_(corre,aire);
  if(p.nada){p.firme=true;return nadar(dx,dy,pide)}p.clava=aire&&salto>7&&aguaEn(p.x+p.vx*8,p.y+p.vy*8)>PECHO;if(p.salva){avanzarSalva();return}if(p.trepa){avanzarTrepa();return}if(corre&&p.post==1&&!p.barre)p.post=0;if(corre&&!voltereta&&!aire&&!p.barre)gastar(.13);else if(!voltereta&&!aire)recuperar();if(p.aire<100)p.aire=Math.min(100,p.aire+.7);

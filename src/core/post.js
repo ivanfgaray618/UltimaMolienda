@@ -1,5 +1,5 @@
 /* Posproceso propio (sin dependencias): escena en HDR → oclusión ambiental + luz rebotada → niebla volumétrica →
-   composición → bloom emisivo → lente (profundidad de campo y desenfoque de movimiento) → ACES, suavizado y grano. */
+   composición → bloom emisivo → lente (profundidad de campo y desenfoque de movimiento) → ACES y suavizado. */
 const G2=R.capabilities.isWebGL2,HDR=G2&&!!(R.getContext().getExtension('EXT_color_buffer_float')||R.getContext().getExtension('EXT_color_buffer_half_float'));
 const tipoRT=HDR?THREE.HalfFloatType:THREE.UnsignedByteType,opRT={type:tipoRT,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter};
 let anchoRT=0,altoRT=0;let rtEscena=null,rtNiebla=null,rtAO=null,rtAO2=null,rtMezcla=null,rtLente=null,rtReflejo=null;const rtBloom=[],NIVELES=5;
@@ -27,7 +27,7 @@ uniform vec4 luzPos[${NL}];uniform vec3 luzCol[${NL}];
 float rv(vec3 p){return mix(texture2D(tRuido,p.xz*.035+p.y*.021).a,texture2D(tRuido,p.zx*.031-p.y*.027+.37).a,.5);}
 void main(){float z=texture2D(tProf,u).x;vec4 a=inv*vec4(u*2.-1.,z*2.-1.,1.),b=inv*vec4(u*2.-1.,-1.,1.);vec3 fin=a.xyz/a.w,ini=b.xyz/b.w;
  vec3 d=fin-ini;float L=length(d);d/=L;float tramo=orto>.5?min(L,170.):min(L,520.),t0=orto>.5?L-tramo:0.;
- const int N=PASOS;float paso=tramo/float(N),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+cuadro*.61803);
+ const int N=PASOS;float paso=tramo/float(N),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  float T=1.;vec3 s=vec3(0.);
  for(int i=0;i<N;i++){vec3 q=ini+d*(t0+paso*(float(i)+j));vec2 sh=texture2D(tAlt,((q.xz-vec2(${MX0}.,${MZ0}.))/${PASO_T}.+.5)/vec2(${TNX}.,${TNZ}.)).rg;float h=max(q.y-sh.x,0.);
   float n=rv(q*.022+vec3(tiempo*.12,0.,tiempo*.07))*.65+rv(q*.06-vec3(tiempo*.1,tiempo*.05,0.))*.35;
@@ -64,7 +64,7 @@ void main(){float d=D(u),s=1.;vec4 c=texture2D(t,u);for(int i=-3;i<=3;i++){if(i=
 const uMezcla={t:{value:null},ao:{value:null},niebla:{value:null},px:{value:new THREE.Vector2()},conAO:{value:1},conNiebla:{value:1}},matMezcla=pase(uMezcla,`uniform sampler2D t,ao,niebla;uniform vec2 px;uniform float conAO,conNiebla;
 void main(){vec3 c=texture2D(t,u).rgb;
  if(conAO>.5){vec4 a=texture2D(ao,u);float m=max(c.r,max(c.g,c.b));vec3 tono=c/(m+.12);c*=mix(a.a,1.,smoothstep(.9,2.,m));c+=a.rgb*tono*1.1;}
- if(conNiebla>.5){vec4 f=texture2D(niebla,u)*.4+(texture2D(niebla,u+px*vec2(1.,.5))+texture2D(niebla,u+px*vec2(-.5,1.))+texture2D(niebla,u-px*vec2(1.,.5))+texture2D(niebla,u-px*vec2(-.5,1.)))*.15;c=c*f.a+f.rgb;}
+ if(conNiebla>.5){vec4 f=vec4(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)f+=texture2D(niebla,u+px*1.6*vec2(float(i),float(j)));f/=9.;c=c*f.a+f.rgb;}
  gl_FragColor=vec4(c,1.);}`);
 /* --- Lente: profundidad de campo y desenfoque de movimiento en una sola pasada. La velocidad de cada píxel sale de
    comparar su posición en el mundo con la cámara del fotograma anterior; el jugador y su vehículo quedan nítidos. --- */
@@ -77,13 +77,13 @@ void main(){float z=texture2D(tProf,u).x,d=D(z),k=K(d);vec3 c=texture2D(t,u).rgb
  float g=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=1.,j=g/6.2832;c=min(c,vec3(9.));
  for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,a=float(i)*2.39996+g;vec2 q=u+vec2(cos(a)/asp,sin(a))*sqrt(f)*k+v*((float(i)+j)/12.-.5);float e=D(texture2D(tProf,q).x),r=K(e),m=e>d-2.?1.:clamp(r/max(k,1e-5),0.,1.);m=max(m,dot(v,v)>1e-6?.6:.02);c+=min(texture2D(t,q).rgb,vec3(9.))*m;s+=m;}
  gl_FragColor=vec4(c/s,1.);}`);
-/* --- Final: bloom, curva fílmica ACES, tinte frío en sombras, viñeta y grano. --- */
+/* --- Final: bloom, curva fílmica ACES, tinte frío en sombras y viñeta. --- */
 const uFinal={t:{value:null},bloom:{value:null},pt:{value:new THREE.Vector2()},cuadro:uNiebla.cuadro,dolor:{value:0},noche:UNI.noche,conBloom:{value:1},conSuave:{value:1},exposicion:{value:1},visor:{value:0}};
 const matFinal=pase(uFinal,`uniform sampler2D t,bloom;uniform vec2 pt;uniform float cuadro,dolor,noche,conBloom,conSuave,exposicion,visor;
 /* FXAA compacto; la luminancia se comprime para que los brillos HDR no rompan la detección de bordes */
 float lu(vec3 c){float l=dot(c,vec3(.299,.587,.114));return l/(1.+l);}
 vec3 suave(){vec3 m=texture2D(t,u).rgb;vec3 a3=texture2D(t,u+vec2(-1.,-1.)*pt).rgb,b3=texture2D(t,u+vec2(1.,-1.)*pt).rgb,c3=texture2D(t,u+vec2(-1.,1.)*pt).rgb,d3=texture2D(t,u+pt).rgb;float a=lu(a3),b=lu(b3),c=lu(c3),d=lu(d3),e=lu(m);
- float mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));/* lejos de un borde se afila con las mismas muestras: texturas nítidas sin lecturas de más */if(mx-mn<max(.02,mx*.09))return max(m+(m-.25*(a3+b3+c3+d3))*.55,0.);
+ float mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));/* lejos de un borde se afila con las mismas muestras: texturas nítidas sin lecturas de más */if(mx-mn<max(.02,mx*.09))return max(m+(m-.25*(a3+b3+c3+d3))*.4,0.);
  vec2 r=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float q=1./(min(abs(r.x),abs(r.y))+max((a+b+c+d)*.03,.004));r=clamp(r*q,-6.,6.)*pt;
  vec3 A=.5*(texture2D(t,u-r*.1667).rgb+texture2D(t,u+r*.1667).rgb),B=A*.5+.25*(texture2D(t,u-r*.5).rgb+texture2D(t,u+r*.5).rgb);float l=lu(B);return l<mn||l>mx?A:B;}
 /* ACES (ajuste de Stephen Hill). Los colores del juego están en espacio gamma: se pasan a lineal y se devuelven. */
@@ -95,7 +95,7 @@ void main(){vec2 c_=u-.5;vec3 c=conSuave>.5?suave():texture2D(t,u).rgb;
  if(visor>.5){/* térmica: los cuerpos llegan con un brillo imposible para el resto de la escena */vec3 n_=texture2D(t,u).rgb;float k=max(n_.r,max(n_.g,n_.b)),h=clamp((k-12.)/44.,0.,1.),l=pow(clamp(dot(n_,vec3(.33)),0.,1.),.7)*.3*(1.-step(9.,k)),q=max(l,step(9.,k)*(.42+.6*h));q+=(fract(sin(dot(gl_FragCoord.xy+cuadro,vec2(12.9898,78.233)))*43758.5453)-.5)*.03;
   vec3 f=mix(vec3(.02,.01,.07),vec3(.28,.05,.42),smoothstep(0.,.32,q));f=mix(f,vec3(.93,.28,.12),smoothstep(.32,.62,q));f=mix(f,vec3(1.,.78,.2),smoothstep(.6,.82,q));f=mix(f,vec3(1.,.99,.9),smoothstep(.82,1.,q));gl_FragColor=vec4(f,1.);return;}
  float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,mix(1.,.88,noche));c+=vec3(-.012,.004,.014)*(1.-smoothstep(0.,.45,l));c=aces(c);
- c*=1.-dot(c_,c_)*mix(.5,.85,noche);c+=(fract(sin(dot(gl_FragCoord.xy+cuadro,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;
+ c*=1.-dot(c_,c_)*mix(.5,.85,noche);/* tramado fijo de un solo nivel de color: evita las franjas del cielo y no se mueve, así nada parece lluvia */c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
  gl_FragColor=vec4(max(c,0.),1.);}`);
 function prepararPost(w,h){if(w==anchoRT&&h==altoRT)return;anchoRT=w;altoRT=h;
  for(const r of[rtEscena,rtNiebla,rtAO,rtAO2,rtMezcla,rtLente,rtReflejo,...rtBloom])if(r)r.dispose();rtBloom.length=0;
@@ -136,7 +136,7 @@ function renderizar(cam){
  const ao=AJ.oclusion!='no';uMezcla.conAO.value=ao?1:0;
  if(ao){const e=cam.projectionMatrix.elements;uAO.t.value=rtEscena.texture;uAO.px.value.set(2/anchoRT,2/altoRT);uAO.esc.value.set(e[0]*.5,e[5]*.5);pintar(matAO,rtAO);uLimpia.t.value=rtAO.texture;uLimpia.paso.value.set(2/anchoRT,0);pintar(matLimpia,rtAO2);uLimpia.t.value=rtAO2.texture;uLimpia.paso.value.set(0,2/altoRT);pintar(matLimpia,rtAO)}
  if(AJ.niebla!='no'){n.conSombra.value=sol.shadow.map?1:0;if(sol.shadow.map){n.tSombra.value=sol.shadow.map.texture;n.mSombra.value=sol.shadow.matrix}
- n.ambiente.value=.62+luzNoche*.5;n.densidad.value=(orto?.6+luzNoche*.25:.41+luzNoche*.36)*(.55+clima.bruma*1.15+clima.lluvia*.3)*(UNI.calor.value?.12:1);
+ n.ambiente.value=.62+luzNoche*.5;n.densidad.value=(orto?.6+luzNoche*.25:.41+luzNoche*.36)*(.55+clima.bruma*1.15+clima.lluvia*.3)*(UNI.calor.value?.12:1)*(1-.92*dentroC);
  [...luces,fogonazo].forEach((l,i)=>{n.luzPos.value[i].set(l.position.x,l.position.y,l.position.z,1/Math.pow((l.distance||1)*.62,2));n.luzCol.value[i].set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity)});
  n.faroP.value.copy(faro.position);n.faroD.value.copy(faro.target.position).sub(faro.position).normalize();n.faroC.value.set(faro.color.r,faro.color.g,faro.color.b).multiplyScalar(faro.intensity*.5);pintar(matNiebla,rtNiebla)}
  uMezcla.t.value=rtEscena.texture;uMezcla.ao.value=rtAO.texture;uMezcla.niebla.value=rtNiebla.texture;uMezcla.px.value.set(1/rtNiebla.width,1/rtNiebla.height);pintar(matMezcla,rtMezcla);

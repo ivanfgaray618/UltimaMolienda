@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Villeta: la última molienda</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <div id="j"><canvas id="c"></canvas><div id="hud"></div><div id="caja"></div></div>
@@ -14,112 +14,115 @@
     <img class="fondo-menu" src="public/textures/menu-fondo.jpg" alt="">
     <main class="titulo">
       <h1><img src="public/textures/logo.webp" alt="Villeta: la última molienda. Sobrevive, explora, decide."></h1>
-      <p class="carga" role="status">Cargando Villeta…</p>
       <nav class="lista-titulo" aria-label="Menú principal"></nav>
       <img class="marca" src="public/textures/pie-villeta.webp" alt="Villeta, Cundinamarca. Nuestra tierra, nuestra historia.">
     </main>
     <section class="panel"></section>
   </div>
+  <script src="src/ui/carga.js?v=12"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- El orden importa: los archivos comparten el ámbito global -->
-  <script src="src/systems/ajustes.js"></script>
-  <script src="src/core/mapa.js"></script>
-  <script src="src/world/villeta-datos.js"></script>
-  <script src="src/systems/colisiones.js"></script>
-  <script src="src/systems/terreno-datos.js"></script>
-  <script src="src/systems/terreno.js"></script>
-  <script src="src/world/destinos-datos.js"></script>
-  <script src="src/core/texturas-datos.js"></script>
-  <script src="src/core/materiales.js"></script>
-  <script src="src/core/modelador.js"></script>
-  <script src="src/core/escultor.js"></script>
-  <script src="src/core/escena.js"></script>
-  <script src="src/core/detalle.js"></script>
-  <script src="src/core/luces.js"></script>
-  <script src="src/entities/carroceria.js"></script>
-  <script src="src/entities/tuneo.js"></script>
-  <script src="src/world/follaje.js"></script>
-  <script src="src/world/locales.js"></script>
-  <script src="src/world/pisos.js"></script>
-<script src="src/world/acabados.js"></script>
-  <script src="src/world/calles-datos.js"></script>
-<script src="src/world/pueblo.js"></script>
-  <script src="src/world/iglesia.js"></script>
-  <script src="src/world/plaza.js"></script>
-  <script src="src/world/parque.js"></script>
-  <script src="src/world/templo.js"></script>
-  <script src="src/world/marco.js"></script>
-  <script src="src/world/emblemas.js"></script>
-  <script src="src/world/salto.js"></script>
-  <script src="src/world/clubes.js"></script>
-  <script src="src/world/discotecas.js"></script>
-  <script src="src/world/calles.js"></script>
-  <script src="src/world/negocios.js"></script>
-  <script src="src/world/sitios.js"></script>
-  <script src="src/world/estadio.js"></script>
-<script src="src/systems/historia.js"></script>
-  <script src="src/systems/estado.js"></script>
-  <script src="src/systems/fisica.js"></script>
-  <script src="src/core/sonido.js"></script>
-  <script src="src/systems/clima.js"></script>
-  <script src="src/systems/oleadas.js"></script>
-  <script src="src/systems/tela.js"></script>
-  <script src="src/entities/personajes.js"></script>
-  <script src="src/core/efectos.js"></script>
-  <script src="src/entities/muneco.js"></script>
-  <script src="src/entities/zombis.js"></script>
-  <script src="src/entities/armas-fichas.js"></script>
-  <script src="src/entities/armas.js"></script>
-  <script src="src/entities/arsenal.js"></script>
-  <script src="src/entities/bicicletas.js"></script>
-  <script src="src/entities/patinetas.js"></script>
-  <script src="src/entities/motos.js"></script>
-  <script src="src/systems/choques.js"></script>
-  <script src="src/entities/pasajeros.js"></script>
-  <script src="src/entities/conducir.js"></script>
-  <script src="src/entities/pilotaje.js"></script>
-  <script src="src/systems/nado.js"></script>
-  <script src="src/systems/movimiento.js"></script>
-  <script src="src/systems/destruccion.js"></script>
-  <script src="src/entities/balistica.js"></script>
-  <script src="src/entities/combatientes.js"></script>
-  <script src="src/entities/mascotas.js"></script>
-  <script src="src/systems/tienda.js"></script>
-  <script src="src/core/post.js"></script>
-  <script src="src/core/camaras.js"></script>
-  <script src="src/core/render.js"></script>
-  <script src="src/core/calidad.js"></script>
-  <script src="src/systems/guardado.js"></script>
-  <script src="src/ui/rueda.js"></script>
-  <script src="src/ui/controles.js"></script>
-  <script src="src/ui/mando.js"></script>
-  <script src="src/ui/menu.js"></script>
-  <script src="src/ui/taller.js"></script>
-  <script src="src/ui/creador.js"></script>
-  <script src="src/ui/taller-autos.js"></script>
-  <script src="src/entities/rifle.js"></script>
-  <script src="src/entities/miras.js"></script>
-  <script src="src/core/cielo.js"></script>
-  <script src="src/ui/minimapa.js"></script>
-  <script src="src/ui/hud.js"></script><script src="src/core/cine.js"></script><script src="src/ui/charla.js"></script><script src="src/systems/personas.js"></script><script src="src/systems/dialogos.js"></script><script src="src/systems/misiones.js"></script><script src="src/systems/capitulos.js"></script><script src="src/entities/matias.js"></script><script src="src/entities/fauna.js"></script><script src="src/ui/victoria.js"></script>
+  <!-- El orden importa: los archivos comparten el ámbito global. El ?v= evita que el navegador mezcle archivos viejos con nuevos: súbelo en cada entrega -->
+  <script src="src/systems/ajustes.js?v=12"></script>
+  <script src="src/core/mapa.js?v=12"></script>
+  <script src="src/world/villeta-datos.js?v=12"></script>
+  <script src="src/systems/colisiones.js?v=12"></script>
+  <script src="src/systems/terreno-datos.js?v=12"></script>
+  <script src="src/systems/terreno.js?v=12"></script>
+  <script src="src/world/destinos-datos.js?v=12"></script>
+  <script src="src/core/texturas-datos.js?v=12"></script>
+  <script src="src/core/materiales.js?v=12"></script>
+  <script src="src/core/modelador.js?v=12"></script>
+  <script src="src/core/escultor.js?v=12"></script>
+  <script src="src/core/escena.js?v=12"></script>
+  <script src="src/core/detalle.js?v=12"></script>
+  <script src="src/core/luces.js?v=12"></script>
+  <script src="src/entities/carroceria.js?v=12"></script>
+  <script src="src/entities/tuneo.js?v=12"></script>
+  <script src="src/world/follaje.js?v=12"></script>
+  <script src="src/world/locales.js?v=12"></script>
+  <script src="src/world/pisos.js?v=12"></script>
+<script src="src/world/acabados.js?v=12"></script>
+  <script src="src/world/calles-datos.js?v=12"></script>
+  <script src="src/world/sancayetano-datos.js?v=12"></script>
+<script src="src/world/pueblo.js?v=12"></script>
+  <script src="src/world/iglesia.js?v=12"></script>
+  <script src="src/world/plaza.js?v=12"></script>
+  <script src="src/world/parque.js?v=12"></script>
+  <script src="src/world/templo.js?v=12"></script>
+  <script src="src/world/marco.js?v=12"></script>
+  <script src="src/world/emblemas.js?v=12"></script>
+  <script src="src/world/salto.js?v=12"></script>
+  <script src="src/world/clubes.js?v=12"></script>
+  <script src="src/world/discotecas.js?v=12"></script>
+  <script src="src/world/calles.js?v=12"></script>
+  <script src="src/world/sancayetano.js?v=12"></script>
+  <script src="src/world/negocios.js?v=12"></script>
+  <script src="src/world/sitios.js?v=12"></script>
+  <script src="src/world/estadio.js?v=12"></script>
+<script src="src/systems/historia.js?v=12"></script>
+  <script src="src/systems/estado.js?v=12"></script>
+  <script src="src/systems/fisica.js?v=12"></script>
+  <script src="src/core/sonido.js?v=12"></script>
+  <script src="src/systems/clima.js?v=12"></script>
+  <script src="src/systems/oleadas.js?v=12"></script>
+  <script src="src/systems/tela.js?v=12"></script>
+  <script src="src/entities/personajes.js?v=12"></script>
+  <script src="src/core/efectos.js?v=12"></script>
+  <script src="src/entities/muneco.js?v=12"></script>
+  <script src="src/entities/zombis.js?v=12"></script>
+  <script src="src/entities/armas-fichas.js?v=12"></script>
+  <script src="src/entities/armas.js?v=12"></script>
+  <script src="src/entities/arsenal.js?v=12"></script>
+  <script src="src/entities/bicicletas.js?v=12"></script>
+  <script src="src/entities/patinetas.js?v=12"></script>
+  <script src="src/entities/motos.js?v=12"></script>
+  <script src="src/systems/choques.js?v=12"></script>
+  <script src="src/entities/pasajeros.js?v=12"></script>
+  <script src="src/entities/conducir.js?v=12"></script>
+  <script src="src/entities/pilotaje.js?v=12"></script>
+  <script src="src/systems/nado.js?v=12"></script>
+  <script src="src/systems/movimiento.js?v=12"></script>
+  <script src="src/systems/destruccion.js?v=12"></script>
+  <script src="src/entities/balistica.js?v=12"></script>
+  <script src="src/entities/combatientes.js?v=12"></script>
+  <script src="src/entities/mascotas.js?v=12"></script>
+  <script src="src/systems/tienda.js?v=12"></script>
+  <script src="src/core/post.js?v=12"></script>
+  <script src="src/core/camaras.js?v=12"></script>
+  <script src="src/core/render.js?v=12"></script>
+  <script src="src/core/calidad.js?v=12"></script>
+  <script src="src/systems/guardado.js?v=12"></script>
+  <script src="src/ui/rueda.js?v=12"></script>
+  <script src="src/ui/controles.js?v=12"></script>
+  <script src="src/ui/mando.js?v=12"></script>
+  <script src="src/ui/menu.js?v=12"></script>
+  <script src="src/ui/taller.js?v=12"></script>
+  <script src="src/ui/creador.js?v=12"></script>
+  <script src="src/ui/taller-autos.js?v=12"></script>
+  <script src="src/entities/rifle.js?v=12"></script>
+  <script src="src/entities/miras.js?v=12"></script>
+  <script src="src/core/cielo.js?v=12"></script>
+  <script src="src/ui/minimapa.js?v=12"></script>
+  <script src="src/ui/hud.js?v=12"></script><script src="src/core/cine.js?v=12"></script><script src="src/ui/charla.js?v=12"></script><script src="src/systems/personas.js?v=12"></script><script src="src/systems/dialogos.js?v=12"></script><script src="src/systems/misiones.js?v=12"></script><script src="src/systems/capitulos.js?v=12"></script><script src="src/entities/matias.js?v=12"></script><script src="src/entities/fauna.js?v=12"></script><script src="src/ui/victoria.js?v=12"></script>
   <!-- Modos: supervivencia, battle royale y en línea -->
-  <script src="src/systems/botin.js"></script>
-  <script src="src/systems/modos.js"></script>
-  <script src="src/systems/red.js"></script>
-  <script src="src/entities/bus.js"></script>
-  <script src="src/systems/royale.js"></script>
-  <script src="src/entities/especiales.js"></script>
-  <script src="src/ui/menu-modos.js"></script>
-  <script src="src/systems/supervivencia.js"></script>
-  <script src="src/systems/libre.js"></script>
-  <script src="src/systems/carreras.js"></script>
-  <script src="src/systems/amigos.js"></script>
-  <script src="src/systems/actividades.js"></script>
-  <script src="src/systems/senderismo.js"></script>
-  <script src="src/systems/golf.js"></script>
-  <script src="src/systems/tenis.js"></script>
-  <script src="src/systems/baile.js"></script>
-  <script src="src/ui/celular.js"></script>
-<script src="src/main.js"></script>
+  <script src="src/systems/botin.js?v=12"></script>
+  <script src="src/systems/modos.js?v=12"></script>
+  <script src="src/systems/red.js?v=12"></script>
+  <script src="src/entities/bus.js?v=12"></script>
+  <script src="src/systems/royale.js?v=12"></script>
+  <script src="src/entities/especiales.js?v=12"></script>
+  <script src="src/ui/menu-modos.js?v=12"></script>
+  <script src="src/systems/supervivencia.js?v=12"></script>
+  <script src="src/systems/libre.js?v=12"></script>
+  <script src="src/systems/carreras.js?v=12"></script>
+  <script src="src/systems/policia.js?v=12"></script>
+  <script src="src/systems/amigos.js?v=12"></script>
+  <script src="src/systems/actividades.js?v=12"></script>
+  <script src="src/systems/senderismo.js?v=12"></script>
+  <script src="src/systems/golf.js?v=12"></script>
+  <script src="src/systems/tenis.js?v=12"></script>
+  <script src="src/systems/baile.js?v=12"></script>
+  <script src="src/ui/celular.js?v=12"></script>
+<script src="src/main.js?v=12"></script>
 </body>
 </html>

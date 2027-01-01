@@ -52,7 +52,7 @@ const piezas={
  laser:m=>m.caja(NEG,1,.95,2.4,0,-.45,0,{b:.18}).cil('#0a0a0a',.24,.24,.2,0,-.45,1.25,EJ_Z).esf('#4dff6a',.13,.13,.1,0,-.45,1.33,{luz:4,s:8}),
  linterna:m=>m.cil(NEG,.52,.52,3,0,-.6,0,{...EJ_Z,s:14}).torno(NEG,[[.52,0],[.76,.6],[.76,1.2],[.62,1.2]],0,-.6,1.4,{...EJ_Z,s:14}).cil('#f4f0d8',.62,.62,.06,0,-.6,2.55,{...EJ_Z,luz:1.6,s:14}).caja(GRIS,.7,.5,1.2,0,-.1,0,{b:.1}),
  bipode:m=>{m.caja(NEG,1.5,.6,1.4,0,-.1,0,{b:.14});for(const s of[-1,1])m.barra('#2c3034',.2,[s*.6,-.2,0],[s*1.1,-.5,6.6]).esf('#0e0f11',.3,.3,.4,s*1.1,-.5,6.8,{s:8})}};
-Object.assign(sonidos,deFichas('son'),{toque:v=>tono('square',1500,1100,.03,.07*v),baja:v=>{tono('sine',880,870,.07,.16*v);setTimeout(()=>ac&&tono('sine',1320,1310,.11,.14*v),55)}});
+Object.assign(sonidos,deFichas('son'),{acierto:v=>{golpeRuido(.022,6500,.3*v,'highpass',4200);tono('square',1750,1500,.03,.07*v)},aciertoC:v=>{golpeRuido(.03,7500,.34*v,'highpass',5000);tono('triangle',2600,2250,.07,.2*v)},toque:v=>tono('square',1500,1100,.03,.07*v),baja:v=>{tono('sine',880,870,.07,.16*v);setTimeout(()=>ac&&tono('sine',1320,1310,.11,.14*v),55)}});
 /* Culatas y cañones se dibujan sobre las coordenadas de cada arma */
 const culataZ={escopeta:[-12.2,-2.1],subfusil:[-8.4,.5],fusil:[-12.4,-.4],cerrojo:[-13.5,-2],...deFichas('culata')};
 const piezaCulata={tactica:(m,z_,y)=>m.caja('#141517',2,4.4,1.1,0,y,z_-.3,{b:.4}).caja('#1d1f22',1.9,1,5,0,y+2.1,z_+3.4,{b:.35}).caja('#26292d',2.05,1.2,1.6,0,y-.9,z_+2.6,{b:.2}),ligera:(m,z_,y)=>m.barra('#3a4046',.28,[0,y+1.8,z_],[0,y+2.4,z_+6.5]).barra('#3a4046',.28,[0,y-1.6,z_],[0,y+.6,z_+6.5]).caja('#141517',1.3,4.2,.7,0,y,z_-.3,{b:.25}).toro('#ff8a1a',.4,.09,0,y-1.9,z_+.4,{ry:Math.PI/2,s:12})};

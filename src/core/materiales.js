@@ -79,11 +79,15 @@ float caustica_(sampler2D r,vec2 p,float t){float a=texture2D(r,p*.031+vec2(t*.0
 `;
 /* Viste un MeshStandardMaterial. Opciones: tipo de relieve, escala, fuerza, manchas y las capas que se activan.
    mundo: coordenadas de mundo (suelo, calles). Sin él se usan las del propio objeto, que no "nadan" al moverse. */
+/* Textura de pelaje: r = altura del pelo que cubre ese punto (repartida por igual entre 0 y 1), g = tono propio de la hebra */
+let _fibra=null;function texFibra(){if(_fibra)return _fibra;const n=256,k_=46,r=azarF=>{let a=azarF;return()=>{a=a*16807%2147483647;return a/2147483647}},z_=r(7919),P_=[];for(let i=0;i<k_*k_;i++)P_.push([(i%k_+z_())/k_*n,((i/k_|0)+z_())/k_*n,.35+.65*z_(),z_()]);
+ const V=new Float32Array(n*n),D=new Uint8Array(n*n*4),R_=n/k_*1.25;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const cx=x/n*k_|0,cy=y/n*k_|0;let m=-9,t_=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++){const q=P_[((cy+j+k_)%k_)*k_+(cx+i+k_)%k_];let dx=Math.abs(x-q[0]),dy=Math.abs(y-q[1]);dx=Math.min(dx,n-dx);dy=Math.min(dy,n-dy);const v=q[2]*(1-Math.sqrt(dx*dx+dy*dy)/R_);if(v>m){m=v;t_=q[3]}}V[y*n+x]=m;D[(y*n+x)*4+1]=t_*255}
+ const o=Array.from(V.keys()).sort((a,b)=>V[a]-V[b]);o.forEach((i,j)=>{D[i*4]=j/o.length*255;D[i*4+3]=255});const t_=_fibra=new THREE.DataTexture(D,n,n,THREE.RGBAFormat);t_.wrapS=t_.wrapT=THREE.RepeatWrapping;t_.generateMipmaps=true;t_.minFilter=THREE.LinearMipmapLinearFilter;t_.magFilter=THREE.LinearFilter;t_.anisotropy=4;t_.needsUpdate=true;return t_}
 function vestir(mat,{tipo='estuco',esc=.06,fue=1,man=.35,mundo=false,charcos=false,oculta=true,nocturno=false,viento=false,brote=null,suelo=false,cuerpo=false,muro=false,porVertice=false,pelaje=false,causticas=false,reposo=false,follaje=false,sinHebras=false,oxido=0,musgo=false,sala=false,vehiculo=false,env=0}={}){
  const D=[mundo&&'REL_MUNDO',charcos&&'CHARCOS',oculta&&'OCULTA',nocturno&&'NOCTURNO',viento&&'VIENTO',brote&&'BROTE',suelo&&'SUELO',cuerpo&&'CUERPO',muro&&'MURO',porVertice&&'PBR_VERTICE',pelaje&&'PELAJE',causticas&&'CAUSTICAS',reposo&&'REPOSO',follaje&&'FOLLAJE',sinHebras&&'SIN_HEBRAS',oxido&&'OXIDO',sala&&'SALA',vehiculo&&'VEHICULO',(musgo||suelo)&&'MUSGO',!mundo&&!oculta&&'ENTIDAD'].filter(Boolean),cab=D.map(x=>'#define '+x+'\n').join('');
  mat.extensions={derivatives:true};if(env){mat.envMapIntensity=env;mat.envMap=ENTORNO;conEntorno.push(mat)}
  mat.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,{uRel:{value:relieve(tipo)},uTierra:{value:relieve('piedra')},uRuido:{value:relieve('nube')},uLadri:{value:relieve('ladrillo')},uEsc:{value:esc},uFue:{value:fue},uMan:{value:man},uJug:UNI.jugador,uCalor:UNI.calor,uOcl:UNI.oclusion,uRad:UNI.radioOcl,uNoche:UNI.noche,uTiempo:UNI.tiempo,uSol:{value:SOL},uColSol:UNI.colorSol,uBrote:{value:new THREE.Color(brote||'#000')},uViento:UNI.viento,
+  Object.assign(sh.uniforms,{uRel:{value:relieve(tipo)},uTierra:{value:relieve('piedra')},uRuido:{value:relieve('nube')},...(pelaje?{uFibra:{value:texFibra()}}:{}),uLadri:{value:relieve('ladrillo')},uEsc:{value:esc},uFue:{value:fue},uMan:{value:man},uJug:UNI.jugador,uCalor:UNI.calor,uOcl:UNI.oclusion,uRad:UNI.radioOcl,uNoche:UNI.noche,uTiempo:UNI.tiempo,uSol:{value:SOL},uColSol:UNI.colorSol,uBrote:{value:new THREE.Color(brote||'#000')},uViento:UNI.viento,
    uMojado:UNI.mojado,uLluvia:UNI.lluvia,uReflejo:UNI.reflejo,uMatRef:UNI.matReflejo,uConRef:UNI.conReflejo,uCorte:UNI.corte,uContraluz:UNI.contraluz,uAgua:UNI.agua,uSala:UNI.sala,uSalaT:UNI.salaT,uSalaC:UNI.salaC,uHueco:UNI.hueco,uCerca:UNI.cerca});
   if(cuerpo)Object.assign(sh.uniforms,{uDenim:{value:relieve('denim')},uCuero:{value:relieve('cuero')},uPiel:{value:relieve('piel')},uSudor:UNI.sudor});if(musgo||suelo)sh.uniforms.uMusgo={value:relieve('musgo')};if(oxido)Object.assign(sh.uniforms,{uOxido:{value:relieve('oxido')},uCuantoOx:{value:oxido}});
   sh.vertexShader=cab+`varying vec3 vPm,vNm,vWm;uniform float uTiempo,uViento;
@@ -97,7 +101,7 @@ attribute float aTipo;varying float vTipo;varying vec3 vRep;
 attribute vec3 aMat;varying vec3 vMat;
 #endif
 #ifdef PELAJE
-attribute vec2 aCapa;varying float vCapa;
+attribute vec2 aCapa;attribute vec4 aPeine;varying float vCapa,vLargo;varying vec3 vRaiz;
 #endif
 #ifdef REPOSO
 attribute vec3 aRep;
@@ -110,7 +114,7 @@ vTipo=aTipo;vRep=position;
 vMat=aMat;
 #endif
 #ifdef PELAJE
-vCapa=aCapa.x;transformed+=normal*aCapa.x*aCapa.y;transformed.y-=aCapa.x*aCapa.x*aCapa.y*.45;
+/* la hebra nace hacia afuera y se acuesta hacia donde va peinada */vCapa=aCapa.x;vLargo=aCapa.y;{float s_=aCapa.x,l_=aCapa.y;transformed+=normal*l_*s_*mix(1.,aPeine.w,s_*.6)+aPeine.xyz*l_*s_*(.35+.65*s_);transformed.y-=s_*s_*l_*.22;}
 #endif
 vec3 base_=transformed;
 #ifdef VIENTO
@@ -130,6 +134,9 @@ vPm=vWm;vNm=normalize(mat3(m_)*(objectNormal/(e_*e_)));
 #else
 /* el relieve se calcula en la pose de reposo: así la tela y la piel no se deslizan al animar los huesos */
 vPm=base_*e_;vNm=normalize(normal/e_);
+#ifdef PELAJE
+vRaiz=position*e_;vLargo*=e_.x;
+#endif
 #ifdef REPOSO
 vPm=aRep;vNm=vec3(0.,0.,1.);
 #endif
@@ -170,7 +177,7 @@ uniform sampler2D uOxido;uniform float uCuantoOx;
 varying vec3 vMat;
 #endif
 #ifdef PELAJE
-varying float vCapa;
+varying float vCapa,vLargo;varying vec3 vRaiz;uniform sampler2D uFibra;float hebra_=.5;
 #endif
 #if defined(PBR_VERTICE)&&!defined(VEHICULO)
 #define MASCARA_ vMat.z
@@ -194,13 +201,18 @@ if(uOcl>.01&&vWm.y>uJug.y-3.){vec3 j_=(viewMatrix*vec4(uJug,1.)).xyz,f_=-vViewPo
  float a_=1.-uOcl*cerca_*(1.-smoothstep(uRad*.45,uRad,length(d_*vec2(1.,.8))))*.86;if(a_<bayer8(gl_FragCoord.xy)+.01)discard;}
 #endif
 #ifdef PELAJE
-if(vCapa>.01){vec3 a_=abs(vNm);vec2 p_=(a_.y>a_.x&&a_.y>a_.z?vPm.xz:a_.x>a_.z?vPm.zy:vPm.xy)*vec2(38.,19.);vec2 c_=floor(p_),f_=fract(p_)-.5;float le_=max(fwidth(p_.x),fwidth(p_.y));float h_=azar_(c_);f_-=(vec2(h_,azar_(c_+5.))-.5)*.4;if(le_>1.3?h_<vCapa*.9:h_<vCapa*.55||length(f_)>.66*(1.-vCapa*.75))discard;}
+/* Hebras: cada punto de la textura es un pelo que se adelgaza hacia la punta; el pelo largo se junta en mechones */
+{vec3 a_=abs(vNm),w_=smoothstep(vec3(.3),vec3(.62),a_),q_=vRaiz*1.75,dx_=dFdx(q_),dy_=dFdy(q_);float la_=smoothstep(.12,.42,vLargo);vec3 x_=vec3(0.);
+if(w_.x>.01){vec2 f_=textureGrad(uFibra,q_.zy,dx_.zy,dy_.zy).rg,g_=textureGrad(uFibra,q_.zy*.27+.3,dx_.zy*.27,dy_.zy*.27).rg;x_=vec3(f_.r,g_.r,f_.g)*w_.x;}
+if(w_.y>.01){vec2 f_=textureGrad(uFibra,q_.xz,dx_.xz,dy_.xz).rg,g_=textureGrad(uFibra,q_.xz*.27+.3,dx_.xz*.27,dy_.xz*.27).rg;x_=max(x_,vec3(f_.r,g_.r,f_.g)*w_.y);}
+if(w_.z>.01){vec2 f_=textureGrad(uFibra,q_.xy,dx_.xy,dy_.xy).rg,g_=textureGrad(uFibra,q_.xy*.27+.3,dx_.xy*.27,dy_.xy*.27).rg;x_=max(x_,vec3(f_.r,g_.r,f_.g)*w_.z);}
+hebra_=x_.z;float h_=mix(x_.x*.75+x_.y*.25,x_.x*.45+x_.y*.55,la_);if(vCapa>.01&&h_<vCapa*.93+.05)discard;}
 #endif`).replace('#include <color_fragment>',`
 #ifdef USE_COLOR
 if(max(vColor.r,max(vColor.g,vColor.b))>1.001){brillo_=max(vColor-1.,0.);diffuseColor.rgb*=.12;}else diffuseColor.rgb*=vColor;
 #endif
 #ifdef PELAJE
-diffuseColor.rgb*=.5+.62*vCapa;/* la raíz del pelo queda en sombra */
+diffuseColor.rgb*=(.6+.46*vCapa)*(.86+.28*hebra_);/* la raíz del pelo queda en sombra */
 #endif
 {vec3 b_=pow(abs(vNm),vec3(5.));b_/=b_.x+b_.y+b_.z;vec3 q_=vPm*uEsc,gx_=dFdx(q_),gy_=dFdy(q_);
 /* Solo se leen los planos que pesan: en paredes y calles basta uno de los tres */

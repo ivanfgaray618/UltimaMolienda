@@ -1,12 +1,12 @@
 /* Pasajeros: el equipo se sube al mismo vehículo. p.moto es el vehículo y p.asiento el puesto (0 maneja).
    Para los demás, c.enMoto y c.asiento. Desde los puestos de pasajero se puede disparar. */
 const cupoV=m=>m.mo.carro?4:m.mo.tipo=='bici'?1:2;
-const ocupaV=(m,i)=>p.moto===m&&(p.asiento||0)==i?yo:combs.find(c=>c.enMoto===m&&(c.asiento||0)==i&&c.estado!='muerto')||(i==0&&m.piloto?m.piloto:null);
+const ocupaV=(m,i)=>p.moto===m&&(p.asiento||0)==i?yo:combs.find(c=>c.enMoto===m&&(c.asiento||0)==i&&c.estado!='muerto')||(m.poli&&agentes.find(c=>c.enMoto===m&&(c.asiento||0)==i&&c.estado=='vivo'))||(i==0&&m.piloto?m.piloto:null);
 const libreA=(m,desde=1)=>{for(let i=desde;i<cupoV(m);i++)if(!ocupaV(m,i))return i;return-1};
-const conductorV=m=>p.moto===m&&!p.asiento?yo:combs.find(c=>c.enMoto===m&&!c.asiento&&c.estado!='muerto')||null;
+const conductorV=m=>p.moto===m&&!p.asiento?yo:combs.find(c=>c.enMoto===m&&!c.asiento&&c.estado!='muerto')||(m.poli&&agentes.find(c=>c.enMoto===m&&c.estado=='vivo'))||null;
 const amigoV=c=>c&&(tipoJuego=='libre'||!enemigos(yo,c));
 /* Puesto que le toca a quien se acerca: el volante si está libre y no hay enemigos a bordo */
-function puestoPara(m){const gente=combs.filter(c=>c.enMoto===m&&c.estado!='muerto');if(gente.some(c=>!amigoV(c)))return-1;return ocupaV(m,0)?libreA(m):0}
+function puestoPara(m){if(m.poli&&agentes.some(c=>c.enMoto===m))return-1;const gente=combs.filter(c=>c.enMoto===m&&c.estado!='muerto');if(gente.some(c=>!amigoV(c)))return-1;return ocupaV(m,0)?libreA(m):0}
 function subirPasajero(m,i){if(p.moto||p.entra||ocupaV(m,i))return;p.moto=m;p.asiento=i;p.robando=null;p.x=m.x;p.y=m.y;salto=vy=0;p.vx=p.vy=0;p.post=0;m.usada=true;const c=conductorV(m);aviso=c?'Vas con '+c.n:'Vas de pasajero';avisoT=110;if(m.mo.carro)sonar('puerta',m.x,m.y);camP.lista=false}
 /* Un tick de quien va de pasajero */
 function irDePasajero(){const m=p.moto;if(m.salud<=0||!motos.includes(m)){p.asiento=0;return bajarMoto(true)}p.x=m.x;p.y=m.y;const v=velV(m);p.vx=v[0];p.vy=v[1];salto=0;sonarMotor(esBici(m)?null:Math.min(1,Math.hypot(...v)/m.mo.max),m.mo.carro)}

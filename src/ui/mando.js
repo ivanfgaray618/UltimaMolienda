@@ -17,7 +17,8 @@ function botonComun(g,a){const q=perfilMando(g)[a];if(!q||AJ.mandos[g.id]&&AJ.ma
 /* Valor 0..1 de una entrada: b3 = botón, a2+ / a2- = eje, h1 = cruceta en el eje 9 */
 function valorMando(g,q){if(!q)return 0;const i=parseInt(q.slice(1));if(q[0]=='b'){const b=g.buttons[i];return b?Math.max(b.value||0,b.pressed?1:0):0}if(q[0]=='a')return Math.max(0,(g.axes[i]||0)*(q.endsWith('-')?-1:1));
  const v=g.axes[9];if(v===undefined||v>1.05)return 0;const d=Math.round((v+1)*3.5);return[[7,0,1],[1,2,3],[3,4,5],[5,6,7]][i].includes(d)?1:0}
-const ejeMando=(g,q)=>{const v=(g.axes[parseInt(q.slice(1))]||0)*(q.endsWith('-')?-1:1);return v};
+/* Palancas gastadas: si una se queda quieta fuera del centro cerca de un segundo, ese punto pasa a ser su centro y la cámara no se va sola */
+const centroM={};function ejeMando(g,q){const i=parseInt(q.slice(1)),v=g.axes[i]||0,k_=g.index+':'+i,r=centroM[k_]||(centroM[k_]={c:0,u:v,t:0}),a=performance.now();if(Math.abs(v-r.u)>.012||Math.abs(v)>.34){r.u=v;r.t=a}else if(a-r.t>900)r.c+=(v-r.c)*.06;return(v-r.c)*(q.endsWith('-')?-1:1)}
 const nombreEntrada=(g,q)=>!q?'—':q[0]=='b'?(g&&g.mapping=='standard'?GLIFOS[tipoDeMando(g.id)][q.slice(1)]:0)||'Botón '+(+q.slice(1)+1):q[0]=='h'?['↑','→','↓','←'][q[1]]:'Eje '+(+q.slice(1,-1)+1)+' '+q.slice(-1);
 /* Algunos teclados, audífonos y volantes se anuncian como mandos. Manda el último aparato en el que de verdad se movió algo. */
 const reposoM={};let mandoI=-1,ultActM=0;
@@ -53,13 +54,13 @@ const pieM=document.createElement('div');pieM.className='pie-mando';pieM.hidden=
 function pintarPie(g,capa){const ver=conMando&&!!capa,c_=ver?g.id+mandoTipo:'';pieM.hidden=!ver;if(c_&&c_!=pieC){pieC=c_;pieM.innerHTML=[['saltar','Elegir'],['esquivar','Volver'],['rueda',''],['siguiente','Pestañas']].map(([a,n])=>'<span><i>'+dibujarAccion(g,a)+'</i>'+n+'</span>').join('')}}
 /* Ayuda para apuntar con palanca: frena la mira sobre el blanco y la acerca un poco; al empezar a apuntar se acomoda sola */
 let iniciaA=0;const _ap2=new THREE.Vector3();
-function asistir(dt,mueve){const f={no:0,suave:.55,media:1}[AJ.asistencia];if(!f||enIso()||p.moto||armaActual().cuerpo||!(apunta||fuego)){iniciaA=apunta?iniciaA:.18;return 1}let m=null,md=iniciaA>0?.2:.075,mi=0,mt=0;
+function asistir(dt,mueve){const f={no:0,suave:.55,media:1}[AJ.asistencia];if(!f||enIso()||p.moto||armaActual().cuerpo||!(apunta||fuego)){iniciaA=apunta?iniciaA:.18;return 1}let m=null,md=iniciaA>0?.1:.06,mi=0,mt=0;
  for(const e of apuntables()){const q=Math.hypot(e.x-p.x,e.y-p.y);if(q>320||q<5)continue;_ap2.set(e.x-C.position.x,pieDe(e)+(tendido(e)?2:6.2)-C.position.y,e.y-C.position.z);const l=_ap2.length(),a=lerpAng(0,Math.atan2(_ap2.x,_ap2.z)-th,1),b=Math.asin(_ap2.y/l)-incl,d=Math.hypot(a,b);if(d<md+Math.min(.05,3/q)&&lineaLibre(p.x,p.y,e.x,e.y)){md=d;m=e;mi=b;mt=a}}
- const gana=iniciaA>0?9:mueve?2.2:0;iniciaA=Math.max(0,iniciaA-dt);if(!m)return 1;const q=1-Math.exp(-dt*gana*f);th+=mt*q;incl+=mi*q;return 1-.45*f}
+ const gana=iniciaA>0?6:mueve?1.3:0;iniciaA=Math.max(0,iniciaA-dt);if(!m)return 1;const q=1-Math.exp(-dt*gana*f);th+=mt*q;incl+=mi*q;return 1-.45*f}
 function leerMando(dt){if(document.hidden)return;const g=elegirMando();if(!g){pieM.hidden=true;return}
  if(capturaMando){const q=capturaMando.eje?(()=>{const i=g.axes.findIndex((v,i)=>Math.abs(v-(capturaMando.base[i]||0))>.55&&Math.abs(v)<=1.05);return i<0?null:'a'+i+(g.axes[i]>0?'+':'-')})():(()=>{const i=g.buttons.findIndex((b,i)=>b.pressed&&!capturaMando.pul[i]);if(i>=0)return'b'+i;const h=g.axes[9];if(g.mapping!='standard'&&h!==undefined&&h<=1.05&&!(capturaMando.base[9]<=1.05))return'h'+(Math.round((h+1)*3.5)/2|0);const e=g.axes.findIndex((v,i)=>i!=9&&Math.abs(v-(capturaMando.base[i]||0))>.7);return e<0?null:'a'+e+(g.axes[e]>0?'+':'-')})();
   g.buttons.forEach((b,i)=>{if(!b.pressed)capturaMando.pul[i]=false});if(q){const f=capturaMando.f;capturaMando=null;for(const [a] of ACC_MANDO)antesM[a]=true;f(q,g)}return}
- const q=perfilMando(g),zm=AJ.zona,limpia=(x,y)=>{const l=Math.hypot(x,y);if(l<zm)return[0,0];const f=Math.min(1,(l-zm)/(.95-zm))/l;return[x*f,y*f]};
+ const q=perfilMando(g),zm=Math.max(.1,AJ.zona),limpia=(x,y)=>{const l=Math.hypot(x,y);if(l<zm)return[0,0];const f=Math.min(1,(l-zm)/(.95-zm))/l;return[x*f,y*f]};
  const [x,y]=limpia(ejeMando(g,q.moverX),ejeMando(g,q.moverY)),[rx,ry]=limpia(ejeMando(g,q.mirarX),ejeMando(g,q.mirarY)),val=a=>valorMando(g,q[a]);
  const pul={},sol_={};for(const [a] of ACC_MANDO){const v=val(a)>(a=='disparar'||a=='apuntar'?.3:.5);pul[a]=v&&!antesM[a];sol_[a]=!v&&antesM[a];antesM[a]=v}
  if(!conMando){if(Math.hypot(x,y)>.3||Math.hypot(rx,ry)>.3||Object.values(pul).some(v=>v))usarMando(true);else return;if(capaActiva())return}

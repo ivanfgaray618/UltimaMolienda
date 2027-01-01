@@ -10,8 +10,9 @@ const alzarT=()=>armaActual().cuerpo?0:Math.round((armaActual().larga?9:5)*(1+(a
 function avanzarCarrera_(corre,aire){const s=!!k.shift;if(s&&!p.shA){if(t-(p.tSh||-99)<19&&!p.post&&!p.cansa&&!(p.enfT>0)){p.tac=170;p.enfT=330;gastar(6)}p.tSh=t}p.shA=s;if(p.enfT>0)p.enfT--;if(p.tac>0){if(!corre&&!aire||p.post)p.tac=0;else p.tac--}if(corre&&!enIso())p.sf=Math.round(alzarT()*(p.tac>0?1.5:1));else if(p.sf>0)p.sf--}
 /* Hacia atrás y de lado se camina un poco más lento; en isométrico da igual */
 const paso_L=()=>{if(enIso()||!apunta&&!fuego&&cadera<=0&&!enPrimera())return 1;const [,,av,lat]=direccionPedida();return av<-.1?.86:Math.abs(lat)>.1&&av<.1?.94:1};
-/* Dispersión real del disparo, la misma que dibuja la retícula. Quieto, apuntando y sin racha, el primer tiro va exacto. */
-function dispersion(a){if(a.cuerpo||a.lanza)return 0;const mv=Math.hypot(p.vx,p.vy),cal=culata.calor;if(!a.perd&&ads>.97&&mv<.12&&cal<.06&&p.firme!==false)return a.disp*.12;return a.disp*(1.35*a.cadera-(1.35*a.cadera-.55)*ads)*(1+mv*.8*(1-(1-(a.pasoF||1))*ads))*(1+cal*(.5+.45*(1-ads))*(1-(1-(a.rafF||1))*ads))*firmeza()*(p.firme===false&&!p.moto?1.55:1)+(p.moto?.03:0)}
+/* Dispersión real del disparo, la misma que dibuja la retícula. Apuntando va a la retícula; desde la cadera se abre un cono que crece al
+   moverse, al saltar y con la ráfaga, y se cierra enseguida. La escopeta conserva su patrón de perdigones. */
+function dispersion(a){if(a.cuerpo||a.lanza)return 0;const mv=Math.min(1.1,Math.hypot(p.vx,p.vy)),cal=culata.calor,aire=p.firme===false&&!p.moto,cono=(a.disp*1.2+.011)*a.cadera*(1+mv*.75)*(1+cal*.4),fino=a.disp*(.04+(mv>.12?.12*(a.pasoF||1):0)+cal*.1*(a.rafF||1));if(a.perd)return a.disp*(1-.22*ads)*(a.cadera*(1-ads)+ads)*(aire?1.3:1);return(fino+(cono-fino)*(1-ads)*(1-ads))*firmeza()*(aire?1.6:1)+(p.moto?.02:0)}
 /* --- Posturas: 0 de pie, 1 agachado, 2 tendido. "bajo" es la transición suave. --- */
 const agachadoN=()=>Math.min(1,p.bajo||0),tendidoP=()=>Math.max(0,(p.bajo||0)-1),bajaOjos=()=>agachadoN()*2.5+tendidoP()*3.7;
 /* Menos temblor al disparar con el cuerpo apoyado */
@@ -35,7 +36,7 @@ function cabeP(x,y,r=RADIO_JUGADOR,s=salto>2,alt=alturaP()){for(const [a,b] of[[
 /* Lo que sostiene los pies, medido desde el suelo */
 function apoyoP(){const h=macizo(p.x,p.y)?techoEn(p.x,p.y):null;if(h!==null&&alturaP()>h-3)return h-pisoEn(p.x,p.y,p);return libre(p.x,p.y,RADIO_JUGADOR)||salto<3&&p.firme!==false&&!vy?0:libre(p.x,p.y,RADIO_JUGADOR,true)?6:0}
 /* Al caer pegado a una pared, la pared lo empuja hacia afuera */
-function despegar(){if(cabeP(p.x,p.y))return;let nx=0,ny=0;for(let i=0;i<8;i++){const a=i*.7854;if(!choca(p.x+Math.cos(a)*4,p.y+Math.sin(a)*4,true)){nx+=Math.cos(a);ny+=Math.sin(a)}}const l=Math.hypot(nx,ny);if(l>.1){p.x+=nx/l*.7;p.y+=ny/l*.7}}
+function despegar(){if(cabeP(p.x,p.y))return;const L0=macizo(p.x,p.y)?null:bajoTecho(p.x,p.y,alturaP());let nx=0,ny=0;for(let i=0;i<8;i++){const a=i*.7854,X=p.x+Math.cos(a)*4,Y=p.y+Math.sin(a)*4;/* el interior de una casa no cuenta como salida */if(!choca(X,Y,true)&&bajoTecho(X,Y,alturaP())===L0){nx+=Math.cos(a);ny+=Math.sin(a)}}const l=Math.hypot(nx,ny);if(l>.1){p.x+=nx/l*.7;p.y+=ny/l*.7}}
 /* ¿Una bala a esa altura choca con lo que hay ahí? Por encima de los techos pasa. */
 function tapaBala(x,y,z_,piso){const L=localEn(x,z_);if(L&&L.pl&&y>L.y+4&&y<L.y+altoTecho(L)){/* dentro del edificio: muros de esa planta y las losas, salvo por el hueco de la escalera */const k_=plantaA_(L,y),q=L.pl[k_],[u,v]=enLocal(L,x,z_);if(y>L.y+q.y+q.alto)return!L.esc.some(s=>{const [a,b,c_,d]=huellaEsc(s);return s.k==k_&&u>a&&u<b&&v>c_&&v<d});for(const m of k_?q.muros:L.muros)if(!(m[2]<=.51||m[3]<=.51)&&Math.abs(u-m[0])<m[2]/2&&Math.abs(v-m[1])<m[3]/2)return!(k_&&v>-1.7&&(L.vanos||[]).some(w=>w[0]==k_&&Math.abs(u-w[1])<w[3]/2&&y>L.y-L.piso+w[2]&&y<L.y-L.piso+w[2]+w[4]));return false}if(L&&!L.ruina&&y>L.y+L.techo-L.piso)return y<techoEn(x,z_);if(!choca(x,z_,y>piso+7,true))return false;const h=y>piso+20?techoEn(x,z_):null;return h!==null?y<h:y<piso+38}
 /* --- Saltar por encima y trepar --- */
@@ -71,7 +72,7 @@ function esquivar(){if(incapaz()||!pausa&&forcejear())return;if(p.trepa){soltarP
 function impulsoEsquiva(){const q=p.esq||{tipo:'rueda',T:34},f=1-voltereta/q.T,v=q.tipo=='rueda'?f<.14?.75:f<.42?1.5:f<.8?1.08:.55:q.tipo=='paso'?f<.55?1.35*(1-f*.7):.2:.8*Math.sin(Math.min(1,f*1.1)*Math.PI);p.vx+=(p.vdx*v-p.vx)*.5;p.vy+=(p.vdy*v-p.vy)*.5;
  if(q.tipo=='rueda'){if(voltereta%4==0&&f<.8)estela(heroe,'#ff8a3a',10,.16);const n=q.T-voltereta;if(n==14)polvareda(p.x,p.y,6,.8);if(n==15)sonar('ropa')}if(--voltereta==0)polvareda(p.x,p.y,3,.5)}
 function impulsoBarrida(){/* cuesta abajo la barrida se alarga; cuesta arriba muere pronto */const g=p.barre,pe=pendienteEn(p.x,p.y,g.x,g.y);g.f=(g.f||0)+(1+Math.max(-.6,Math.min(.8,pe*1.6)))/32;g.n++;const f=g.f,v=(g.v||1.42)*(1-f)+.3*f;{const [dx,dy]=direccionPedida();g.x+=dx*.02;g.y+=dy*.02;const l=Math.hypot(g.x,g.y)||1;g.x/=l;g.y/=l}p.vx=g.x*v;p.vy=g.y*v;if(g.n%3==0)polvareda(p.x,p.y,2,.6);if(g.n<20)for(const e of z)if(!(e.caido>0)&&Math.hypot(e.x-p.x,e.y-p.y)<6){e.caido=e.caidoT=110;e.caeA=1;e.kx=g.x*.8;e.ky=g.y*.8;sonar('choque',e.x,e.y)}if(f>=1||!k.shift&&f>.5)p.barre=null}
-const ocupado=()=>voltereta>0||!!p.trepa||!!p.salva;
+const ocupado=()=>voltereta>0||p.preso>0||!!p.trepa||!!p.salva;
 
 /* ==== Poses ==== */
 const _qP=new THREE.Quaternion(),_qR=new THREE.Quaternion(),_eP=new THREE.Euler(0,0,0,'YXZ'),_vP=new THREE.Vector3();

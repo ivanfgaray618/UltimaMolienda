@@ -6,7 +6,7 @@ const RAREZAS=[{n:'Común',c:'#b4bac0',f:1},{n:'Poco común',c:'#5ccf55',f:1.06}
 /* Un infectado aguanta 6 puntos y una persona 100: así se convierte el daño de las armas */
 const danoHumano=(id,rar=0)=>ARMAS[id].dano*(id=='machete'?6.5:8)*RAREZAS[rar].f;
 /* El jugador, visto con la misma forma que los demás */
-const pieDe=e=>pisoEn(e.x,e.y,e)+(e.alto||0),apuntables=()=>combs.length?[...z,...blancosC()]:z;
+const pieDe=e=>pisoEn(e.x,e.y,e)+(e.alto||0),apuntables=()=>combs.length||busca?[...z,...blancosC().filter(c_=>!c_.poli||busca)]:z;
 const yo={yo:true,id:0,bajas:0,sin:[false,false,false,false],get n(){return personaje.nombre},get eq(){return p.eq},get x(){return p.x},get y(){return p.y},get vx(){return p.vx},get vy(){return p.vy},get h(){return p.h},get escudo(){return p.escudo||0},get alto(){return salto},get bajo(){return p.bajo||0},get arma(){return p.arma},get r(){return th},get estado(){return p.fuera?'muerto':p.derribado?'caido':'vivo'}};
 const todosC=()=>[yo,...combs],porId=id=>id===yo.id?yo:combs.find(c_=>c_.id===id);
 const enemigos=(a,b)=>a!==b&&a.eq!==b.eq&&!(a.pasivo||b.pasivo);
@@ -15,13 +15,13 @@ const NOMBRES_B=['Yeison','Paola','Wilmer','Karen','Duván','Milena','Brayan','L
 const ropaB=[['#7a3b2a','#2b2f36'],['#35506a','#3a3328'],['#4c5a38','#26282c'],['#8a7a3a','#2f3a4a'],['#5a3a5c','#3a3444'],['#a8a294','#38302a'],['#23282e','#4a4438'],['#a4552a','#28323c']];
 /* Pocas formas y varios colores: comparten malla */
 function opBot(i){const [camisa,pantalon]=ropaB[i%8],m=i%2;return{sexo:m?'m':'h',camisa,camisa2:oscurecer(camisa,.65),pantalon,corte:'cargo',calzado:i%3?'bota':'tenis',bota:['#2b211a','#d8d4cc','#3a3a3e'][i%3],piel:['#b98260','#8f5e40','#c99874','#a5714c'][i%4],pelo:['#1c130d','#3a2416'][i%2],peinado:m?['cola','trenzas'][(i>>1)%2]:['corto','degradado'][(i>>1)%2],prenda:['chaqueta','camiseta'][(i>>2)%2],mochila:'militar',mochilaC:['#4a4a34','#5a3a2a','#2c3440'][i%3],gorro:!m&&i%3==0?'gorra':'no',gorroC:'#2a2c30',det:.23*calidadCuerpo}}
-function crearComb(op){const id=op.id===undefined?nComb++:op.id;return{id,n:NOMBRES_B[id%50],x:0,y:0,r:Math.random()*6.28,vx:0,vy:0,h:100,escudo:0,eq:id,arma:'machete',rar:{},carg:0,sin:[false,false,false,false],alto:0,bajo:0,post:0,anda:0,estado:'vivo',bot:true,hab:azarE(.25,.85),fase:Math.random()*900|0,look:opBot(id),bajas:0,recarga:0,fija:0,visto:0,...op}}
+function crearComb(op){const id=op.id===undefined?nComb++:op.id;return{id,n:NOMBRES_B[id%50],x:0,y:0,r:Math.random()*6.28,vx:0,vy:0,h:100,escudo:0,eq:id,arma:'machete',rar:{},carg:0,sin:[false,false,false,false],alto:0,bajo:0,post:0,anda:0,estado:'vivo',bot:true,hab:azarE(.25,.85),fase:Math.random()*900|0,look:op.look||opBot(id),bajas:0,recarga:0,fija:0,visto:0,...op}}
 /* --- Cuerpos: se crean al acercarse y se sueltan al alejarse --- */
 function soltarCuerpo(c_){if(c_.m){S.remove(c_.m);c_.m=null;c_.armaM=null}}
 function ponerCuerpo(c_){const m=persona({...c_.look}),g=new THREE.Group();g.position.set(...PUNO_);g.rotation.x=Math.PI/2;m.userData.ext[1].userData.art.add(g);m.userData.dueno=c_;m.userData.manoC=g;S.add(m);c_.m=m;c_.armaM=null;return m}
 function armarCuerpo(c_){if(c_.armaM&&c_.armaM.id==c_.arma)return c_.armaM.m;const g=c_.m.userData.manoC;if(c_.armaM)g.remove(c_.armaM.m);const m=mallaArma(c_.arma);m.scale.setScalar(1.18);if(ARMAS[c_.arma].larga)m.position.z=1;g.add(m);c_.armaM={id:c_.arma,m};return m}
 /* Listos para que una bala del jugador los toque */
-const blancosC=()=>combs.filter(c_=>c_.estado!='muerto'&&enemigos(yo,c_));
+const blancosC=()=>[...combs,...agentes].filter(c_=>c_.estado!='muerto'&&enemigos(yo,c_));
 const mallasEnemigas=()=>blancosC().filter(c_=>c_.m&&c_.m.visible).map(c_=>c_);
 function posarComb(c_,m,dt){const u=m.userData,e=u.ext,X=ix(c_),Y=iy(c_),y=pisoEn(X,Y,c_)+c_.alto,v=Math.hypot(c_.vx,c_.vy),w=armarCuerpo(c_);c_.rv=lerpAng(c_.rv===undefined?c_.r:c_.rv,c_.r,1-Math.exp(-dt*12));
  m.rotation.set(0,c_.rv,0);m.position.set(X,y,Y);m.scale.setScalar(u.escala);w.visible=true;
@@ -47,7 +47,7 @@ function dispararComb(c_,B){const id=c_.arma,a=ARMAS[id],rar=c_.rar[id]||0;c_.ca
  for(let i=0;i<(a.perd||1);i++){let dx=B.x-_oriC.x,dy=pie+alto*azarE(.5,.86)-_oriC.y,dz=B.y-_oriC.z;const l=Math.hypot(dx,dy,dz)||1;dx=dx/l+azarE(-err,err);dy=dy/l+azarE(-err,err)*.6;dz=dz/l+azarE(-err,err);const n=Math.hypot(dx,dy,dz);dx/=n;dy/=n;dz/=n;
   const lim=rayoTapado(_oriC,dx,dy,dz,Math.min(a.alcance,l+60)),s=Math.min(lim,(B.x-_oriC.x)*dx+(B.y-_oriC.z)*dz),x=_oriC.x+dx*s,y=_oriC.y+dy*s,z_=_oriC.z+dz*s;_finC.set(x,y,z_);
   const toca=lim>=s-.5&&s<=a.alcance&&Math.hypot(x-B.x,z_-B.y)<1.9&&y>pie&&y<pie+alto&&!(B.yo&&esquivando())&&!(B.rueda>8);if(toca){const h_=y>pie+alto*.83;cab=cab||h_;D+=(B.tipo?a.dano*(h_?3.2:1):danoHumano(id,rar)*(h_?1.8:1))*Math.max(a.perd?.3:.6,1-s/a.alcance*(a.perd?.7:.4))}else if(i<2)_finC.set(_oriC.x+dx*lim,_oriC.y+dy*lim,_oriC.z+dz*lim);if(!fin)fin=_finC.clone()}
- ecoDisparo(c_,_oriC,fin,id);if(typeof redDisparo=='function')redDisparo(c_,_oriC,fin,id);if(D>0)danarDe(B,D*(B.yo||B.remoto?modoJ().dureza||.7:B.tipo?1:.55),c_,id,cab,dx0/d,dz0/d);
+ ecoDisparo(c_,_oriC,fin,id);if(!c_.poli&&typeof redDisparo=='function')redDisparo(c_,_oriC,fin,id);if(D>0)danarDe(B,D*(B.yo&&c_.poli?.05+.012*c_.nivel:B.yo||B.remoto?modoJ().dureza||.7:B.tipo?1:.55),c_,id,cab,dx0/d,dz0/d);
  if(c_.carg<=0){c_.recargaT=a.unoAuno?a.unoAuno*a.carga:a.recarga}ruidoDe(c_,a.larga?300:220)}
 const ruidoDe=(c_,r)=>{for(const e of z)if(!e.alerta&&Math.hypot(e.x-c_.x,e.y-c_.y)<r){e.est='investiga';e.tx=c_.x;e.ty=c_.y;e.memo=500}};
 /* Lo que se ve y se oye de un disparo ajeno */
@@ -55,7 +55,7 @@ function ecoDisparo(c_,o,fin,id){if(Math.hypot(o.x-p.x,o.z-p.y)>900)return;sonar
  /* silbido de las que pasan cerca */const dx=fin.x-o.x,dz=fin.z-o.z,l=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((p.x-o.x)*dx+(p.y-o.z)*dz)/l));if(!c_.yo&&Math.hypot(o.x+dx*f-p.x,o.z+dz*f-p.y)<9)sonar('silbido')}
 /* --- Daño --- De quien sea a quien sea. "quien" puede faltar (tormenta, caída, infectado). */
 function danarDe(B,d,quien,arma,cab,dx=0,dz=0){if(B.tipo){if(B.h>0)golpeZ(B,d,cab,dx,dz,quien);return}if(B.estado=='muerto'||quien&&!enemigos(quien,B))return;
- if(B.yo)return danarYo(d,quien,arma,dx,dz);if(B.remoto&&typeof redDano=='function'&&redDano(B,d,quien,arma,cab))return pintarHerida(B,d,cab,dx,dz,quien);pintarHerida(B,d,cab,dx,dz,quien);
+ if(B.poli&&quien===yo)delito('agresion');if(B.yo)return danarYo(d,quien,arma,dx,dz);if(B.remoto&&typeof redDano=='function'&&redDano(B,d,quien,arma,cab))return pintarHerida(B,d,cab,dx,dz,quien);pintarHerida(B,d,cab,dx,dz,quien);
  if(quien){B.ultimo=quien;B.alarma=t;if(!B.obj||B.visto<=0){B.sospecha=quien;B.r=Math.atan2(quien.x-B.x,quien.y-B.y)}}if(B.estado=='caido'){B.h-=d;if(B.h<=0)caer(B,quien,arma);return}
  const e=Math.min(B.escudo,d);B.escudo-=e;B.h-=d-e;if(B.h<=0){B.h=0;caer(B,quien,arma)}else if(B.bot&&!(B.rueda>0)&&t-(B.tRueda||0)>200&&Math.random()<.16+.2*B.hab)rodarComb(B)}
 function pintarHerida(B,d,cab,dx,dz,quien){const y=pisoEn(B.x,B.y,B)+(B.alto||0)+altoCuerpo(B)*(cab?.95:.65);if(Math.hypot(B.x-p.x,B.y-p.y)<500){if(B.escudo>0)for(let i=0;i<9;i++)brasas.echar(B.x,y,B.y,{vx:azarE(-.3,.3),vy:azarE(0,.4),vz:azarE(-.3,.3),color:'#58c8ff',luz:3,tam:.6,vida:22,grav:.02});else chispas(B.x,y,B.y,dx,dz,12);sonar('carne',B.x,B.y)}if(quien===yo){marca=10;marcaT=B.h-d<=0&&B.escudo<d?2:cab?1:0;sonar(marcaT==2?'baja':'toque');numeroDano(B.x,y+1.5,B.y,Math.max(1,Math.round(d)),cab?'#ffd23a':B.escudo>0?'#6fd0ff':'#fff')}}
@@ -65,7 +65,7 @@ function golpeZ(e,d,cab,dx,dz,quien){chispas(e.x,pisoEn(e.x,e.y,e)+(cab?9:6),e.y
 function rodarComb(c_,ang){c_.rueda=34;c_.tRueda=t;c_.rang=ang===undefined?c_.r+(Math.random()<.5?1.4:-1.4):ang;c_.post=0}
 /* --- Caer, sangrar y levantarse --- Decide quien manda: la partida local o el anfitrión. */
 const puedeCaer=q=>equipoDe(q.eq).some(o=>o!==q&&o.estado=='vivo');
-function caer(q,quien,arma){if(q.estado=='muerto')return;const m=modoJ();if(!m)return;if(typeof redCaida=='function'&&redCaida(q,quien,arma))return;const antes=q.estado,va=antes=='vivo'&&!m.sinDerribo&&puedeCaer(q)?'caido':'muerto';if(antes=='caido'&&q.quienT)quien=q.quienT;if(va=='caido')q.quienT=quien;
+function caer(q,quien,arma){if(q.estado=='muerto')return;if(q.poli)return caeAgente(q,quien);const m=modoJ();if(!m)return;if(typeof redCaida=='function'&&redCaida(q,quien,arma))return;const antes=q.estado,va=antes=='vivo'&&!m.sinDerribo&&puedeCaer(q)?'caido':'muerto';if(antes=='caido'&&q.quienT)quien=q.quienT;if(va=='caido')q.quienT=quien;
  if(quien&&(va=='caido'||antes=='vivo')&&quien!==q){quien.bajas=(quien.bajas||0)+1}ponerEstado(q,va,quien,arma);
  /* sin nadie en pie, el equipo queda fuera */if(!equipoDe(q.eq).some(o=>o.estado=='vivo'))for(const o of equipoDe(q.eq))if(o.estado=='caido')ponerEstado(o,'muerto',o.quienT||quien,arma)}
 function ponerEstado(q,va,quien,arma){if(typeof redEstado=='function')redEstado(q,va,quien,arma);aplicarEstado(q,va,quien,arma)}

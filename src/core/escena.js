@@ -80,13 +80,13 @@ function agregarCaraVertical(color,secciones,lateral,abajo,arriba){
   agregarCuadricula(color,[puntoSeccion(a,lateral,abajoA),puntoSeccion(b,lateral,abajoB),puntoSeccion(b,lateral,arribaB),puntoSeccion(a,lateral,arribaA)])}
 }
 function agregarCaraBordillo(secciones,lateral){agregarCaraVertical('#877f71',secciones,lateral,ALTURA_CALLE,ALTURA_ANDEN)}
-function agregarBarandalesPuente(secciones,lateral,anden){
+function agregarBarandalesPuente(secciones,lateral,anden,c1='#e2ad22',c2='#f0bb2b'){
  const altoPoste=4,indices=[];
  for(let i=0;i<secciones.length;i+=2)indices.push(i);
  if(indices[indices.length-1]!==secciones.length-1)indices.push(secciones.length-1);
- for(const i of indices){const s=secciones[i],[x,z]=puntoSeccion(s,lateral,0);caj('#e2ad22',.55,altoPoste,.55,x,anden(s)+altoPoste/2+.15,z)}
- agregarCaraVertical('#f0bb2b',secciones,lateral,s=>anden(s)+1.35,s=>anden(s)+1.75);
- agregarCaraVertical('#f0bb2b',secciones,lateral,s=>anden(s)+3.1,s=>anden(s)+3.5)
+ for(const i of indices){const s=secciones[i],[x,z]=puntoSeccion(s,lateral,0);caj(c1,.55,altoPoste,.55,x,anden(s)+altoPoste/2+.15,z)}
+ agregarCaraVertical(c2,secciones,lateral,s=>anden(s)+1.35,s=>anden(s)+1.75);
+ agregarCaraVertical(c2,secciones,lateral,s=>anden(s)+3.1,s=>anden(s)+3.5)
 }
 function agregarPuenteCune(secciones,ancho){
  const mitad=ancho/2,arco=s=>.6*Math.sin(Math.PI*s.t)**2,calle=s=>ALTURA_CALLE+arco(s),anden=s=>ALTURA_ANDEN+arco(s),exterior=mitad+ANCHO_ANDEN;
@@ -142,7 +142,7 @@ function tramosLibres(secciones,lateral,propia){const r=[];let a=[];for(const s 
 const PEATONALES=new Set(MAPA.calles.map(([,q],i)=>q.every(([x,y])=>{const [a,b]=local(x,y);return a>-100&&a<372&&b>95&&b<485})||i==1?i:-1).filter(i=>i>=0));
 /* Donde una vía pasa sobre el agua: losa con canto, vigas, pilas y barandas */
 function puenteCorriente(secciones,ancho){const mitad=ancho/2,peat=ancho<24,ext=mitad+(peat?0:ANCHO_ANDEN),sobre=secciones.map(s=>profundidadCauce(s.x,s.z)>1);for(let i=0;i<secciones.length;i++){if(!sobre[i])continue;let j=i;while(j+1<secciones.length&&sobre[j+1])j++;const tr=secciones.slice(Math.max(0,i-1),j+2);i=j+1;if(tr.length<2)continue;const alto=peat?ALTURA_CALLE:ALTURA_ANDEN;
-  for(const l of[-1,1]){agregarCaraVertical('#77746c',tr,l*ext,-3.2,alto);agregarCaraVertical('#6f6b63',tr,l*(mitad-2.3),-4.6,-1);agregarBarandalesPuente(tr,l*(ext-.4),()=>alto)}agregarCinta('#77746c',tr,ext,-ext,-3.2);
+  for(const l of[-1,1]){agregarCaraVertical('#77746c',tr,l*ext,-3.2,alto);agregarCaraVertical('#6f6b63',tr,l*(mitad-2.3),-4.6,-1);agregarBarandalesPuente(tr,l*(ext-.4),()=>alto,...(Math.hypot(tr[0].x-4860,tr[0].z-4920)<130?['#23408f','#2c52b0']:[]))}agregarCinta('#77746c',tr,ext,-ext,-3.2);
   const m=tr.filter(s=>profundidadCauce(s.x,s.z)>20);if(m.length>2)for(const f of[.18,.82]){const s=m[Math.round((m.length-1)*f)];for(const l of[-.6,.6]){const [x,z]=puntoSeccion(s,l*mitad,0);caj('#85837c',4.4,24,4.4,x,-14.5,z)}}}}
 function tramos(lineas,agua=false){
  let indice=0;

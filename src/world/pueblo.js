@@ -7,7 +7,7 @@ const ESTADIO={x:2461,z:6136,r:-.263};
 /* Las explanadas (plaza, terminal, sitios de la historia y estadio) ya vienen niveladas de herramientas/mundo.py. Lo que se marque de aquí en adelante queda reservado: ninguna casa del mapa se planta encima. */
 const calzada=grid.slice();reservarDestinos();
 /* Lo que ocupan la terminal y el trapiche (sitios.js los levanta después de sembrar la calle) */
-const enSitio=(x,z,m=3)=>{const u=x-lugares[0][1]-68,v=z-lugares[0][2]+6,c=Math.cos(2.04),s=Math.sin(2.04),a=v*s-u*c,b=u*s+v*c;return b>13-m&&b<95+m&&(a>-87-m&&a<-11+m||a>52-m&&a<92+m)||x>lugares[3][1]+58-m&&x<lugares[3][1]+118+m&&Math.abs(z-lugares[3][2])<35+m},tapaAcera=(x,z)=>choca(x,z)||!!localEn(x,z)||enSitio(x,z);
+const enSitio=(x,z,m=3)=>{const u=x-lugares[0][1]-68,v=z-lugares[0][2]+6,c=Math.cos(2.04),s=Math.sin(2.04),a=v*s-u*c,b=u*s+v*c;return b>13-m&&b<95+m&&(a>-87-m&&a<-11+m||a>52-m&&a<92+m)||x>lugares[3][1]+58-m&&x<lugares[3][1]+118+m&&Math.abs(z-lugares[3][2])<35+m},tapaAcera=(x,z)=>enSeparadorSC(x,z)||choca(x,z)||!!localEn(x,z)||enSitio(x,z);
 const inicioFlota=[lugares[0][1]-17,lugares[0][2]+92];
 lugares[2][1]=CI[0]+31;lugares[2][2]=CI[1]+63;
 for(let a=-470;a<=250;a+=30)for(let b=-300;b<=300;b+=30)if(a>-215||Math.abs(b)<130||a>-300)marcar(ESTADIO.x+a*Math.cos(ESTADIO.r)+b*Math.sin(ESTADIO.r),ESTADIO.z-a*Math.sin(ESTADIO.r)+b*Math.cos(ESTADIO.r),24,2);

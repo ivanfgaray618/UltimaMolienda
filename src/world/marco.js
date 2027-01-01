@@ -4,7 +4,6 @@
 {const jardinera=(f,x,z)=>f,CUERPO=44;
 /* Muro con vanos: [centro, ancho, base, alto, arco?]. La cara queda en z=0 y el espesor va hacia atrás. */
 const muroVanos=(w,h,vs,esp=2)=>{const s=new THREE.Shape([[0,0],[w,0],[w,h],[0,h]].map(q=>new THREE.Vector2(...q)));for(const [c_,a,b,y,arco] of vs){const q=new THREE.Path(),x0=c_-a/2,x1=c_+a/2,b_=Math.max(.02,b);q.moveTo(x0,b_);q.lineTo(x1,b_);if(arco){q.lineTo(x1,y-a/2);q.absarc(c_,y-a/2,a/2,0,Math.PI,false)}else{q.lineTo(x1,y);q.lineTo(x0,y)}q.lineTo(x0,b_);s.holes.push(q)}return new THREE.ExtrudeGeometry(s,{depth:esp,bevelEnabled:false,curveSegments:9}).translate(0,0,-esp)};
-const matLadrilloM=()=>matLadrilloM.m||(matLadrilloM.m=superficie('#ffffff',{tipo:'ladrillo',esc:.12,fue:1,man:.45,brillo:12},{vertexColors:true}));
 const frente=n=>{const [ax,az,bx,bz]=FRENTES[n],l=Math.hypot(bx-ax,bz-az),r=-Math.atan2(bz-az,bx-ax),c=Math.cos(r),s=Math.sin(r),g=new THREE.Group(),o=obra();g.position.set(ax,0,az);g.rotation.y=r;pq.add(g);
  const f={g,o,l,r,P:(x,z)=>[ax+x*c+z*s,az-x*s+z*c],sol(x,z,w,d,bajo){obstaculo({...L2M(...f.P(x,z)),r:CR+r,w,d,bajo})},redondo(x,z,radio,bajo){obstaculo({...L2M(...f.P(x,z)),radio,bajo})},
   rot(txt,w,h,pinta,x,y,z,ry=0){return rotuloCanvas(txt,w,h,pinta,g,x,y,z,ry)},fin(){montarObra(o,g)}};

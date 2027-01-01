@@ -24,7 +24,7 @@ const LAGOS_GOLF=[{x:7430,z:-4452,radio:50},{x:7950,z:-4800,radio:44},{x:7560,z:
 function tallarTerreno(){naturalT=alturasTerreno.slice();const vert=(x0,x1,z0,z1,f)=>{for(let j=Math.max(0,Math.floor((z0-MZ0)/PASO_T));j<=Math.min(TNZ-1,Math.ceil((z1-MZ0)/PASO_T));j++)for(let i=Math.max(0,Math.floor((x0-MX0)/PASO_T));i<=Math.min(TNX-1,Math.ceil((x1-MX0)/PASO_T));i++){const k_=j*TNX+i;alturasTerreno[k_]=f(MX0+i*PASO_T,MZ0+j*PASO_T,alturasTerreno[k_])}};
  for(const E of EXPLANADAS)vert(E.x-E.w/2-E.t,E.x+E.w/2+E.t,E.z-E.d/2-E.t,E.z+E.d/2+E.t,(x,z,h)=>{const d=Math.hypot(Math.max(0,Math.abs(x-E.x)-E.w/2),Math.max(0,Math.abs(z-E.z)-E.d/2));return E.y+(h-E.y)*suave_(0,E.t,d)});
  const redondo=(x,z,R_,t,f)=>{const y=muestraT(naturalT,x,z);vert(x-R_-t,x+R_+t,z-R_-t,z+R_+t,(a,b,h)=>h+(y+(h-y)*f-h)*(1-suave_(R_,R_+t,Math.hypot(a-x,b-z))))};for(const {t,g} of HOYOS_GOLF){redondo(...t,16,34,0);redondo(...g,44,60,.3)}for(const q of LAGOS_GOLF)redondo(q.x,q.z,q.radio+30,50,0);
- vert(CAJA_S[0],CAJA_S[1],CAJA_S[2],CAJA_S[3],(x,z,h)=>{const q=alturaSalto(x,z,h);return q===null?h:q})}
+ vert(CAJA_S[0],CAJA_S[1],CAJA_S[2],CAJA_S[3],(x,z,h)=>{const q=alturaSalto(x,z,h);return q===null?h:q});nivelarSC(vert)}
 /* --- Agua fuera de los ríos: piscinas rectangulares o redondas, con el agua casi al ras --- */
 const AGUA_PISCINA=-1.3,PISCINAS=[{x:6172,z:-4725,w:46,d:120,p:10.5,id:'paya1'},{x:6285,z:-4565,w:74,d:90,p:10.5,id:'paya2'},{x:6010,z:-4700,radio:26,p:9.5,id:'paya3'},{x:150,z:1110,w:150,d:52,p:11,id:'social1'},{x:318,z:1112,radio:22,p:9.5,id:'social2'},{x:2640,z:-1215,w:120,d:52,p:10.5,id:'vip'}];
 /* pozas al pie de cada salto: se clava uno desde arriba y no toca fondo */

@@ -19,7 +19,7 @@ const FICHAS_A={
    m.caja('#6d747a',.16,.7,2.6,.92,1.7,1.6,{b:.05}).caja('#8d949a',1.5,.3,.7,0,2.6,-3.6,{b:.1});for(let i=0;i<4;i++)g.caja('#24272b',1.15,1.7,2,0,-.7-i*1.4,2.9+i*i*.1,{rx:-.06-i*.05,b:.2});g.caja('#141618',1.25,.4,2.2,0,-5.7,3.8,{rx:-.2,b:.1});
    b.caja('#8f7d58',1.95,2,8.4,0,1.35,9.6,{b:.4});for(let i=0;i<5;i++)for(const s of[-1,1])b.caja('#6d5e40',.2,.5,1,s*.95,1.4,6.6+i*1.5,{b:.08});b.caja('#8f7d58',1.45,3.7,1.8,0,-1.5,-1.9,{rx:.3,b:.45}).caja('#8f7d58',1.5,3,4.6,0,.3,-9,{rx:.06,b:.5}).caja('#2a2418',1.6,3.6,.6,0,-.1,-11.5,{b:.2})}},
  lmg:{base:'fusil',min:2,peso:.07,voto:3.1,dist:105,sin:['rapido','ampliado','tambor','silenciador','ligera'],
-  arma:{n:'Ametralladora ligera',dano:2.7,cad:6,disp:.032,carga:90,reserva:180,recarga:175,alcance:320,hs:1,sac:.18,retro:.5,auto:true,larga:true,precio:2200,bala:190,paq:90},
+  arma:{n:'Ametralladora ligera',dano:2.7,cad:5,disp:.032,carga:90,reserva:180,recarga:175,alcance:320,hs:1,sac:.18,retro:.5,auto:true,larga:true,precio:2200,bala:190,paq:90},
   bal:{vel:60,pat:[.014,.011],fog:2.7,manga:1.4,peso:.14,pasa:1},manejo:{ads:.085,zoom:1.35,vaiven:1.2,ojo:4.1},ancla:{mira:[0,2.85,1.6],bajo:[0,-.3,11.6],canon:[0,1.8,.55]},boca:[0,1.8,24],apoyo:[0,.1,9],culata:[-12.6,-.4],
   son:v=>{golpeRuido(.2,3300,1.05*v);tono('sawtooth',130,42,.12,.55*v)},
   modelo:(a,b,m,g)=>{a.caja('#33383d',2.2,2.7,11.5,0,1.2,.6,{b:.4}).caja('#2a2e32',2.35,.6,8,0,2.6,.4,{b:.2}).cil('#24272b',.62,.55,15,0,1.8,14,{rx:Math.PI/2,s:16}).torno('#17191b',[[.5,0],[.9,1.4],[.95,2],[.75,2]],0,1.8,21.8,{rx:Math.PI/2,s:14}).cil('#3a3f44',.36,.36,11,0,.8,11.6,{rx:Math.PI/2});for(let i=0;i<9;i++)a.toro('#15171a',.66,.09,0,1.8,8.4+i*1.2,{s:16});
