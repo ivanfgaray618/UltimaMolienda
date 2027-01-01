@@ -15,16 +15,18 @@ const local=(x,y)=>[(x-CI[0])*cs-(y-CI[1])*sn,(x-CI[0])*sn+(y-CI[1])*cs];
 /* Frentes que rodean el parque, en coordenadas de la iglesia: [inicio x,z, fin x,z] de izquierda a derecha de quien los mira. */
 const FRENTES={cra5:[-119,434,-99.5,157],calle5:[342,507.4,-67,491],cra6:[394.3,141,386.3,453],norte:[-126,488,-190,485.4],oeste:[472,513,385.5,509.4],este:[-172,107,-97.6,99],sur:[395.5,83.6,464,81.4]};
 const muro=[[-50,0,5,200],[50,0,5,200],[0,-100,105,5],[-44,100,12,5],[-17,100,14,5],[17.5,100,15,5],[44.5,100,11,5]];
-const bancas=[];for(let z=-45;z<=65;z+=22)for(const x of z>30?[27]:[-27,27])bancas.push([x,z,30,6]);
-const altar=[0,-90,34,10];
-const solidos=[...muro,...bancas,altar,[-38,86,24,28]];
+/* bancas de madera a lado y lado del pasillo, pilares de las tres naves, retablo, mesa del altar, ambón y confesionarios */
+const bancas=[];for(let z=-46;z<=62;z+=9)for(const x of[-14,14])bancas.push([x,z,15,5]);
+const pilares=[];for(let z=-62;z<=66;z+=16)for(const x of[-27,27])pilares.push([x,z,5.4,5.4]);
+const altar=[0,-94,46,9];
+const solidos=[...muro,...bancas,altar,[0,-74,15,6],[13,-67,4,4],[-14,-80,6,6],[44,-20,7,11],[44,36,7,11],[-38,86,24,28]];
 const AL={x:3245,z:3689,c:Math.cos(.479),s:Math.sin(.479)};
 const ARCOS_ALCALDIA=Array.from({length:11},(_,i)=>(i-5)*13.9),columnas=[[-76,-57,4,24],[76,-57,4,24]];for(let i=0;i<=11;i++)columnas.push([(i-5.5)*13.9,-70,3.6,4]);
 /* costado de la Calle 4: casa del balcón, casa angosta, tienda y la sala del Cinema Villeta, a la que se puede entrar */
-const salaCine=[[141,55,2,90],[175,55,2,90],[158,11.5,36,3],[146.5,99,11,3],[169.5,99,11,3]],extra=[...salaCine];
+const salaCine=[[141,55,2,90],[175,55,2,90],[158,11.5,36,3],[146.5,99,11,3],[169.5,99,11,3]],extra=[...salaCine,...pilares];
 const bajos=[];for(const z of[34,46,58])bajos.push([148.5,z,12,6],[167.5,z,12,6]);
 const troncos={},enRect=(x,z,[cx,cz,w,d])=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<d/2;
-/* el contorno de ARA se levanta en marco.js */const reales=MAPA.casas.filter(q=>Math.hypot(q[0][0]-AL.x,q[0][1]-AL.z)>160&&!q.some(v=>{const [a,b]=local(...v);return Math.abs(a-166)<4&&Math.abs(b-489)<4}));
+/* el contorno de ARA se levanta en marco.js */const reales=MAPA.casas.filter(q=>Math.hypot(q[0][0]-AL.x,q[0][1]-AL.z)>160&&!q.some(v=>{const [a,b]=local(...v);return Math.abs(a-166)<4&&Math.abs(b-489)<4})&&/* el templo se modela aparte en iglesia.js: su contorno del mapa no es un edificio */!(q=>Math.abs(q[0])<60&&Math.abs(q[1])<110)(local(q.reduce((a,b)=>a+b[0],0)/q.length,q.reduce((a,b)=>a+b[1],0)/q.length)));
 const cajasReales=reales.map(q=>[Math.min(...q.map(a=>a[0])),Math.max(...q.map(a=>a[0])),Math.min(...q.map(a=>a[1])),Math.max(...q.map(a=>a[1]))]);
 /* Obstáculos sueltos (carros abandonados, postes, barricadas): se guardan en todas las cubetas que tocan. */
 const obstaculos={};

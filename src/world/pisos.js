@@ -38,7 +38,7 @@ function barandaHueco(m,s,Y,hierro='#2a2c30'){for(const [x,z,w,d] of barandasEsc
 function plantaAlta(m,L,k,{Y,cielo,cieloAbajo,dentro='#d8cfbc',suelo='#8a6f58',uso='vivienda',n=0,sala=L.sala,zi=-1.6,muros=[],amueblar=true,mu=m}){const [a,b,f]=sala,A=L.piso,s=L.esc[k-1],q=huellaEsc(s);losaHueca(m,suelo,a,b,f,zi,Y-.5,Y,q);losaHueca(m,'#cfc6b4',a,b,f,zi,cieloAbajo-.3,Y-.5,q);
  pintarEscalera(m,s,A);barandaHueco(m,s,Y);const z_=oscurecer(dentro,.62);m.bloque(z_,.3,1.4,zi-f,a+.2,Y+.7,(zi+f)/2).bloque(z_,.3,1.4,zi-f,b-.2,Y+.7,(zi+f)/2);
  const W2=L.w/2,D=L.d,P={y:Y-A,alto:cielo-Y,muebles:[],muros:[[(-W2+a)/2,-D/2,a+W2,D],[(b+W2)/2,-D/2,W2-b,D],[(a+b)/2,(f-D)/2,b-a,f+D],[(a+b)/2,zi/2,b-a,-zi],...barandasEsc(s,true),...(L.esc[k]?barandasEsc(L.esc[k],false):[]),...muros]};
- if(amueblar){const U=L.util,T={...L,libres:[zonaEsc(s,true,L.ladoE),...(L.esc[k]?[zonaEsc(L.esc[k],false,L.ladoE)]:[])],piso:Y,techo:cielo,muros:[],muebles:[],pl:null,esc:null,util:U,sala:[U[0],U[1],U[2],zi],puertas:[{x:(a+b)/2,z:-1,w:2}]};amoblar(mu,T,uso,n);P.muebles=T.muebles;P.muros.push(...T.muros);P.registro=T.registro}
+ if(amueblar){const U=L.util,T={...L,huecoP:q,salaC:[a,b,f,zi],huecoArriba:L.esc[k]?huellaEsc(L.esc[k]):null,escZ:L.esc[k]?huellaEsc(L.esc[k]):null,libres:[zonaEsc(s,true,L.ladoE),...(L.esc[k]?[zonaEsc(L.esc[k],false,L.ladoE)]:[])],piso:Y,techo:cielo,muros:[],muebles:[],pl:null,esc:null,util:U,sala:[U[0],U[1],U[2],zi],puertas:[{x:(a+b)/2,z:-1,w:2}]};amoblar(mu,T,uso,n);P.muebles=T.muebles;P.muros.push(...T.muros);P.registro=T.registro}
  L.pl[k]=P;return P}
 /* Barandas del primer piso: se suman a los muros de siempre */
 const cerrarEscalera=L=>{if(L.esc&&L.esc[0])L.muros.push(...barandasEsc(L.esc[0],false))};

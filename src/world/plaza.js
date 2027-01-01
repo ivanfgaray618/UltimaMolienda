@@ -37,7 +37,7 @@ const direccionFlota=document.createElement('canvas');direccionFlota.width=768;d
 textoDireccion.fillStyle='#eeeae1';textoDireccion.fillRect(0,0,768,128);textoDireccion.fillStyle='#28694b';textoDireccion.font='bold 72px Arial';textoDireccion.textAlign='center';textoDireccion.fillText('AV. 4 N. 6-128',384,90);
 const placaDireccion=new THREE.Mesh(new THREE.PlaneGeometry(66,12),matCartel(new THREE.CanvasTexture(direccionFlota)));placaDireccion.position.set(30,55,-56);placaDireccion.rotation.y=Math.PI;placaDireccion.scale.x=-1;flota.add(placaDireccion);
 caj('#7a3b22',16,90,16,lugares[3][1]+110,45,lugares[3][2]);
-caj('#6d6a5c',160,120,40,lugares[5][1],60,lugares[5][2]-90);caj('#cdefff',44,122,3,lugares[5][1],60,lugares[5][2]-69);
+
 /* El horizonte: las montañas de verdad que rodean a Villeta, con el resto del DEM. Se dibujan encogidas hacia la cámara y al fondo de la
    profundidad, así no gastan alcance; la bruma las aclara con la distancia. */
 const uLejos={sol:{value:SOL},colSol:UNI.colorSol,bruma:{value:colorNiebla},noche:UNI.noche,ojo:{value:new THREE.Vector3()},alcance:{value:9000}};

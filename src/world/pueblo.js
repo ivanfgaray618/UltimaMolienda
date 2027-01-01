@@ -1,11 +1,11 @@
 /* lugares de la historia */
 const pm=(x,y)=>[(x+700)*5,(y+700)*5];
 // Flota Águila, Calle 7, projected from the church anchor into map coordinates.
-const lugares=[['Flota Águila',-78.2,-208.6],['Parque La Molienda',-35,-55],['Iglesia de San Miguel Arcángel',-13,-7],['Trapiche panelero',-420,330],['Compuerta del Río Dulce',327,172],['Camino al Salto de los Micos',-600,-480]].map(([n,x,y])=>[n,...pm(x,y)]);
+const lugares=[['Flota Águila',-78.2,-208.6],['Parque La Molienda',-35,-55],['Iglesia de San Miguel Arcángel',-13,-7],['Trapiche panelero',-420,330],['Compuerta del Río Dulce',327,172],['Camino al Salto de los Micos',-600,-480]].map(([n,x,y])=>[n,...pm(x,y)]);/* la entrada de verdad, junto a la quebrada */lugares[5][1]=-1096;lugares[5][2]=330;
 /* Estadio y coliseo: centro y giro de la cancha real (estadio.js los levanta) */
 const ESTADIO={x:2461,z:6136,r:-.263};
 /* Las explanadas (plaza, terminal, sitios de la historia y estadio) ya vienen niveladas de herramientas/mundo.py. Lo que se marque de aquí en adelante queda reservado: ninguna casa del mapa se planta encima. */
-const calzada=grid.slice();
+const calzada=grid.slice();reservarDestinos();
 /* Lo que ocupan la terminal y el trapiche (sitios.js los levanta después de sembrar la calle) */
 const enSitio=(x,z,m=3)=>{const u=x-lugares[0][1]-68,v=z-lugares[0][2]+6,c=Math.cos(2.04),s=Math.sin(2.04),a=v*s-u*c,b=u*s+v*c;return b>13-m&&b<95+m&&(a>-87-m&&a<-11+m||a>52-m&&a<92+m)||x>lugares[3][1]+58-m&&x<lugares[3][1]+118+m&&Math.abs(z-lugares[3][2])<35+m},tapaAcera=(x,z)=>choca(x,z)||!!localEn(x,z)||enSitio(x,z);
 const inicioFlota=[lugares[0][1]-17,lugares[0][2]+92];
@@ -101,7 +101,7 @@ function casaRuina(i){const m=new Molde(),p_=mezclar(paredes[i],'#5c5148',.35),h
 const esRuina=(x,z,i)=>{const [a,b]=local(x,z),d=Math.hypot(a-140,b-240);return a>-110&&a<390&&b>-60&&b<500&&d<330?false:(i*37%100)<(d<520?26:d<1200?19:12)};
 /* sala de cada casa: comparte muros y muebles con su tipo */const MUROS_R=[[-13.4,-1.2,13.2,3],[13.4,-1.2,13.2,3],[0,-34.8,40,3],[-18.6,-18,3,36],[18.6,-18,3,36]],USO_C=[['vivienda','cafe','vivienda'],['tienda','vivienda','drogueria'],['taller','vivienda','bodega']];
 /* lo que mide de verdad cada planta, en el marco del local (x = frente, z = fondo) */
-const cajasG=(l,a=KA,f=KF)=>l.map(([x,z,w,d,...r])=>[x*a,z*f,w*a,d*f,...r]),plantaG=(L,a=KA,f=KF)=>({...L,w:L.w*a,d:L.d*f,muros:cajasG(L.muros,a,f),puertas:L.puertas.map(q=>({...q,x:q.x*a,z:q.z*f,w:q.w*a})),sala:L.sala&&[L.sala[0]*a,L.sala[1]*a,L.sala[2]*f,L.sala[3]*f]});
+const cajasG=(l,a=KA,f=KF)=>l.map(([x,z,w,d,...r])=>[x*a,z*f,w*a,d*f,...r]),plantaG=(L,a=KA,f=KF)=>({...L,w:L.w*a,d:L.d*f,muros:cajasG(L.muros,a,f),puertas:L.puertas.map(q=>({...q,x:q.x*a,z:q.z*f,w:q.w*a})),huecosF:L.huecosF&&L.huecosF.map(([x,w,y])=>[x*a,w*a,y]),sala:L.sala&&[L.sala[0]*a,L.sala[1]*a,L.sala[2]*f,L.sala[3]*f]});
 const tiposCasa=[casaBaja,casaAlta,casaObra],grupoCasa={},ruinas=[],salasCasa={};
 /* tallas de sala: el mueble se estira a lo sumo un poco para ajustar a cada casa */const TALLA_A=[.8,1.2,1.65],TALLA_F=[.95,1.35,1.85],talla=(l,v)=>l.reduce((m,t_,i)=>Math.abs(Math.log(v/t_))<Math.abs(Math.log(v/l[m]))?i:m,0);
 /* Las del centro son de dos pisos con más frecuencia; en las afueras mandan las de un piso y las que siguen en obra */
@@ -151,7 +151,7 @@ const N_PASTO=5200,geoPasto=(()=>{const m=new Molde();for(let i=0;i<6;i++){const
 const pasto=new THREE.InstancedMesh(geoPasto,matHoja,N_PASTO);pasto.frustumCulled=false;pasto.receiveShadow=true;pasto.count=0;S.add(pasto);
 const _op=new THREE.Object3D();
 function sembrarPasto(cx,cz,R_,q){let n=0;const ve=(x,z)=>!q||q.m>3||enCono(q,x,z,12);const L=8.5;for(let i=Math.floor((cx-R_)/L);i<=(cx+R_)/L&&n<N_PASTO;i++)for(let j=Math.floor((cz-R_)/L);j<=(cz+R_)/L&&n<N_PASTO;j++){
-  let h=Math.sin(i*127.1+j*311.7)*43758.5453;h-=Math.floor(h);if(h>.62*nivelPasto)continue;const h2=h*97%1,x=(i+h2)*L,z=(j+h*31%1)*L;if(Math.hypot(x-cx,z-cz)>R_||!ve(x,z)||!dentro(x,z)||grid[idx(x,z)]||profundidadCauce(x,z)>1)continue;
+  let h=Math.sin(i*127.1+j*311.7)*43758.5453;h-=Math.floor(h);if(h>.62*nivelPasto)continue;const h2=h*97%1,x=(i+h2)*L,z=(j+h*31%1)*L;if(Math.hypot(x-cx,z-cz)>R_||!ve(x,z)||!dentro(x,z)||grid[idx(x,z)]||localEn(x,z)||profundidadCauce(x,z)>1)continue;
   _op.position.set(x,alturaTerreno(x,z)-.35,z);_op.rotation.set(0,h*40,0);_op.scale.setScalar(.7+h2*.9);_op.updateMatrix();pasto.setMatrixAt(n++,_op.matrix)}
  pasto.count=n;pasto.instanceMatrix.needsUpdate=true}
 /* --- Mobiliario de la calle: faroles, cables, carros abandonados, barricadas y basura --- */
