@@ -1,6 +1,6 @@
 # Villeta: la última molienda
 
-Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en vista isométrica y se puede cambiar a tercera persona. Antes de empezar creas a tu personaje, mujer u hombre. Trae quince armas con balística propia que se personalizan en el taller, una historia de 50 misiones con personajes que conversan, motos, cuatrimotos y carros que se roban, se compran y se personalizan, carreras, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
+Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en tercera persona con cámara libre y se puede cambiar a isométrica, primera persona y otras. Antes de empezar creas a tu personaje, mujer u hombre. Trae quince armas con balística propia que se personalizan en el taller, una historia de 50 misiones con personajes que conversan, motos, cuatrimotos y carros que se roban, se compran y se personalizan, carreras, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
 
 ## Ejecutar
 Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
@@ -41,7 +41,8 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Hablar, robar o subir a una moto o carro, bajarse, tiendas, campanario, consentir a la mascota | E |
 | Girar la cámara isométrica | Q y Shift+Q |
 | Acercar o alejar | + y -, o Shift + rueda del mouse |
-| Cambiar de cámara (isométrica, cenital, tercera, lejana, hombro, primera; en vehículo, capó y cine) | V |
+| Cambiar de cámara (tercera, lejana, hombro, primera, isométrica, cenital; en vehículo, capó y cine) | V |
+| Mirar atrás en un vehículo | Mantener C |
 | Nadar rápido / bucear / subir | Shift / C / Espacio |
 | Pitar en vehículo | H |
 | Linterna | L |
@@ -49,7 +50,7 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Mapa / menú | M / Esc |
 
 ### Mando
-Funciona con los mandos que reconoce el navegador. Los de perfil estándar (Xbox, PlayStation, Switch Pro) no necesitan ajustes; en los demás se asigna cada botón en Configuración › Mando.
+Funciona con los mandos que reconoce el navegador. Los de perfil estándar (Xbox, PlayStation, Switch Pro) no necesitan ajustes; en los demás se asigna cada botón en Configuración › Mando. Al conectarlo sale una tarjeta con los botones, y los avisos del juego pasan a mostrar los de tu mando. La ayuda para apuntar se gradúa en esa misma pantalla.
 
 | Acción | Xbox | PlayStation |
 | --- | --- | --- |
@@ -57,7 +58,7 @@ Funciona con los mandos que reconoce el navegador. Los de perfil estándar (Xbox
 | Disparar / afinar puntería | RT / LT | R2 / L2 |
 | Saltar / esquivar / recargar / interactuar | A / B / X / Y | ✕ / ○ / □ / △ |
 | Rueda de armas / siguiente arma | LB / RB | L1 / R1 |
-| Correr / cambiar vista | L3 / R3 | Igual |
+| Correr / cambiar cámara / mirar atrás | L3 / R3 / mantener R3 | Igual |
 | Agacharse / acostarse | ↓ / mantener ↓ | Igual |
 | Linterna / zoom / girar cámara | ↑ / mantener ↑ / ← → | Igual |
 | Mapa / pausa | Vista / Menú | Share / Options |
@@ -102,7 +103,7 @@ No hay cuentas ni protección seria contra trampas. Para usar un servidor de enc
 
 ## El pueblo
 - **Mapa**: 2,4 × 2,8 km de Villeta con las calles, quebradas, barrios, comercios y relieve reales. Las casas ocupan la huella real de cada edificio; su fachada es un modelo genérico, salvo las del parque y las calles hechas con fotos.
-- **Mapa en pantalla**: con M se abre; se acerca con la rueda, se arrastra y permite poner una marca con ruta. Al llegar a un barrio aparece su nombre. Los límites de los barrios son aproximados.
+- **Mapa en pantalla**: con M se abre; se acerca con la rueda, se arrastra y permite poner una marca con ruta. El barrio y la calle se ven siempre arriba a la izquierda, y el nombre entra en grande al cambiar de barrio. Los límites de los barrios son aproximados.
 - **Fauna**: dos guacamayas que recorren el pueblo, palomas, gallinazos, garzas, gallinas, vacas, iguanas, mariposas y luciérnagas.
 - **Calles**: las que rodean la iglesia y el parque están hechas a partir de fotos. Pasada la esquina de la iglesia la calle baja, como en el pueblo.
 - **Interiores**: se entra caminando a las casas y locales, sin pantalla de carga. Los edificios de varios pisos tienen escaleras y todos sus pisos se recorren; los infectados y los rivales también suben. La alcaldía, el hospital, la biblioteca y la plaza de mercado tienen distribución propia. Las casas muy angostas quedan de un piso. Se puede registrar y encontrar plata, munición o botiquines.
@@ -131,7 +132,7 @@ El burro Matías ronda la cancha y el coliseo, como lo recuerda el pueblo. Se le
 En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en este momento o quedar fijos. El clima viene de Open-Meteo: solo se envían las coordenadas del municipio. Sin internet, el juego usa su propio clima.
 
 ## Estructura
-- `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
+- `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, niveles de detalle (`detalle.js`), luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
 - `src/world`: pueblo, iglesia, plaza, frentes del parque (`marco.js`), calles hechas con fotos (`calles-datos.js`, `calles.js`) e interiores (`locales.js`, `sitios.js`)
 - `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, piezas de personalización (`tuneo.js`), motos, bicicletas (`bicicletas.js`), pasajeros (`pasajeros.js`), combatientes de los modos, infectados especiales, bus y rifle del campanario
 - `src/systems`: colisiones, terreno Copernicus, física, manejo y choques de vehículos (`choques.js`), historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`), carreras (`carreras.js`), amigos (`amigos.js`) y red (`red.js`)
@@ -142,7 +143,7 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 ## Rendimiento
 En primera y tercera persona solo se dibuja lo que está de frente, lo que rodea al jugador y lo que proyecta sombra hacia la vista. Lo que queda lejos y sin verse sale de la memoria de video.
 
-El juego elige una calidad según la tarjeta gráfica y baja la resolución por momentos si no alcanza los FPS. Si va lento, baja la resolución o apaga la niebla volumétrica, los reflejos o la oclusión ambiental en Configuración › Gráficos. El desenfoque de movimiento y la profundidad de campo se activan y desactivan ahí mismo. Ahí también se ve qué tarjeta usa el navegador; en un portátil con dos, se elige en Windows › Pantalla › Gráficos.
+El juego elige una calidad según la tarjeta gráfica y baja la resolución por momentos si no alcanza los FPS; si con la resolución al mínimo sigue por debajo de 30, baja un escalón de calidad y avisa. Lo repetido se dibuja con `InstancedMesh` por cuadras y fuera de la vista no se dibuja; edificios y vehículos usan `THREE.LOD`, y personas e infectados cambian a mallas más livianas y se animan con menos frecuencia desde unos 35 y 80 m (más o menos según la calidad). Si va lento, baja la resolución o apaga la niebla volumétrica, los reflejos o la oclusión ambiental en Configuración › Gráficos. El desenfoque de movimiento y la profundidad de campo se activan y desactivan ahí mismo. Ahí también se ve qué tarjeta usa el navegador; en un portátil con dos, se elige en Windows › Pantalla › Gráficos.
 
 ## Rehacer el mapa
 - `herramientas/mundo.py` genera `src/world/villeta-datos.js` y `src/systems/terreno-datos.js` a partir de un GeoJSON de OpenStreetMap, un DEM en GeoTIFF y los edificios y lugares de Overture Maps. Ahí está la lista `BARRIOS`, para corregir o agregar la ubicación de un barrio.

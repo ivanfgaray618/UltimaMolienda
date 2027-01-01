@@ -25,7 +25,7 @@ function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}if(plano&&m
  const [ex,ez]=local(p.x,p.y);if(enHistoria())avanzarHacer();if(enHistoria()&&!p.moto&&ex>-52&&ex<-24&&ez>56&&ez<76){modo=1;sube=0;p.alt=nivelPlaza();salto=vy=0;return}
  recarga--;if(recargando>0&&--recargando==0)terminarRecarga();apunta=!!(k.f||boton||derecho)&&!ruedaAbierta&&!p.nada;th+=borde*.025;
  avanzarMira();const [,,av,lat]=direccionPedida();avanzarMotos();pasoCarrera();
- if(p.moto){const ti=toque&&enIso();conducir(av,lat,!!k[' ']);if(p.moto&&!enIso()&&!apunta){let d=((p.moto.r-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;th+=d*.09}}else if(p.fuera)espectar();else caminar();
+ if(p.moto){const ti=toque&&enIso();conducir(av,lat,!!k[' '])}else if(p.fuera)espectar();else caminar();
  avanzarRobo();avanzarInfectados();avanzarHuidos();avanzarMascotas();avanzarMatias();avanzarFauna();cadera--;avisoT--;
  const a=armaActual();if((fuego&&(a.auto||a.cuerpo||tactil))||tiro||p.raf>0){if(p.agarre){if(tiro){tiro=false;forcejear()}}else if(recarga<=0&&!(p.sf>0)&&!ocupado()&&!p.entra&&!p.nada&&!ruedaAbierta&&!p.tumbado){if(a.cuerpo&&p.moto){tiro=false}else{tiro=false;if(!apunta)cadera=30;if(enIso()&&tactil)apuntarSolo();disparar()}}}
  for(const e of z)if(e.h<=0)matar(e);z=z.filter(e=>e.h>0&&(Math.hypot(e.x-p.x,e.y-p.y)<1300||redCerca(e)));const tope=luzNoche>.5?46:34;if((enHistoria()||tipoJuego=='libre'&&!enRedCliente())&&t%(luzNoche>.5?25:45)==0&&z.length<tope){const e=zombi();if(e)z.push(e)}

@@ -19,6 +19,8 @@ let sumaDt=0,nDt=0,lentos=0,sube_en=0,fpsMedido=0;
 function vigilarRitmo(dt){sumaDt+=dt;nDt++;if(sumaDt<1)return;const media=sumaDt/nDt;fpsMedido=1/media;sumaDt=nDt=0;if(!AJ.dinamica)return;const meta=1/Math.min(AJ.fps||60,60);
  /* un segundo lento suelto suele ser una carga: solo cuentan dos seguidos */
  lentos=media>meta*1.14?lentos+1:0;
+ /* con la resolución ya al mínimo y cinco segundos por debajo de 30 FPS, se baja un escalón de calidad: mejor fluido que bonito */
+ if(factorDin<=.55&&lentos>4&&media>1/30){const o=['baja','media','alta','ultra'],i=o.indexOf(AJ.calidad);if(i>0){lentos=0;factorDin=1;AJ.calidad=o[i-1];Object.assign(AJ,PRESETS[AJ.calidad]);guardarAjustes();aplicarGraficos();aviso='Gráficos en calidad '+AJ.calidad+' para que corra fluido';avisoT=200;return}}
  if(lentos>1&&factorDin>.55){lentos=0;factorDin=Math.max(.55,factorDin-.12);sube_en=12;aplicarResolucion()}else if(media<meta*1.04&&factorDin<1&&--sube_en<0){factorDin=Math.min(1,factorDin+.08);sube_en=8;aplicarResolucion()}}
 const medidorF=document.createElement('div');medidorF.className='medidor';medidorF.hidden=true;document.getElementById('j').append(medidorF);
 function pintarMedidor(){medidorF.hidden=!AJ.verFps;if(AJ.verFps)medidorF.textContent=Math.round(fpsMedido)+' FPS · '+Math.round(c.width)+' × '+c.height}

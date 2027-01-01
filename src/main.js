@@ -7,7 +7,7 @@ function simular(dt){const L=enRed();resto_+=dt*(ruedaAbierta&&!L?.14:1)*ritmoV(
 (function ciclo(ahora){requestAnimationFrame(ciclo);ahora=ahora||performance.now();const lim=pausa&&!previa.activa&&!tallerV.activa&&!tallerA.activa?30:AJ.fps;if(lim&&ahora-antesT<1000/lim-1.5)return;
  const dt=Math.min(.1,Math.max(.001,(ahora-antesT)/1000));antesT=ahora;
  if(!listo){listo=true;dibujar(dt);/* también lo que aún no se ve (cielo, lluvia, muros de cerca): así no hay tirones al cambiar de cámara */if(postListo){R.setRenderTarget(rtEscena);R.compile(S,C);R.setRenderTarget(null)}MENU.classList.remove('cargando');mostrar('titulo');historial=[];return}
- leerMando(dt);if(document.hidden)return;const sigue=pausa&&enPartida&&enRed();if(sigue)simular(dt);
+ leerMando(dt);if(document.hidden)return;avanzarDetalle();const sigue=pausa&&enPartida&&enRed();if(sigue)simular(dt);
  if(tallerA.activa){tallerA.dibujar(dt);return}
  if(tallerV.activa){tallerV.dibujar(dt);return}
  if(previa.activa){previa.dibujar(dt);return}

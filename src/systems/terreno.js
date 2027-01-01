@@ -48,4 +48,5 @@ async function cargarTerreno(){
   console.error('No se pudo cargar el DEM Copernicus local:',error);
   credito.textContent='Mapa © OpenStreetMap · DEM local no disponible (terreno plano)';
  }
+ detalleListo=true;
 }

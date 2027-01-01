@@ -9,7 +9,7 @@ function recuperar(){resistencia();if(p.descansa>0){p.descansa--;return}p.est=Ma
 const alzarT=()=>armaActual().cuerpo?0:Math.round((armaActual().larga?9:5)*(1+(armaActual().peso||0)*3));
 function avanzarCarrera_(corre,aire){const s=!!k.shift;if(s&&!p.shA){if(t-(p.tSh||-99)<19&&!p.post&&!p.cansa&&!(p.enfT>0)){p.tac=170;p.enfT=330;gastar(6)}p.tSh=t}p.shA=s;if(p.enfT>0)p.enfT--;if(p.tac>0){if(!corre&&!aire||p.post)p.tac=0;else p.tac--}if(corre&&!enIso())p.sf=Math.round(alzarT()*(p.tac>0?1.5:1));else if(p.sf>0)p.sf--}
 /* Hacia atrás y de lado se camina un poco más lento; en isométrico da igual */
-const paso_L=()=>{if(enIso())return 1;const [,,av,lat]=direccionPedida();return av<-.1?.86:Math.abs(lat)>.1&&av<.1?.94:1};
+const paso_L=()=>{if(enIso()||!apunta&&!fuego&&cadera<=0&&!enPrimera())return 1;const [,,av,lat]=direccionPedida();return av<-.1?.86:Math.abs(lat)>.1&&av<.1?.94:1};
 /* Dispersión real del disparo, la misma que dibuja la retícula. Quieto, apuntando y sin racha, el primer tiro va exacto. */
 function dispersion(a){if(a.cuerpo||a.lanza)return 0;const mv=Math.hypot(p.vx,p.vy),cal=culata.calor;if(!a.perd&&ads>.97&&mv<.12&&cal<.06&&p.firme!==false)return a.disp*.12;return a.disp*(1.35*a.cadera-(1.35*a.cadera-.55)*ads)*(1+mv*.8*(1-(1-(a.pasoF||1))*ads))*(1+cal*(.5+.45*(1-ads))*(1-(1-(a.rafF||1))*ads))*firmeza()*(p.firme===false&&!p.moto?1.55:1)+(p.moto?.03:0)}
 /* --- Posturas: 0 de pie, 1 agachado, 2 tendido. "bajo" es la transición suave. --- */

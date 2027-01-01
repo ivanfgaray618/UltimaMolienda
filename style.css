@@ -24,14 +24,7 @@ button{font:inherit;background:var(--acento);color:var(--fondo);border:0;border-
 #j .mapa-leyenda button{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px 2px 4px;font-size:13px;font-weight:600;background:#ffffff14;color:inherit;border:1px solid #ffffff2e;border-radius:15px}
 #j .mapa-leyenda button[aria-pressed=false]{opacity:.42}
 .mapa-leyenda i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#14180f;font-style:normal;font-size:12px}
-.letrero-barrio{position:absolute;left:26px;bottom:calc(var(--h,16px)*17);text-align:left;color:#fff;pointer-events:none;opacity:0;translate:-14px 0;transition:opacity .5s,translate .5s;text-shadow:0 2px 6px #000c,0 0 18px #0009}
-.letrero-barrio.ver{opacity:1;translate:0 0}
-.letrero-barrio strong{display:block;font-size:clamp(26px,3.4vw,46px);font-weight:700;line-height:1;color:#ffd98a}
-.letrero-barrio span{font-size:clamp(14px,1.4vw,19px);opacity:.92}
-.letrero-barrio.calle strong{font-size:clamp(18px,1.9vw,26px);color:#fff}
-.letrero-barrio.calle span{font-size:14px;opacity:.75}
-@media(prefers-reduced-motion:reduce){.letrero-barrio{transition:none}}
-@media(max-width:600px){.mapa-tarjeta{gap:6px;padding:8px}.mapa-encabezado small{display:none}.mapa-leyenda{flex-wrap:nowrap;overflow-x:auto}#j .mapa-leyenda button{flex:none}.letrero-barrio{left:12px;bottom:44%}}
+@media(max-width:600px){.mapa-tarjeta{gap:6px;padding:8px}.mapa-encabezado small{display:none}.mapa-leyenda{flex-wrap:nowrap;overflow-x:auto}#j .mapa-leyenda button{flex:none}}
 
 /* Juego: panel de arma, avisos, rueda y tiendas */
 .rueda{position:absolute;inset:0;z-index:10;margin:auto;width:min(82vmin,600px);height:min(82vmin,600px);border-radius:50%;background:radial-gradient(circle,#0b0907f2 0 22%,#15100ccc 22.5% 69%,#0000 70%);touch-action:none}
@@ -158,7 +151,7 @@ body:not(.tactil) .tecla{display:none}
 /* táctil: botones redondos en arco alrededor del pulgar */
 .tecla{position:absolute;margin:0;padding:0;width:var(--d);height:var(--d);--d:58px;display:grid;place-items:center;border-radius:50%;background:#0d0c0c8c;color:#fff;border:2px solid #ffffff70;touch-action:none;user-select:none}.tecla svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.tecla span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tecla.pulsa{background:#ffffffd0;color:#0d0c0c;transform:scale(.94)}.tecla.fija{border-color:#ffb52e;color:#ffb52e}
 .t-fuego{--d:84px;right:26px;bottom:58px;background:#c4141ca8}.t-apunta{right:122px;bottom:44px}.t-salta{right:20px;bottom:156px}.t-esquiva{right:112px;bottom:112px}.t-recarga{right:92px;bottom:180px}.t-agacha{right:180px;bottom:116px}.t-armas{right:188px;bottom:44px}.t-camara{right:20px;bottom:226px;--d:48px}
-.manejando .tecla.pie,body:not(.manejando) .tecla.auto{display:none}.tactil .esquina{bottom:300px}.tactil .mini{bottom:auto;top:calc(var(--h)*9);width:150px}
+.manejando .tecla.pie,body:not(.manejando) .tecla.auto{display:none}.tactil .esquina{bottom:300px}.tactil .mini{bottom:auto;top:calc(var(--h)*13);width:150px}
 .palanca-t{position:absolute;width:0;height:0;pointer-events:none}.palanca-t[hidden]{display:none}.palanca-t::before,.palanca-t i{content:'';position:absolute;border-radius:50%;left:-54px;top:-54px;width:108px;height:108px;box-sizing:border-box;border:2px solid #ffffff70;background:#0d0c0c50}.palanca-t i{left:-25px;top:-25px;width:50px;height:50px;background:#ffffffb8;border:0}
 @media(prefers-reduced-motion:reduce){.barras-v .baja i,.interaccion.urgente i{animation:none}.guia{transition:none}}
 .bajo-agua{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 20%,#2f7f7a33,#04262a99 80%)}.bajo-agua[hidden]{display:none}
@@ -188,7 +181,7 @@ body:not(.tactil) .tecla{display:none}
 .num-dano{position:absolute;left:0;top:0;pointer-events:none;font-size:calc(var(--h)*2);text-shadow:0 1px 2px #000,0 0 5px #000}.num-dano[hidden],.nombre-c[hidden]{display:none}
 .nombre-c{position:absolute;left:0;top:0;pointer-events:none;color:#a8dcff;font-weight:700;font-size:calc(var(--h)*1.15);text-shadow:0 1px 2px #000,0 0 5px #000}.nombre-c.caido{color:#ffb27a}
 .panel-arma u{text-decoration:none}body:not(.en-modo) .t-curar{display:none}.t-curar{right:20px;bottom:284px;--d:48px}
-.en-cine .tablero,.en-cine .curas,.en-cine .noticias{display:none}.tactil .tablero{top:calc(var(--h)*19)}.tactil .curas{bottom:calc(var(--h)*1)}
+.en-cine .tablero,.en-cine .curas,.en-cine .noticias{display:none}.tactil .tablero{top:calc(var(--h)*23)}.tactil .curas{bottom:calc(var(--h)*1)}
 .vela-t.melaza{background:radial-gradient(ellipse at 50% 45%,#7a3e1000 18%,#7a3e10b0 55%,#4a2208e8)}
 /* En línea */
 .estado-r{min-height:1.4em}.estado-r.mal{color:#ffb4a8}.texto.chico{font-size:calc(var(--u)*1.35);opacity:.8}
@@ -236,3 +229,26 @@ body:not(.tactil) .tecla{display:none}
 @keyframes v-sale{to{opacity:1}}
 @keyframes v-rayos{0%{opacity:0;transform:rotate(0)}12%,80%{opacity:1}100%{opacity:0;transform:rotate(50deg)}}
 @media(prefers-reduced-motion:reduce){.victoria.entra *{animation-duration:.01s!important;animation-delay:0s!important}.victoria.entra .rayos{animation:none}}
+
+/* Mando: tarjeta al conectarlo, pie de menú y guía discreta */
+.guia.tenue{opacity:.62}
+.carta-mando{position:fixed;right:24px;top:76px;z-index:60;max-height:calc(100vh - 48px);width:min(470px,calc(100vw - 48px));padding:16px 20px 18px;background:#101216ee;color:#f4f1ea;border-left:4px solid #c8141e;font-size:15px;pointer-events:none;animation:carta-e .35s ease-out}
+.carta-mando p{margin:12px 0 0;color:#ffd98a}.con-carta .guia,.con-rueda .interaccion{visibility:hidden}.carta-mando{top:24px!important}
+.carta-mando[hidden],.pie-mando[hidden]{display:none}.carta-mando strong{display:block;margin-bottom:10px;font-size:20px;color:#ffd98a}
+.carta-mando div{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px}.carta-mando span,.pie-mando span{display:flex;align-items:center;gap:10px}.carta-mando i,.pie-mando i{display:flex;justify-content:center;min-width:2.1em;font-style:normal;font-size:1.5em;line-height:1}
+.carta-mando i{min-width:1.6em}.pie-mando{position:fixed;right:28px;bottom:20px;z-index:55;display:flex;gap:18px;color:#f4f1ea;font-size:16px;text-shadow:0 1px 3px #000;pointer-events:none}.pie-mando i{min-width:0}
+@keyframes carta-e{from{opacity:0;transform:translateX(24px)}}
+@media(prefers-reduced-motion:reduce){.carta-mando{animation:none}}
+@media(max-width:600px){.carta-mando{right:12px;top:60px;font-size:13px}.pie-mando{display:none}}
+
+/* Barrio y calle, arriba a la izquierda */
+.letrero-barrio{position:absolute;left:calc(var(--h)*1.8);top:calc(var(--h)*1.4);max-width:46%;color:#fff;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #000c,0 0 14px #0009}
+.letrero-barrio.ver{opacity:1}
+.letrero-barrio small{display:flex;align-items:center;gap:.5em;font-size:calc(var(--h)*1.05);font-weight:700;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+.letrero-barrio small::before{content:'';width:1.7em;height:.2em;background:#ffcf3f;flex:none}.letrero-barrio small i{font-style:normal;opacity:.6}.letrero-barrio small b{font-weight:700}
+.letrero-barrio strong{display:block;margin-top:.12em;font-size:calc(var(--h)*2.5);font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.letrero-barrio.entra strong{color:#ffdf7a;animation:barrio-e .7s cubic-bezier(.2,.8,.2,1)}.letrero-barrio.entra small::before{animation:barrio-r .9s ease-out}.letrero-barrio.cambia strong{animation:barrio-c .3s ease-out}
+@keyframes barrio-e{from{opacity:0;transform:translateX(-26px)}}@keyframes barrio-r{from{width:0}}@keyframes barrio-c{from{opacity:0}}
+#hud{top:calc(var(--h)*7)}
+@media(prefers-reduced-motion:reduce){.letrero-barrio *,.letrero-barrio small::before{animation:none!important}}
+@media(max-width:600px){.letrero-barrio{left:12px;max-width:60%}}
