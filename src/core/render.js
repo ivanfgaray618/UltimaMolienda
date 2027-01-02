@@ -28,7 +28,7 @@ function posarHeroe_(hx,hy,hz,dt){if(enVictoria&&!p.moto)return bailar(hx,hy,hz)
  if(act&&act.pose&&!p.moto&&!p.nada&&act.pose(hx,hy,hz,dt)){enMano[p.arma].visible=false;return}
  const tira=(apunta||cadera>0)&&!a.cuerpo&&!a.lanza;
  if(p.moto){const m=p.moto;(p.asiento?posarPasajero(heroe,m,p.asiento,ix(m),m.g.position.y,iy(m)):posarEnMoto(heroe,m,ix(m),m.g.position.y,iy(m)));heroe.visible=seVeEn(m,p.asiento||0);heroeR=heroe.rotation.y;enMano[p.arma].visible=tira;if(tira){let d=lerpAng(0,th-heroe.rotation.y,1);u.tronco.rotation.y=Math.max(-1.4,Math.min(1.4,d));e[1].rotation.set(-1.6-.3+retroceso*-.25,0,0);e[1].userData.art.rotation.x=0}return}
- const v=Math.hypot(p.vx,p.vy);if(p.entra&&!p.entra.f)th=lerpAng(th,p.entra.r||th,enIso()?1:.08);heroeR=lerpAng(heroeR,!tira&&golpeM<=0&&!fuego&&!p.entra&&!charla.activa&&!plano&&!enPrimera()?(v>.08?Math.atan2(p.vx,p.vy):heroeR):th,1-Math.exp(-dt*(tira?22:13)));
+ const v=Math.hypot(p.vx,p.vy);if(p.entra&&!p.entra.f)th=lerpAng(th,p.entra.r||th,enIso()?1:.08);heroeR=lerpAng(heroeR,!tira&&golpeM<=0&&!fuego&&!p.entra&&!charla.activa&&!plano&&!enPrimera()&&!p.gol&&!enGuardia()?(v>.08?Math.atan2(p.vx,p.vy):heroeR):p.gol||enGuardia()?dirPelea():th,1-Math.exp(-dt*(tira?22:13)));
  andar(heroe,v>.03?anda*.35:0,Math.min(1.35,v*1.5));if(v<=.03){u.tronco.rotation.x=.04+Math.sin(performance.now()/900)*.015}
  heroe.rotation.set(0,heroeR,0);heroe.position.set(hx,hy,hz);if(charla.activa){heroe.scale.setScalar(u.escala);enMano[p.arma].visible=false;posarCharla(heroe,charla.habla=='yo'&&charla.escribe);return}{const q=u.escala;heroe.scale.set(q*(1+aplasta*.6),q*(1-aplasta),q*(1+aplasta*.6))};
  if(p.nada){posarNado(u,e,dt);return}tendidoN=0;if(posarEntrada(u,e))return;
@@ -37,9 +37,9 @@ function posarHeroe_(hx,hy,hz,dt){if(enVictoria&&!p.moto)return bailar(hx,hy,hz)
  if(p.hace&&!p.hace.camina){u.tronco.rotation.x+=.3;e[1].rotation.set(-1,0,.3);e[3].rotation.set(-1,0,-.3);e[1].userData.art.rotation.x=e[3].userData.art.rotation.x=-1+Math.sin(t*.3)*.15;enMano[p.arma].visible=false;return}
  if(p.tumbado>0){heroe.rotation.x=1.45;heroe.position.y+=1;return}
  const alza_=enIso()?0:incl;if(p.agarre){const w=Math.sin(t*.4);e[1].rotation.set(-1.25+w*.12,0,.25);e[3].rotation.set(-1.25-w*.12,0,-.25);e[1].userData.art.rotation.x=e[3].userData.art.rotation.x=-.75;u.tronco.rotation.set(-.24+w*.05,w*.12,0);u.cabeza.rotation.set(-.2,w*.25,0);enMano[p.arma].visible=false;return}
- if(golpeM>0&&(a.cuerpo||a.lanza)){const f=1-golpeM/18,w=a.lanza?0:comboM;e[1].rotation.set(-2.9+Math.sin(f*Math.PI*.5)*2.4,0,w==1?-.7+f*1.4:.5-f*1);e[1].userData.art.rotation.x=-.5*(1-f);u.tronco.rotation.y=(w==1?-.7:.75)*(1-f*2)*.7;u.tronco.rotation.x=.1+f*.32;if(!a.lanza)mano.rotation.x=.25+f*.5;return}
- if(a.cuerpo||a.lanza){e[1].userData.art.rotation.x-=.45;return}
- const m=enMano[p.arma],P_=POSTURA[p.arma]||POSTURA.pistola,r=retroceso*.2,f=suave01(0,1,ads),corre=k.shift&&v>.8&&!apunta&&!tira&&!(p.sf<=0);animarArma(m,p.arma);
+ if(a.mano){posarPeleaHeroe(u,dt,v);return}if(golpeM>0&&!p.gol&&(a.cuerpo||a.lanza)){const f=1-golpeM/18,w=a.lanza?0:comboM;e[1].rotation.set(-2.9+Math.sin(f*Math.PI*.5)*2.4,0,w==1?-.7+f*1.4:.5-f*1);e[1].userData.art.rotation.x=-.5*(1-f);u.tronco.rotation.y=(w==1?-.7:.75)*(1-f*2)*.7;u.tronco.rotation.x=.1+f*.32;if(!a.lanza)mano.rotation.x=.25+f*.5;return}
+ if(a.cuerpo||a.lanza){e[1].userData.art.rotation.x-=.45;if(p.gol||p.rec>0)posarPeleaHeroe(u,dt,v);return}
+ if(p.gol){posarPeleaHeroe(u,dt,v);return}const m=enMano[p.arma],P_=POSTURA[p.arma]||POSTURA.pistola,r=retroceso*.2,f=suave01(0,1,ads),corre=k.shift&&v>.8&&!apunta&&!tira&&!(p.sf<=0);animarArma(m,p.arma);
  const alza=tira||ads>.05?1:0;alzada+=((alza&&recargando<=0||alza&&a.unoAuno?1:0)-alzada)*(1-Math.exp(-dt*(a.larga?13:18)));const g=Math.max(alzada,tendidoP()),X=(i,x,y,z_)=>{const q=e[i].rotation;q.x+=(x-q.x)*1;q.y=y;q.z=z_};
  /* mezcla entre la postura baja del arma y la de tiro */
  const B=corre?P_.corre:P_.baja,A=P_.tiro,mz=(i)=>B[i]+((A[i]||0)-B[i])*g,al2=alza_*g,bam=(1-g)*Math.sin(anda*.35)*Math.min(.12,v*.12);
@@ -58,14 +58,14 @@ function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLi
  else if(modo==2){const [cx,cz]=mundo(-33,105),base_=nivelPlaza(),sq=sacudida*sacudida*.01;C.position.set(cx,base_+148,cz);C.up.set(0,1,0);C.lookAt(cx+Math.sin(th+sq)*Math.cos(incl),base_+148+Math.sin(incl+sq),cz+Math.cos(th+sq)*Math.cos(incl))}
  else if(plano)camaraPlano(dt);
  else{camaraTercera(hx,hy,hz,dt);mecerCamara(dt)}
- dibujarVista(dt);
+ dibujarVista(dt);dibujarPelea();
  /* mira láser y punto */
  const a=armaActual(),conLaser=(apunta&&(iso||a.verde)||a.verde&&cadera>0)&&modo==0&&!plano&&!a.cuerpo&&!a.lanza&&!(a.tele&&ads>.9&&!iso);laser.material.color.setRGB(...(a.verde?[.12,2.6,.3]:[2.6,.12,.08]));laser.visible=punto_.visible=conLaser;if(marca>0)marca--;dibujarCruz(iso,a);
  if(iso&&!tactil){cruz.style.left=(cursorX*.5+.5)*100+'%';cruz.style.top=(.5-cursorY*.5)*100+'%'}else{cruz.style.left=cruz.style.top='50%'}
  puntoFoco=null;if(ads>.3&&!iso&&modo==0&&!conLaser)puntoFoco=impacto(0,a.alcance).punto;if(conLaser){heroe.updateMatrixWorld(true);const ini=boca(),fin=impacto(0,a.alcance).punto;laser.scale.set(iso?.16:.1,iso?.16:.1,ini.distanceTo(fin));laser.position.copy(ini).lerp(fin,.5);laser.lookAt(fin);punto_.position.copy(fin);puntoFoco=(puntoFoco||new THREE.Vector3()).copy(fin);punto_.scale.setScalar(.4)}
  hayV.clear();for(const o of z)hayV.add(o);for(const o of cajas)hayV.add(o);for(const o of civ)hayV.add(o);for(const [o,m] of vivos)if(!hayV.has(o)){S.remove(m);vivos.delete(o)}
  sincronizar(z,crearZombi,(e,m)=>{m.visible=Math.hypot(e.x-p.x,e.y-p.y)<(iso?330:900*Math.max(.62,alcanceVista));if(m.visible){const d_=Math.hypot(e.x-p.x,e.y-p.y);const n=nivelCuerpo(m,d_,iso);if(tocaPose(e,n)){e.posado=true;posarZombi(e,m)}else if(!e.repta&&!m.rotation.x)m.position.set(ix(e),pisoEn(ix(e),iy(e),e),iy(e))}});
- sincronizar(civ,crearCivil,(q,m)=>{const X=ix(q),Y=iy(q);m.position.set(X,pisoEn(X,Y),Y);m.rotation.y=q.r;const n=nivelCuerpo(m,Math.hypot(X-p.x,Y-p.y),iso);if(tocaPose(q,n)){q.posado=true;andar(m,t*.4+q.x*0,q.huye?1.3:.9)}});
+ sincronizar(civ,crearCivil,(q,m)=>{const X=ix(q),Y=iy(q);m.position.set(X,pisoEn(X,Y),Y);m.rotation.y=q.r;const n=nivelCuerpo(m,Math.hypot(X-p.x,Y-p.y),iso);if(tocaPose(q,n)){q.posado=true;if(q.pe&&!q.huye)posarPeleador(q,m);else andar(m,t*.4+q.x*0,q.huye?1.3:.9)}});
  sincronizar(cajas,o=>{const m=new THREE.Mesh(geosCaja[o.tipo]||(geosCaja[o.tipo]=crearCaja(o)),matMate);m.castShadow=true;S.add(m);return m},(o,m)=>{m.visible=Math.hypot(o.x-p.x,o.y-p.y)<700;const T_=performance.now()/1000;m.position.set(o.x,pisoEn(o.x,o.y,o)+3.6+Math.sin(T_*2+o.x)*.5,o.y);m.rotation.y=T_*.7});
  const lo=objetivoActual(),l=lo||lugares[0],obj=lugares.indexOf(l),an=Math.atan2(l[2]-hz,l[1]-hx);anillos.forEach((r,i)=>{r.visible=i==obj&&enHistoria();r.material=matAnilloSi});
  flecha.visible=modo==0&&iso&&!!lo;flecha.scale.setScalar(.42);const fx=hx+Math.cos(an)*15,fz=hz+Math.sin(an)*15;flecha.position.set(fx,Math.max(hy,alturaTerreno(fx,fz))+2.6,fz);flecha.rotation.y=Math.atan2(l[1]-hx,l[2]-hz);

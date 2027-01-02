@@ -26,7 +26,7 @@ function paso(){t++;for(const o of[p,...z,...civ]){o.px=o.x;o.py=o.y}if(plano&&m
  recarga--;if(recargando>0&&--recargando==0)terminarRecarga();apunta=!!(k.f||boton||derecho)&&!ruedaAbierta&&!p.nada;
  avanzarMira();const [,,av,lat]=direccionPedida();avanzarMotos();avanzarCasco();pasoCarrera();pasoActividad();
  if(p.moto){const ti=toque&&enIso();conducir(av,lat,!!k[' '])}else if(p.fuera)espectar();else if(p.preso>0||p.sienta)p.vx=p.vy=0;else if(!(act&&act.mueve&&act.mueve(av,lat)))caminar();
- avanzarRobo();avanzarInfectados();avanzarPolicia();avanzarHuidos();avanzarMascotas();avanzarMatias();avanzarFauna();cadera--;avisoT--;
+ avanzarRobo();avanzarInfectados();avanzarPolicia();avanzarHuidos();pasoPelea();avanzarMascotas();avanzarMatias();avanzarFauna();cadera--;avisoT--;
  if(act&&act.sinArmas&&act.sinArmas()){if(tiro&&act.clic)act.clic();tiro=false;if(!act.boton)fuego=false;p.raf=0}
  const a=armaActual();/* al vaciarse el cargador se recarga sin pedirlo */if(a.carga&&!a.lanza&&p.carg[p.arma]<1&&recarga<-4&&!recargando&&p.mun[p.arma]>0&&!ocupado()&&!p.agarre&&modo==0)recargarArma();if((fuego&&!(act&&act.boton)&&(a.auto||a.cuerpo||tactil))||tiro||p.raf>0){if(p.agarre){if(tiro){tiro=false;forcejear()}}else if(recarga<=0&&!(p.sf>0)&&!ocupado()&&!p.entra&&!p.nada&&!ruedaAbierta&&!p.tumbado){if(a.cuerpo&&p.moto){tiro=false}else{tiro=false;if(!apunta)cadera=30;if(enIso()&&tactil)apuntarSolo();disparar()}}}
  for(const e of z)if(e.h<=0)matar(e);z=z.filter(e=>e.h>0&&(Math.hypot(e.x-p.x,e.y-p.y)<1300||redCerca(e)));const tope=luzNoche>.5?46:34;if((enHistoria()||tipoJuego=='libre'&&!enRedCliente())&&t%(luzNoche>.5?25:45)==0&&z.length<tope){const e=zombi();if(e)z.push(e)}

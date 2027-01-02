@@ -9,7 +9,8 @@ const ARMAS={
  cerrojo:{n:'Rifle de cerrojo',dano:12,cad:46,disp:.004,carga:5,reserva:20,recarga:120,alcance:460,hs:6,sac:.45,retro:1.3,larga:true,atraviesa:3,precio:950,bala:110,paq:10},
  molotov:{n:'Molotov',lanza:true,cad:45,carga:1,reserva:3,recarga:1,sac:0,precio:70,bala:70,paq:1},
  granada:{n:'Granada',lanza:true,cad:45,carga:1,reserva:3,recarga:1,sac:0,precio:110,bala:110,paq:1},
- ...deFichas('arma')};
+ ...deFichas('arma'),
+ punos:{n:'Puños',cuerpo:true,mano:true,dano:1.2,cad:14,hs:2,sac:.1,precio:0}};
 const ORDEN_ARMAS=Object.keys(ARMAS);
 /* Modelos: cañón hacia +z, unidades locales del personaje. a = metal fijo, b = madera o polímero, m = pieza móvil
    (corredera, cerrojo o guardamanos de bombeo), g = cargador, v = mira de fábrica. Cada una es una malla aparte para poder animarla. */
@@ -29,8 +30,9 @@ const modelosArma={
   v.cil('#17191b',.75,.75,9,0,3.9,1,{rx:Math.PI/2,s:16}).torno('#17191b',[[.75,0],[1.25,1.4],[1.3,3]],0,3.9,5.2,{rx:Math.PI/2,s:16}).torno('#17191b',[[1.1,0],[1.1,1.6],[.75,2.4]],0,3.9,-5.4,{rx:Math.PI/2,s:16}).cil('#5a86c8',1.12,1.12,.1,0,3.9,8.15,{rx:Math.PI/2,s:16}).cil('#17191b',.5,.5,1,0,5,1,{s:10}).cil('#17191b',.45,.45,1,1,3.9,1,{rz:Math.PI/2,s:10});for(const z_ of[-1.6,3])v.caja('#24282c',1,1.8,.9,0,2.8,z_,{b:.2});
   b.caja('#6b3a1e',1.8,1.7,13,0,.4,6,{b:.55}).caja('#6b3a1e',1.6,2.4,5,0,-.7,-5,{rx:.28,b:.65}).caja('#6b3a1e',1.8,3.6,7.6,0,-1.7,-9.6,{rx:.1,b:.7}).caja('#1d130c',1.9,3.8,.6,0,-2.1,-13.3,{rx:.1,b:.2}).caja('#4a2814',2,1,4,0,.4,-9.4,{b:.35})},
  molotov:(a,b)=>{a.torno('#3f7a4a',[[0,-3.4],[1.5,-3.4],[1.6,-2.8],[1.6,1.4],[.6,3],[.6,4.8],[.75,5.1]],0,0,1,{s:16});b.caja('#d8c9a0',1,2.2,.9,0,6,1,{rz:.3,b:.2}).caja('#e0c060',2.6,2,2.7,0,-1.2,1,{b:.9}).esf('#ff8a2a',.8,1.4,.8,.3,7.6,1,{s:8,luz:3.5})},
- granada:(a,b)=>{b.pon(racimo(0),'#4a5a34',{z:1,sx:1.9,sy:2.3,sz:1.9});for(let i=0;i<3;i++)b.toro('#36432a',1.8,.12,0,-1+i,1,{rx:Math.PI/2,s:14});a.cil('#8d949a',.7,.8,1.1,0,2.5,1).barra('#8d949a',.24,[.6,2.9,1],[1.9,-.6,1]).toro('#d8b45a',.7,.13,-1.3,2.8,1,{s:12})},...deFichas('modelo')};
-const geosArma={},bocaArma={machete:[0,0,22],pistola:[0,1.75,7.6],escopeta:[0,1.7,19.8],subfusil:[0,1.5,11.4],fusil:[0,1.7,22.6],cerrojo:[0,1.6,21],molotov:[0,7,1],granada:[0,2,1],...deFichas('boca')};
+ granada:(a,b)=>{b.pon(racimo(0),'#4a5a34',{z:1,sx:1.9,sy:2.3,sz:1.9});for(let i=0;i<3;i++)b.toro('#36432a',1.8,.12,0,-1+i,1,{rx:Math.PI/2,s:14});a.cil('#8d949a',.7,.8,1.1,0,2.5,1).barra('#8d949a',.24,[.6,2.9,1],[1.9,-.6,1]).toro('#d8b45a',.7,.13,-1.3,2.8,1,{s:12})},...deFichas('modelo'),
+ /* solo para el ícono: en la mano no se ve nada */punos:a=>{a.caja('#b98260',3,3.4,3.6,0,0,0,{b:.8}).cil('#b98260',1.35,1.5,5,0,-.3,-4,{rx:Math.PI/2,s:14}).caja('#8a5a3c',3.1,1.5,2,0,-.5,-5.6,{b:.5});for(let i=0;i<4;i++)a.caja('#c48c68',1.9,.82,1.9,-.5,1.3-i*.86,2,{b:.36});a.barra('#b0785a',.5,[-1.5,1.4,-.4],[-1.7,.5,1.9])}};
+const geosArma={},bocaArma={machete:[0,0,22],pistola:[0,1.75,7.6],escopeta:[0,1.7,19.8],subfusil:[0,1.5,11.4],fusil:[0,1.7,22.6],cerrojo:[0,1.6,21],molotov:[0,7,1],granada:[0,2,1],...deFichas('boca'),punos:[0,0,3]};
 /* conf: accesorios puestos (ver arsenal.js). userData.partes guarda las mallas que se mueven. */
 function mallaArma(id,conf){if(!geosArma[id]){const l=[0,1,2,3,4].map(()=>new Molde());modelosArma[id](...l);geosArma[id]=l.map(m=>m.q.length?m.geo():null);geosArma[id].mate=!!l[2].mate}
  const g=new THREE.Group(),q=geosArma[id],P={};['fijo','mate','movil','cargador','mira'].forEach((n,i)=>{if(!q[i])return;const m=new THREE.Mesh(q[i],i==1||i==2&&q.mate?matMate:matMetal);m.castShadow=true;g.add(m);P[n]=m});
@@ -38,7 +40,7 @@ function mallaArma(id,conf){if(!geosArma[id]){const l=[0,1,2,3,4].map(()=>new Mo
 /* Arma en la mano derecha: el eje del cañón sigue el antebrazo. */
 const enMano={};const mano=new THREE.Group();const PUNO_=[.95,-10,.9];mano.position.set(...PUNO_);mano.rotation.x=Math.PI/2;heroe.userData.ext[1].userData.art.add(mano);heroe.userData.manoC=mano;/* el arma va en el hueco de la palma */
 for(const id of ORDEN_ARMAS){const m=mallaArma(id);m.scale.setScalar(1.18);m.visible=false;if(ARMAS[id].larga)m.position.z=1;mano.add(m);enMano[id]=m}
-const _boca=new THREE.Vector3();
+for(const q of[...enMano.punos.children])if(q.isMesh)enMano.punos.remove(q);const _boca=new THREE.Vector3();
 function boca(){const m=enPrimera()&&!p.moto?armaVista(p.arma):enMano[p.arma];m.updateWorldMatrix(true,false);m.userData.boca.updateWorldMatrix(false,false);return _boca.setFromMatrixPosition(m.userData.boca.matrixWorld).clone()}
 /* Íconos de la rueda: se fotografían los propios modelos una vez al arrancar. */
 const iconos={};
@@ -56,7 +58,7 @@ const armaActual=()=>statArma(p.arma);
 function darArma(id,balasX){const a=ARMAS[id],nueva=!p.armas[id];if(nueva){p.armas[id]=true;p.carg[id]=a.carga||0;p.mun[id]=0}if(a.carga)p.mun[id]+=balasX===undefined?a.reserva:balasX;return nueva}
 function elegirArma(id){if(!p.armas[id]||p.arma==id)return;p.arma=id;p.raf=0;recargando=0;recarga=Math.max(recarga,9);sonar('rueda')}
 function cambiarArma(d){if(act&&act.sinArmas&&act.sinArmas()){if(act.rueda)act.rueda(Math.sign(d));return}const l=ORDEN_ARMAS.filter(q=>p.armas[q]);elegirArma(l[(l.indexOf(p.arma)+d+l.length)%l.length])}
-function recargarArma(){if(act&&act.boton)return;const a=armaActual();if(!a.carga||a.lanza||recargando||p.carg[p.arma]>=a.carga||p.mun[p.arma]<1)return;recargando=recT=Math.round((a.unoAuno||a.recarga*(p.carg[p.arma]>0?.8:1))*rapR(p.arma));/* con una bala en la recámara no hay que montar el arma: un quinto menos */p.raf=0;sonar('recargar');if(!a.unoAuno&&!['cerrojo','revolver','doble','ballesta','cohete','lmg'].includes(p.arma))tareas.push({n:14,f(){const o=boca();soltarTrozo('cargador',o.x-Math.sin(th)*2.4,o.y-.8,o.z-Math.cos(th)*2.4,azarE(-.05,.05),-.05,azarE(-.05,.05),{giro:.12,vida:900})}})}
+function recargarArma(){if(act&&act.boton)return;const a=armaActual();if(a.mano)return golpeFuerte();if(!a.carga||a.lanza||recargando||p.carg[p.arma]>=a.carga||p.mun[p.arma]<1)return;recargando=recT=Math.round((a.unoAuno||a.recarga*(p.carg[p.arma]>0?.8:1))*rapR(p.arma));/* con una bala en la recámara no hay que montar el arma: un quinto menos */p.raf=0;sonar('recargar');if(!a.unoAuno&&!['cerrojo','revolver','doble','ballesta','cohete','lmg'].includes(p.arma))tareas.push({n:14,f(){const o=boca();soltarTrozo('cargador',o.x-Math.sin(th)*2.4,o.y-.8,o.z-Math.cos(th)*2.4,azarE(-.05,.05),-.05,azarE(-.05,.05),{giro:.12,vida:900})}})}
 function terminarRecarga(){const a=armaActual();if(a.unoAuno){if(p.mun[p.arma]>0&&p.carg[p.arma]<a.carga){p.carg[p.arma]++;p.mun[p.arma]--}if(p.mun[p.arma]>0&&p.carg[p.arma]<a.carga){recargando=recT=Math.round(a.unoAuno*rapR(p.arma));sonar('recargar')}return}const n=Math.min(a.carga-p.carg[p.arma],p.mun[p.arma]);p.carg[p.arma]+=n;p.mun[p.arma]-=n}
 /* Daño a un infectado: parte del cuerpo, empuje, sangre, hit-stop y muerte. */
 function herir(e,dano,r,dx,dz,emp=1){const alt=r.punto?r.punto.y:pisoEn(e.x,e.y,e)+6;chispas(e.x,alt,e.y,dx,dz,12+dano*2|0);sonar('carne',e.x,e.y);marca=10;marcaT=r.parte=='cabeza'?1:0;if(!TIPOS_Z[e.tipo].recio)e.golpe=14;if(typeof redHerir=='function')redHerir(e,dano,r,dx,dz,emp);e.alerta=true;e.kx=(e.kx||0)+dx*emp*.55;e.ky=(e.ky||0)+dz*emp*.55;
@@ -72,7 +74,7 @@ function moverRetroceso(dt){const c_=culata,q=1-Math.exp(-dt*38);if(c_.sube>1e-6
  if(c_.n<-1){const r=1-Math.exp(-dt*9),d=c_.deuda*r,h=c_.deudaH*r;c_.deuda-=d;incl-=d;c_.deudaH-=h;th+=h}}
 const lateralBala=()=>{const f=th;return[Math.cos(f)*-1,Math.sin(f)]};
 function disparar(){const a=armaActual(),id=p.arma;if(recarga>0||p.fuera||p.derribado&&!modoJ().tiraCaido)return;if(recargando){if(a.unoAuno&&p.carg[id]>0)recargando=0;else return}
- if(a.cuerpo)return machetazo(a);
+ if(a.mano)return punetazo();if(a.cuerpo)return machetazo(a);
  if(a.lanza){if(p.carg[id]<1&&p.mun[id]<1){sonar('vacio');recarga=20;return}if(p.carg[id]>0)p.carg[id]--;else p.mun[id]--;recarga=a.cad;const o=boca(),q=puntoMira(),d=Math.min(150,Math.max(18,Math.hypot(q.x-o.x,q.z-o.z))),r=Math.atan2(q.x-o.x,q.z-o.z),n=Math.max(16,d/3.2),m=mallaArma(id);m.scale.setScalar(.2);S.add(m);
   lanzados.push({id,m,x:o.x,y:o.y,z:o.z,vx:Math.sin(r)*d/n,vz:Math.cos(r)*d/n,vy:.045*n/2+(pisoEn(q.x,q.z)-o.y)/n,n:id=='granada'?95:400});redArroja(lanzados[lanzados.length-1]);golpeM=16;sonar('machete');return}
  if(p.carg[id]<1){sonar('vacio');recarga=16;recargarArma();return}

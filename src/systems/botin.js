@@ -44,14 +44,14 @@ function dibujarBotin(dt){const lim=enIso()?300:420,T_=performance.now()/1000;le
 function limpiarBotin(){for(const q of[...botin,...cofres])if(q.m)S.remove(q.m);botin=[];cofres=[]}
 function quitarBotin(id){const i=botin.findIndex(q=>q.id===id);if(i<0)return null;const q=botin[i];if(q.m)S.remove(q.m);botin.splice(i,1);return q}
 /* --- Recoger --- */
-const armasP=()=>ORDEN_ARMAS.filter(id=>id!='machete'&&p.armas[id]);
+const armasP=()=>ORDEN_ARMAS.filter(id=>!ARMAS[id].cuerpo&&p.armas[id]);
 /* Lo entrega al jugador. Si no cabe, cambia el arma que lleva en la mano. */
 function recibir(q){sonar('recargar');if(q.tipo=='mun'){let algo=0;for(const id of armasP())if(!ARMAS[id].lanza){const n=Math.round(ARMAS[id].paq*(id=='cerrojo'?1:1.25));p.mun[id]+=n;algo=1}p.munX=(p.munX||0)+(algo?0:1);aviso='Munición';avisoT=70;return}
  if(q.tipo!='arma'){const c_=CURAS[q.tipo];p.curas[q.tipo]=Math.min(c_.tope,(p.curas[q.tipo]||0)+c_.trae);aviso='+'+c_.trae+' '+c_.n;avisoT=70;return}
  const id=q.arma,a=ARMAS[id];if(a.lanza){if(!p.armas[id]&&armasP().length>=TOPE_ARMAS)dejarArma();if(!p.armas[id]){darArma(id,0);p.carg[id]=1;p.mun[id]=0}p.mun[id]=Math.min(5,p.mun[id]+(p.carg[id]>0?1:2));aviso=a.n;avisoT=70;return}
  if(p.armas[id]){dejarArma(id)}else if(armasP().length>=TOPE_ARMAS)dejarArma();
  const res=p.mun[id]||0;p.armas[id]=true;p.rar[id]=q.rar;if(tipoJuego=='royale'){const m=miraDeRareza(id,q.rar);if((p.acc[id]&&p.acc[id].mira||'')!=m)equiparAcc(id,'mira',m)}p.carg[id]=q.carg===undefined?a.carga:q.carg;p.mun[id]=res+(q.mun===undefined?Math.round(a.carga*1.5)+(p.munX||0)*a.paq:q.mun);p.munX=0;if(p.arma=='machete'||!p.armas[p.arma]||armasP().length==1||q.cambia)elegirArma(id);aviso=a.n+' · '+RAREZAS[q.rar].n;avisoT=90}
-function dejarArma(id=p.arma){if(id=='machete'||!p.armas[id])id=armasP()[0];if(!id)return;const q={tipo:'arma',arma:id,rar:p.rar[id]||0,carg:p.carg[id],mun:p.mun[id],x:p.x+Math.sin(th)*5,y:p.y+Math.cos(th)*5};if(!libre(q.x,q.y,1)){q.x=p.x;q.y=p.y}delete p.armas[id];p.mun[id]=0;if(p.arma==id)p.arma='machete';if(typeof redSuelta=='function'&&redSuelta(q))return;soltarBotin(q)}
+function dejarArma(id=p.arma){if(ARMAS[id].cuerpo||!p.armas[id])id=armasP()[0];if(!id)return;const q={tipo:'arma',arma:id,rar:p.rar[id]||0,carg:p.carg[id],mun:p.mun[id],x:p.x+Math.sin(th)*5,y:p.y+Math.cos(th)*5};if(!libre(q.x,q.y,1)){q.x=p.x;q.y=p.y}delete p.armas[id];p.mun[id]=0;if(p.arma==id)p.arma='machete';if(typeof redSuelta=='function'&&redSuelta(q))return;soltarBotin(q)}
 function tomarBotin(q){if(typeof redToma=='function'&&redToma(q))return;if(!quitarBotin(q.id))return;if(typeof redQuita=='function')redQuita(q.id);recibir(q)}
 function abrirCofre(q){if(q.abierto)return;if(typeof redCofre=='function'&&redCofre(q))return;vaciarCofre(q)}
 function vaciarCofre(q){q.abierto=true;if(typeof redAbierto=='function')redAbierto(q.id);efectoCofre(q);const s=Math.sin(q.r),c_=Math.cos(q.r),pon=(a,o)=>{const x=q.x+s*7+c_*a,y=q.y+c_*7-s*a;soltarBotin({...o,x:libre(x,y,1)?x:q.x,y:libre(x,y,1)?y:q.y})};pon(-5,armaAzar(1));pon(0,{tipo:'mun',n:1});pon(5,{tipo:azarCura()});pon(9,{tipo:Math.random()<.5?'placa':'bloque'})}

@@ -67,7 +67,7 @@ function esquivar(){if(act&&act.boton)return;if(incapaz()||!pausa&&forcejear())r
  const [dx,dy]=direccionPedida(),l=Math.hypot(dx,dy),a0=enIso()?heroeR:th,quieto=l<.1,tipo=(p.bajo||0)>1.5?'giro':quieto||apunta?'paso':'rueda';p.vdx=quieto?-Math.sin(a0):dx/l;p.vdy=quieto?-Math.cos(a0):dy/l;let lado=Math.sign(p.vdx*-Math.cos(th)+p.vdy*Math.sin(th))||1;
  if(tipo=='giro'){p.vdx=-Math.cos(th)*lado;p.vdy=Math.sin(th)*lado}const T=T_ESQ[tipo];p.esq={tipo,T,lado,ang:Math.atan2(p.vdx,p.vdy),post:p.post||0};voltereta=T;enfriaV=T+14;p.barre=null;if(tipo=='rueda')p.post=0;
  polvareda(p.x,p.y,tipo=='paso'?3:6,.8);sonar('machete');
- /* esquiva justa: el zarpazo ya venía */const e=z.find(e=>(e.ataca>4||e.salta>0)&&!(e.caido>0)&&Math.hypot(e.x-p.x,e.y-p.y)<14);if(e){p.est=Math.min(100,p.est+16);if(e.salta>0){e.salta=0;e.caido=e.caidoT=100;e.caeA=1}else e.susto=34;aviso='¡Justo a tiempo!';avisoT=45;pausaGolpe(3)}}
+ /* esquiva justa: el zarpazo ya venía */const e=z.find(e=>(e.ataca>4||e.salta>0)&&!(e.caido>0)&&Math.hypot(e.x-p.x,e.y-p.y)<14);if(e){p.est=Math.min(100,p.est+16);if(e.salta>0){e.salta=0;e.caido=e.caidoT=100;e.caeA=1}else e.susto=34;aviso='¡Justo a tiempo!';avisoT=45;pausaGolpe(3)}esquivaPelea()}
 /* Impulso: empuja, rueda y se frena al incorporarse */
 function impulsoEsquiva(){const q=p.esq||{tipo:'rueda',T:34},f=1-voltereta/q.T,v=q.tipo=='rueda'?f<.14?.75:f<.42?1.5:f<.8?1.08:.55:q.tipo=='paso'?f<.55?1.35*(1-f*.7):.2:.8*Math.sin(Math.min(1,f*1.1)*Math.PI);p.vx+=(p.vdx*v-p.vx)*.5;p.vy+=(p.vdy*v-p.vy)*.5;
  if(q.tipo=='rueda'){if(voltereta%4==0&&f<.8)estela(heroe,'#ff8a3a',10,.16);const n=q.T-voltereta;if(n==14)polvareda(p.x,p.y,6,.8);if(n==15)sonar('ropa')}if(--voltereta==0)polvareda(p.x,p.y,3,.5)}

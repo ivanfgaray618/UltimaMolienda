@@ -1,7 +1,9 @@
 package co.villeta.ultimamolienda;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -12,7 +14,9 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.*;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,6 +29,7 @@ public class Principal extends Activity {
         for (String[] q : t) TIPOS.put(q[0], q[1]);
     }
     private WebView web;
+    private PermissionRequest pideMicro;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -53,7 +58,8 @@ public class Principal extends Activity {
                 if (!CASA.equals(u.getHost())) return null;
                 String ruta = u.getPath() == null ? "" : u.getPath().replaceFirst("^/+", "");
                 int p = ruta.lastIndexOf('.');
-                String tipo = TIPOS.get(p < 0 ? "" : ruta.substring(p + 1).toLowerCase());
+                String tipo = TIPOS.get(p < 0 ? "" : ruta.substring(p + 1).toLowerCase()), rango = r.getRequestHeaders().get("Range");
+                if (rango != null && tipo != null && tipo.startsWith("audio")) return trozo(ruta, tipo, rango);
                 try {
                     WebResourceResponse q = new WebResourceResponse(tipo == null ? "application/octet-stream" : tipo, tipo != null && tipo.startsWith("text") ? "utf-8" : null, getAssets().open("juego/" + ruta));
                     Map<String, String> h = new HashMap<>();
@@ -77,6 +83,17 @@ public class Principal extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onCloseWindow(WebView v) { finishAndRemoveTask(); }
+            /* el micrófono del chat de voz: solo para el juego y solo si la persona lo acepta */
+            @Override public void onPermissionRequest(PermissionRequest q) {
+                boolean voz = false;
+                for (String s : q.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(s)) voz = true;
+                if (!voz || !CASA.equals(q.getOrigin().getHost())) { q.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { q.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return; }
+                if (pideMicro != null) pideMicro.deny();
+                pideMicro = q;
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest q) { if (pideMicro == q) pideMicro = null; }
         });
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void salir() { runOnUiThread(() -> finishAndRemoveTask()); }
@@ -84,6 +101,32 @@ public class Principal extends Activity {
         setContentView(web);
         web.loadUrl(INICIO);
         web.requestFocus();
+    }
+
+    @Override public void onRequestPermissionsResult(int n, String[] p, int[] r) {
+        if (n != 7 || pideMicro == null) return;
+        if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) pideMicro.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else pideMicro.deny();
+        pideMicro = null;
+    }
+
+    /* la música se pide por trozos: sin esto no se puede adelantar ni repetir */
+    private WebResourceResponse trozo(String ruta, String tipo, String rango) {
+        try (InputStream e = getAssets().open("juego/" + ruta)) {
+            byte[] todo = new byte[e.available()];
+            int n = 0, l;
+            while (n < todo.length && (l = e.read(todo, n, todo.length - n)) > 0) n += l;
+            String[] q = rango.replace("bytes=", "").split(",")[0].trim().split("-", -1);
+            int a = q[0].isEmpty() ? Math.max(0, n - Integer.parseInt(q[1])) : Integer.parseInt(q[0]);
+            int b = q[0].isEmpty() || q.length < 2 || q[1].isEmpty() ? n - 1 : Math.min(n - 1, Integer.parseInt(q[1]));
+            Map<String, String> h = new HashMap<>();
+            h.put("Accept-Ranges", "bytes");
+            if (a > b) { h.put("Content-Range", "bytes */" + n); return new WebResourceResponse(tipo, null, 416, "Fuera de rango", h, new ByteArrayInputStream(new byte[0])); }
+            h.put("Content-Range", "bytes " + a + "-" + b + "/" + n);
+            h.put("Content-Length", String.valueOf(b - a + 1));
+            return new WebResourceResponse(tipo, null, 206, "Partial Content", h, new ByteArrayInputStream(todo, a, b - a + 1));
+        } catch (IOException | NumberFormatException e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "No existe", new HashMap<>(), null);
+        }
     }
 
     /* la tasa de refresco más alta que tenga la pantalla a su resolución actual */
