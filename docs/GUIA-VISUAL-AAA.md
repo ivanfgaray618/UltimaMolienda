@@ -164,6 +164,26 @@ Medido en el mismo punto y con la misma dirección, antes y después:
 
 El ahorro depende de hacia dónde se mire: hacia el centro del pueblo se han visto hasta 7,6 millones. Decidir qué se ve cuesta en promedio 1,1 ms, solo cuando la cámara gira o avanza lo suficiente.
 
+### Ahorros de `rendimiento.js`
+
+- **Matrices:** solo se recalculan las de lo que se movió.
+- **Cuadrantes:** lo inmóvil que comparte material se junta por cuadrantes de 300 m. Se usan a más de 260 m; de cerca vuelve la pieza original.
+- **Tamaño en pantalla:** lo que ocuparía menos de un par de píxeles no se envía.
+- **Sombras:** una luz apagada no dibuja sombra, y lo que cae fuera del cuadro de sombra se descarta.
+- **Pausa:** con el menú o el mapa abiertos no se dibuja.
+
+Calidad alta, misma vista y mismo equipo:
+
+| Lugar | Llamadas | Tiempo por cuadro |
+| --- | --- | --- |
+| Puerto Leticia | 1.744 → 730 | 22,7 → 11,1 ms |
+| Calle del centro | 1.166 → 517 a 933 | 23,0 → 13,8 ms |
+| Parque | 504 → 383 | 16,7 → 13,2 ms |
+| Payandé | 287 → 223 | 13,7 → 10,3 ms |
+| San Cayetano | 803 → 512 | 15,0 → 13,1 ms |
+
+**Regla:** para algo inmóvil nuevo usa `apoyarEnTerreno` y un material compartido; así entra solo en los cuadrantes. Si se mueve, ponle `userData.movil=true`.
+
 ## 8. Luz e imagen
 
 Sombras del sol y faros, niebla volumétrica, oclusión y rebote de luz en pantalla, reflejo en charcos, profundidad de campo, resplandor, curva fílmica ACES y suavizado FXAA. Todo se apaga por separado en Configuración › Gráficos.

@@ -30,15 +30,20 @@ const troncos={},enRect=(x,z,[cx,cz,w,d])=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<d/
 const cajasReales=reales.map(q=>[Math.min(...q.map(a=>a[0])),Math.max(...q.map(a=>a[0])),Math.min(...q.map(a=>a[1])),Math.max(...q.map(a=>a[1]))]);
 /* Obstáculos sueltos (carros abandonados, postes, barricadas): se guardan en todas las cubetas que tocan. */
 const obstaculos={};
-function obstaculo(q){const R_=(q.w?Math.hypot(q.w,q.d)/2:q.radio)+1;for(let i=(q.x-R_)/60|0;i<=((q.x+R_)/60|0);i++)for(let j=(q.z-R_)/60|0;j<=((q.z+R_)/60|0);j++)(obstaculos[i+','+j]=obstaculos[i+','+j]||[]).push(q)}
+function obstaculo(q){celdasC.clear();const R_=(q.w?Math.hypot(q.w,q.d)/2:q.radio)+1;for(let i=(q.x-R_)/60|0;i<=((q.x+R_)/60|0);i++)for(let j=(q.z-R_)/60|0;j<=((q.z+R_)/60|0);j++)(obstaculos[i+','+j]=obstaculos[i+','+j]||[]).push(q)}
 const mundoLocal=(lx,lz)=>[CI[0]+lx*cs+lz*sn,CI[1]-lx*sn+lz*cs];
 function enPoli(x,y,q){let d=false;q.forEach((a,i)=>{const b=q[(i+q.length-1)%q.length];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d});return d}
+/* Lo que hay cerca de cada celda de 60 se junta la primera vez que alguien pasa: troncos de las nueve vecinas, obstáculos y casas del mapa */
+const celdasC=new Map();let cajaIg=null;
+function celdaC(x,y){const i=x/60|0,j=y/60|0,k_=i*100003+j;let c_=celdasC.get(k_);if(c_)return c_;c_={t:[],o:obstaculos[i+','+j]||[],r:[]};for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of troncos[(i+a)+','+(j+b)]||[])c_.t.push(q);
+ cajasReales.forEach(([a,b,c,d],n)=>{if(b>(i-1)*60&&a<(i+1)*60&&d>(j-1)*60&&c<(j+1)*60)c_.r.push(n)});if(detalleListo)celdasC.set(k_,c_);return c_}
 function choca(x,y,salta,bala){{const L=localEn(x,y),q=L?chocaLocal(L,x,y,salta):undefined;if(q!==undefined)return q}const [lx,lz]=local(x,y);
- if(muro.some(q=>enRect(lx,lz,q))||extra.some(q=>enRect(lx,lz,q)))return true;
- if(!salta&&(solidos.some(q=>enRect(lx,lz,q))||bajos.some(q=>enRect(lx,lz,q))))return true;
- const dx=x-AL.x,dz=y-AL.z,ax=dx*AL.c-dz*AL.s,az=dx*AL.s+dz*AL.c;
- if((Math.abs(ax)<78&&az>-46.5&&az<67)||columnas.some(q=>enRect(ax,az,q)))return true;
- for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [tx,tz] of troncos[((x/60|0)+i)+','+((y/60|0)+j)]||[])if(Math.hypot(x-tx,y-tz)<3)return true;
- for(const q of obstaculos[((x/60|0))+','+((y/60|0))]||[]){if(bala&&q.radio<1.5||salta&&q.bajo)continue;const u=x-q.x,v=y-q.z;if(q.w){const c=Math.cos(q.r),n=Math.sin(q.r);if(Math.abs(u*c-v*n)<q.w/2&&Math.abs(u*n+v*c)<q.d/2)return true}else if(u*u+v*v<q.radio*q.radio)return true}
- return cajasReales.some(([a,b,c,d],i)=>x>a&&x<b&&y>c&&y<d&&enPoli(x,y,reales[i]))}
+ if(!cajaIg){cajaIg=[1e9,-1e9,1e9,-1e9];for(const [a,b,w,d] of[...muro,...extra,...solidos,...bajos]){cajaIg[0]=Math.min(cajaIg[0],a-w/2);cajaIg[1]=Math.max(cajaIg[1],a+w/2);cajaIg[2]=Math.min(cajaIg[2],b-d/2);cajaIg[3]=Math.max(cajaIg[3],b+d/2)}}
+ if(lx>=cajaIg[0]&&lx<=cajaIg[1]&&lz>=cajaIg[2]&&lz<=cajaIg[3]){if(muro.some(q=>enRect(lx,lz,q))||extra.some(q=>enRect(lx,lz,q)))return true;
+  if(!salta&&(solidos.some(q=>enRect(lx,lz,q))||bajos.some(q=>enRect(lx,lz,q))))return true}
+ const dx=x-AL.x,dz=y-AL.z;if(Math.abs(dx)<170&&Math.abs(dz)<170){const ax=dx*AL.c-dz*AL.s,az=dx*AL.s+dz*AL.c;
+ if((Math.abs(ax)<78&&az>-46.5&&az<67)||columnas.some(q=>enRect(ax,az,q)))return true}
+ const Q=celdaC(x,y);for(const q of Q.t){const u=x-q[0],v=y-q[1];if(u*u+v*v<9)return true}
+ for(const q of Q.o){if(bala&&q.radio<1.5||salta&&q.bajo)continue;const u=x-q.x,v=y-q.z;if(q.w){const c=Math.cos(q.r),n=Math.sin(q.r);if(Math.abs(u*c-v*n)<q.w/2&&Math.abs(u*n+v*c)<q.d/2)return true}else if(u*u+v*v<q.radio*q.radio)return true}
+ for(const i of Q.r){const q=cajasReales[i];if(x>q[0]&&x<q[1]&&y>q[2]&&y<q[3]&&enPoli(x,y,reales[i]))return true}return false}
 function libre(x,y,r,salta){return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>dentro(x+a,y+b)&&!choca(x+a,y+b,salta))}

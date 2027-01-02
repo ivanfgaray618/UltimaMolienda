@@ -38,7 +38,7 @@ function normalMuro(x,z_,tapa=(x,z_)=>choca(x,z_,true,true)){let nx=0,nz=0;for(l
 function lanzarBala(o,dir_,a,op={}){const b={x:o.x-dir_.x*3,y:o.y-dir_.y*3,z:o.z-dir_.z*3,vx:dir_.x*a.vel,vy:dir_.y*a.vel,vz:dir_.z*a.vel,ox:o.x,oy:o.y,oz:o.z,a,e:1,pasa:a.pasa||0,reb:1,dados:new Set(),l:0,...op};b.ax=o.x;b.ay=o.y;b.az=o.z;balas.push(b);return b}
 let golpesT=new Map();
 function tocarCuerpo(b,r,dx,dz){const q=golpesT.get(r.e)||{n:0,d:0,retro:0};q.n++;q.d+=b.a.dano*b.e*Math.max(b.a.perd?.45:.7,1-b.l/b.a.alcance*(b.a.perd?.6:.35));if(!q.r||r.parte=='cabeza')q.r=r;q.dx=dx;q.dz=dz;q.a=b.a;golpesT.set(r.e,q);b.dados.add(r.e)}
-const _db=new THREE.Vector3();
+const _db=new THREE.Vector3(),_ob=new THREE.Vector3();
 /* Un tick de vuelo. Devuelve false cuando la bala se detiene. */
 function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;b.az=b.px===undefined?b.oz:b.z;b.px=1;b.vy-=GRAVEDAD;const v=Math.hypot(b.vx,b.vy,b.vz);_db.set(b.vx/v,b.vy/v,b.vz/v);const dx=_db.x,dy=_db.y,dz=_db.z,lh=Math.hypot(dx,dz)||1;
  if(heliP&&balaHeli(b,_db,v))return false;const vs=motos.filter(m=>m!==p.moto&&Math.hypot(m.x-b.x,m.y-b.z)<v+16);let fin=v,que=null,obj=null,mat='pared';
@@ -46,7 +46,7 @@ function volar(b){b.ax=b.px===undefined?b.ox:b.x;b.ay=b.px===undefined?b.oy:b.y;
   if(y<piso){fin=s;que='suelo';break}
   let q=null;for(const m of vs)if(y>m.alt-.5&&y<m.alt+(m.mo.carro?m.mo.h||7:m.piloto||m.con?10.5:5.6)&&distVeh(m,x,w)<(m.mo.carro?.05:.4)){q=m;break}if(q){fin=s;que='veh';obj=q;break}
   if(tapaBala(x,y,w,piso)){const c_=cosasCerca(x,w,.3)[0];if(c_&&y>piso+c_.T.alto)continue;fin=s;que='pared';obj=c_;break}}
- /* cuerpos en el tramo */const o_=new THREE.Vector3(b.x,b.y,b.z);tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let lista=mallasCerca(o_,_db,10,fin+4).filter(m=>!b.dados.has(m.userData.dueno));
+ /* cuerpos en el tramo */const o_=_ob.set(b.x,b.y,b.z);tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let lista=mallasCerca(o_,_db,10,fin+4).filter(m=>!b.dados.has(m.userData.dueno));
  for(let vez=0;vez<4;vez++){tirador.set(o_,_db);tirador.near=0;tirador.far=fin;let r=lista.length?cuerpoEnRayo(lista):null;
   if(!r&&b.meta&&!b.dados.has(b.meta)&&b.meta.h>0){const e=b.meta,h=b.metaY-pisoEn(b.meta.x,b.meta.y);_pv.set(e.x,pisoEn(e.x,e.y,e)+h,e.y);const s=_pq.copy(_pv).sub(o_).dot(_db);if(s>0&&s<=fin&&tirador.ray.distanceToPoint(_pv)<2.4)r={e,parte:b.parte||'torso',limbo:b.limbo,punto:_pv.clone()}}
   if(!r)break;b.l+=0;tocarCuerpo(b,r,dx/lh,dz/lh);lista=lista.filter(m=>m.userData.dueno!==r.e);b.e*=.62;if(b.pasa--<=0){b.x=r.punto.x;b.y=r.punto.y;b.z=r.punto.z;return false}}

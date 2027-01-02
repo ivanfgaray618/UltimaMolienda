@@ -80,10 +80,10 @@ La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar
 - **Energía**: tinto cargado y bloque de panela. La panela también sirve de combustible.
 
 ### Cámara
-La cámara se queda donde la dejas. Solo vuelve sola detrás del personaje o del vehículo tras 10 segundos sin tocar nada.
+La cámara se queda donde la dejas y no se mueve sola. Si prefieres que en vehículo vuelva detrás, se activa en Configuración › Juego.
 
 ### Celular
-Se abre con P y el juego sigue corriendo. Trae contactos (taxi, mecánico, droguería a domicilio y lugares), mensajes, cámara con selfi, galería de ocho fotos, mapa, radio de cuatro emisoras, banco y cuatro juegos con récord: Culebra cañera, Bloques de panela, Vía La Vega y Rompecocos.
+Se abre con ↑ o P y el juego sigue corriendo: se puede caminar mientras se usa. Se maneja con las flechas o la rueda, clic o Enter para entrar y clic derecho o Retroceso para volver. Trae contactos (taxi, mecánico, droguería a domicilio y lugares), mensajes, cámara con selfi, galería de ocho fotos, mapa, radio de cuatro emisoras, banco y cuatro juegos con récord: Culebra cañera, Bloques de panela, Vía La Vega y Rompecocos.
 
 ### Vehículos y pantalla táctil
 Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gastan combustible. También hay dos bicicletas, que no gastan nada ni hacen ruido pero cansan (Shift para pedalear a fondo), y dos patinetas eléctricas.
@@ -113,8 +113,10 @@ Las partidas van de navegador a navegador (WebRTC). Quien abre la sala es el anf
 No hay cuentas ni protección seria contra trampas. Para usar un servidor de encuentro propio (`npx peer --port 9000`), cambia `servidor` en `src/systems/red.js`. La plata y las armas del modo libre se guardan en el navegador.
 
 ## El pueblo
-- **Mapa**: 2,4 × 2,8 km de Villeta con las calles, quebradas, barrios, comercios y relieve reales. Las casas ocupan la huella real de cada edificio; su fachada es un modelo genérico, salvo las del parque y las calles hechas con fotos.
+- **Mapa**: 2,6 × 3,6 km de Villeta, hasta las veredas de Payandé, con las calles, quebradas, barrios, comercios y relieve reales. Las casas ocupan la huella real de cada edificio; su fachada es un modelo genérico, salvo las del parque y las calles hechas con fotos.
 - **Mapa en pantalla**: con M se abre; se acerca con la rueda, se arrastra y permite poner una marca con ruta. Los lugares tienen iconos y se filtran por tipo. El barrio y la calle se ven siempre arriba a la izquierda, y el nombre entra en grande al cambiar de barrio. Los límites de los barrios son aproximados.
+- **Veredas**: Payandé Bajo y Payandé Alto, con dieciséis fincas de potrero cercado, corral y establo, donde vive el ganado. Las vías, las casas y el relieve son reales; las fincas y los límites de cada vereda son aproximaciones del juego.
+- **San Cayetano y Puerto Leticia**: hechos a partir de fotos. Los avisos de los negocios son genéricos.
 - **Fauna**: dos guacamayas que recorren el pueblo, palomas, gallinazos, garzas, gallinas, vacas, iguanas, mariposas y luciérnagas.
 - **Calles**: las que rodean la iglesia y el parque están hechas a partir de fotos. Pasada la esquina de la iglesia la calle baja, como en el pueblo.
 - **Interiores**: se entra caminando a las casas y locales, sin pantalla de carga. Los edificios de varios pisos tienen escaleras y todos sus pisos se recorren; los infectados y los rivales también suben. La alcaldía, el hospital, la biblioteca y la plaza de mercado tienen distribución propia. Las casas muy angostas quedan de un piso. Se puede registrar y encontrar plata, munición o botiquines.
@@ -139,7 +141,15 @@ Con E empiezas a hablar; E, Enter, clic o A en el mando avanzan; los números el
 Las escenas de cine y las voces se ajustan en Configuración › Juego.
 
 ## Mascotas
-Shyru (gato) y Mateo (perro) se eligen en el creador, pestaña Mascota. Siguen al personaje, avisan, muerden y encuentran provisiones. Consentirlos devuelve algo de salud. En la calle hay otros perros y gatos.
+Mateo (perro), Shyru (gato), Ghost (samoyedo) y Chipi Chipi (gato) se eligen en el creador, pestaña Mascota: una, en parejas o las cuatro. Siguen al personaje, avisan, muerden y encuentran provisiones. Consentirlos devuelve algo de salud. En la calle hay otros perros y gatos.
+
+## Policía
+En la historia y en el modo libre, los delitos dan estrellas de búsqueda, de una a cinco: robar un vehículo con alarma o con alguien adentro, atropellar o matar a una persona, usar explosivos en la calle o atacar a un agente. Los infectados no cuentan.
+
+- **Con más estrellas** llegan más patrullas y motos, mejor armadas; después hay retenes y helicóptero.
+- **Para escapar** hay que salir de su vista y de la zona de búsqueda del mapa hasta que se apaguen las estrellas.
+- **Si te quedas quieto**, te capturan: pagas una multa y sales en la estación.
+- **En línea**, cada quien ve solo su propia persecución y quien entra como invitado solo enfrenta agentes a pie.
 
 ## Matías y el estadio
 El burro Matías ronda la cancha y el coliseo, como lo recuerda el pueblo. Se le puede acariciar y dar panela. El sitio de la cancha sale del contorno que aparece en OpenStreetMap, junto al hospital.
@@ -148,8 +158,8 @@ El burro Matías ronda la cancha y el coliseo, como lo recuerda el pueblo. Se le
 En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en este momento o quedar fijos. El clima viene de Open-Meteo: solo se envían las coordenadas del municipio. Sin internet, el juego usa su propio clima.
 
 ## Estructura
-- `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, niveles de detalle (`detalle.js`), luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
-- `src/world`: pueblo, iglesia, plaza, frentes del parque (`marco.js`), calles hechas con fotos (`calles-datos.js`, `calles.js`), interior de la iglesia (`templo.js`), destinos (`salto.js`, `clubes.js`, `discotecas.js`) e interiores (`locales.js`, `sitios.js`, `acabados.js`)
+- `src/core`: escena, cámaras y planos de cine, materiales (relieve de superficie y desvanecido de lo que tapa al jugador), modelador, escultor (cuerpos orgánicos), calidad gráfica, niveles de detalle (`detalle.js`), ahorros de dibujo (`rendimiento.js`), luces, posproceso (niebla volumétrica y resplandor), efectos, sonido, cielo, mapa y dibujo
+- `src/world`: pueblo, iglesia, plaza, frentes del parque (`marco.js`), calles hechas con fotos (`calles-datos.js`, `calles.js`), interior de la iglesia (`templo.js`), destinos (`salto.js`, `clubes.js`, `discotecas.js`) veredas (`veredas.js`), San Cayetano (`sancayetano.js`) e interiores (`locales.js`, `sitios.js`, `acabados.js`)
 - `src/entities`: personajes (esqueleto de 15 huesos), mascotas, armas, balística, carrocerías, piezas de personalización (`tuneo.js`), motos, pilotaje de motos y casco (`pilotaje.js`), bicicletas (`bicicletas.js`), patinetas (`patinetas.js`), pasajeros (`pasajeros.js`), combatientes de los modos, infectados especiales, bus y rifle del campanario
 - `src/systems`: colisiones, terreno Copernicus, física, manejo y choques de vehículos (`choques.js`), historia, estado, oleadas, clima, tela, destrucción, nado, tiendas, personas, diálogos, misiones, ajustes, guardado, botín, modos (`modos.js`, `royale.js`, `supervivencia.js`, `libre.js`), actividades (`actividades.js`, `senderismo.js`, `golf.js`, `tenis.js`, `baile.js`), carreras (`carreras.js`), amigos (`amigos.js`) y red (`red.js`)
 - `src/ui`: controles, mando, celular (`celular.js`), rueda de armas, HUD, conversaciones, taller de armas y de vehículos, vestidor, menú, creador de personaje y minimapa
@@ -158,6 +168,8 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 
 ## Rendimiento
 En primera y tercera persona solo se dibuja lo que está de frente, lo que rodea al jugador y lo que proyecta sombra hacia la vista. Lo que queda lejos y sin verse sale de la memoria de video.
+
+Con el menú o el mapa abiertos el dibujo se detiene (en línea no, porque la partida sigue). Lo inmóvil se junta por cuadrantes de 300 m cuando está lejos, y lo que ocuparía menos de un píxel no se dibuja. En Configuración › Gráficos, «Mostrar FPS» enseña llamadas de dibujo, triángulos, mallas y texturas.
 
 El juego elige una calidad según la tarjeta gráfica y baja la resolución por momentos si no alcanza los FPS; si con la resolución al mínimo sigue por debajo de 30, baja un escalón de calidad y avisa. Lo repetido se dibuja con `InstancedMesh` por cuadras y fuera de la vista no se dibuja; edificios y vehículos usan `THREE.LOD`, y personas e infectados cambian a mallas más livianas y se animan con menos frecuencia desde unos 35 y 80 m (más o menos según la calidad). Si va lento, baja la resolución o apaga la niebla volumétrica, los reflejos o la oclusión ambiental en Configuración › Gráficos. El desenfoque de movimiento y la profundidad de campo se activan y desactivan ahí mismo. Ahí también se ve qué tarjeta usa el navegador; en un portátil con dos, se elige en Windows › Pantalla › Gráficos.
 

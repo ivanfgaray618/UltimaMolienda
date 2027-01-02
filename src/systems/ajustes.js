@@ -12,7 +12,7 @@ const SIN_GPU=/swiftshader|basic render|llvmpipe|software/i.test(TARJETA),INTEGR
 const calidadSugerida=SIN_GPU?'baja':INTEGRADA?'media':'alta';
 const AJ={calidad:calidadSugerida,...PRESETS[calidadSugerida],tiempo:'real',clima:'real',dinamica:true,botones:'auto',fps:0,verFps:false,volumen:80,ambiente:60,ayuda:0,cine:true,voces:'murmullo',sacudida:true,golpe:true,vista:'tercera',porMira:true,centrar:false,sensMouse:1,sensMando:1,asistencia:'media',invertirY:false,vibracion:true,zona:.18,teclas:{},mandos:{},...ALMACEN.leer('ajustes',{})};
 /* quien venía de la versión isométrica empieza una vez en la cámara libre */if(!AJ.camLibre){AJ.camLibre=1;AJ.vista='tercera';AJ.botones='auto'}
-const guardarAjustes=()=>ALMACEN.poner('ajustes',AJ);
+const guardarAjustes=()=>{if(typeof despertarPausa!='undefined')despertarPausa();return ALMACEN.poner('ajustes',AJ)};
 /* Teclas: cada acción tiene una tecla de fábrica, que es la que entiende el resto del código. */
 const ACCIONES=[['w','Avanzar o acelerar'],['s','Retroceder o frenar'],['a','Izquierda'],['d','Derecha'],['shift','Correr'],[' ','Saltar, trepar o freno de mano'],['c','Esquivar, bucear o mirar atrás en vehículo'],['z','Agacharse o barrerse'],['b','Acostarse'],['e','Interactuar'],['r','Recargar'],['g','Curarse'],['t','Tinto, panela o combustible'],['tab','Rueda de armas'],['f','Apuntar'],['q','Girar la cámara'],['v','Cambiar de cámara'],['x','Cambiar de hombro o de emisora'],['p','Celular'],['l','Linterna'],['h','Pitar en vehículo'],['m','Mapa']];
 const nombreTecla=t=>({' ':'Espacio',shift:'Shift',tab:'Tab',control:'Ctrl',alt:'Alt',enter:'Enter',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',backspace:'Retroceso',capslock:'Bloq Mayús'}[t]||t.toUpperCase()),teclaDe=a=>AJ.teclas[a]||a;

@@ -15,7 +15,7 @@ const arranque=(function*(){yield;dibujar(1/60);yield;if(postListo){R.setRenderT
  if(tallerV.activa){tallerV.dibujar(dt);return}
  if(previa.activa){previa.dibujar(dt);return}
  if(!enPartida&&!MENU.hidden){/* con el título en pantalla se van esculpiendo los animales de la calle, uno por cuarto de segundo */if(porEsculpir.length&&ahora-ultEsc>250){ultEsc=ahora;geoAnimal(...porEsculpir.shift())}else if(ahora-ultEsc>400){const q=personasHistoria.find(q=>!q.cuerpo);if(q){ultEsc=ahora;q.m}}return}
- if(!pausa)simular(dt);else if(!sigue)sonarMotor(null);
+ if(!pausa)simular(dt);else if(!sigue)sonarMotor(null);if((!pausa||mapaVisible||!MENU.hidden)&&!sigue&&pausaQuieta())return;
  if(!pausa){avanzarCharla(dt);avanzarTarjeta(dt)}avanzarClima(dt);dibujar(dt);marcadores();
  if(pausa)return;vigilarGuardado(dt);vigilarRitmo(dt);if(AJ.verFps&&cuadro%30==0)pintarMedidor()
 })();

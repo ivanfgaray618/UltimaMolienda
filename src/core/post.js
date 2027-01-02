@@ -121,7 +121,7 @@ function reflejar(cam){const x=UNI.jugador.value.x,z_=UNI.jugador.value.z,quiere
  const v=cam.isOrthographicCamera?camRefO:camRefP;v.copy(cam,false);v.layers.set(0);cam.getWorldPosition(_ra);cam.getWorldDirection(_rb).add(_ra);
  const up=v.up.set(0,1,0).applyQuaternion(cam.quaternion);espejo(_ra.sub(_pl)).add(_pl);espejo(_rb.sub(_pl)).add(_pl);espejo(up);v.position.copy(_ra);v.lookAt(_rb);v.updateMatrixWorld();v.projectionMatrix.copy(cam.projectionMatrix);v.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
  UNI.matReflejo.value.copy(sesgo_).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);UNI.corte.value.set(_n.x,_n.y,_n.z,-_n.dot(_pl)+.3);const o=UNI.oclusion.value;UNI.oclusion.value=0;UNI.conReflejo.value=0;
- R.shadowMap.needsUpdate=false;/* la textura no puede leerse mientras se dibuja en ella */UNI.reflejo.value=null;R.setRenderTarget(rtReflejo);R.clear();R.render(S,v);UNI.reflejo.value=rtReflejo.texture;UNI.corte.value.set(0,0,0,1);UNI.oclusion.value=o;UNI.conReflejo.value=1}
+ R.shadowMap.needsUpdate=false;/* la textura no puede leerse mientras se dibuja en ella */UNI.reflejo.value=null;R.setRenderTarget(rtReflejo);R.clear();medirCorte(cam,altoRT,2.5);R.render(S,v);corteP.k=0;UNI.reflejo.value=rtReflejo.texture;UNI.corte.value.set(0,0,0,1);UNI.oclusion.value=o;UNI.conReflejo.value=1}
 const vpAnterior=new THREE.Matrix4(),_vp=new THREE.Matrix4();let camAnterior=null,tAnterior=0;
 function renderizar(cam){
  R.info.reset();
@@ -130,7 +130,7 @@ function renderizar(cam){
  R.getDrawingBufferSize(_tam);prepararPost(_tam.x,_tam.y);
  R.shadowMap.autoUpdate=false;reflejar(cam);
  /* las sombras se renuevan un fotograma sí y otro no */R.shadowMap.needsUpdate=cuadro%2==0||!sol.shadow.map;
- R.setRenderTarget(rtEscena);R.clear();R.render(S,cam);
+ R.setRenderTarget(rtEscena);R.clear();medirCorte(cam,altoRT);R.render(S,cam);corteP.k=0;
  const n=uNiebla,orto=cam.isOrthographicCamera;n.tProf.value=uAO.tProf.value=uLimpia.tProf.value=uLente.tProf.value=rtEscena.depthTexture;_vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);n.inv.value.copy(_vp).invert();n.orto.value=orto?1:0;n.cuadro.value=cuadro%64;n.ojo.value.setFromMatrixPosition(cam.matrixWorld);
  uLimpia.plano.value.set(cam.near,cam.far,orto?1:0,0);
  const ao=AJ.oclusion!='no';uMezcla.conAO.value=ao?1:0;
