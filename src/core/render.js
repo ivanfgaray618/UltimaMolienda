@@ -72,7 +72,7 @@ function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLi
  /* rifle del campanario */
  alzar=modo==2?Math.max(0,Math.min(1,alzar+(apunta?.07:-.09)*dt*60)):0;const suave=alzar*alzar*(3-2*alzar),golpe=Math.max(0,(recarga-30)/15),cerrojo=recarga>6&&recarga<30?Math.sin((30-recarga)/24*Math.PI):0;rifle.visible=modo==2&&suave<.93;const tele=modo==0&&!iso&&!plano&&!p.moto&&a.tele&&ads>.92;mirilla.style.display=modo==2&&suave>=.93?'block':'none';mirilla.style.transform='translateY('+-golpe*30+'px)';if(tele)heroe.visible=false;
  rifle.position.set(2.4*(1-suave),-2.2+1.15*suave-golpe*.2,-6.5+1.8*suave+golpe);rifle.rotation.set(golpe*.18,.13*(1-suave),-.25*cerrojo);manija.position.z=.6+cerrojo*.9;
- C.near=enPrimera()&&!p.moto&&!enVictoria?.4:1;C.fov=enVictoria?46:modo==2?55-39*suave:modo==1?55:campoVisual();C.updateProjectionMatrix();C.updateMatrixWorld();dibujarVisor(dt);
+ dibujarNfs(dt);C.near=enPrimera()&&!p.moto&&!enVictoria?.4:1;C.fov=enVictoria?46:modo==2?55-39*suave:modo==1?55:campoVisual();C.updateProjectionMatrix();C.updateMatrixWorld();dibujarVisor(dt);
  const q=modo==0||modo==2?interaccion():null;pintarInteraccion(q);
  /* oclusión: solo se transparenta cuando algo tapa de verdad al personaje */
  UNI.jugador.value.set(hx,hy+4.5,hz);UNI.radioOcl.value=p.moto?p.moto.mo.carro?42:32:25;ocl+=((iso&&tapado(hx,hz,hy+3)?1:0)-ocl)*(1-Math.exp(-dt*7));UNI.oclusion.value=ocl<.02?0:ocl;

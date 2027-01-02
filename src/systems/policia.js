@@ -2,10 +2,10 @@
    busca: {v puntos, n estrellas, est 'sigue'|'busca', x, y último sitio donde te vieron, sin: ticks sin verte, fuego: ya disparan} */
 const agentes=[];let busca=null,nAg=0,turnoP=0,detP=0,heliP=null,reten=null,retenT=0,relevoG=0,sirenaT=0;const ultD={};
 /* puntos que suma cada delito y desde cuántos puntos hay 1, 2, 3, 4 y 5 estrellas */
-const CRIMEN={robo:[1,'Robo de vehículo'],asalto:[1,'Asalto a un conductor'],choque:[1,'Choque con heridos'],homicidio:[3,'Homicidio'],explosivos:[3,'Explosivos en la calle'],agresion:[3,'Agresión a la autoridad'],oficial:[4,'Ataque a un agente'],patrulla:[3,'Robo de una patrulla']},UMBRAL_P=[1,3,7,13,21];
+const CRIMEN={carrera:[3,'Carrera ilegal'],robo:[1,'Robo de vehículo'],asalto:[1,'Asalto a un conductor'],choque:[1,'Choque con heridos'],homicidio:[3,'Homicidio'],explosivos:[3,'Explosivos en la calle'],agresion:[3,'Agresión a la autoridad'],oficial:[4,'Ataque a un agente'],patrulla:[3,'Robo de una patrulla']},UMBRAL_P=[1,3,7,13,21];
 /* patrullas, motos y espera entre refuerzos según las estrellas */
 const FUERZA_P=[null,[1,0,300],[1,1,260],[2,1,210],[3,1,170],[3,2,130]],ARMAS_P=[null,['pistola'],['pistola'],['pistola','subfusil','escopeta'],['subfusil','fusil','escopeta'],['fusil','subfusil','fusil']];
-const hayPolicia=()=>enPartida&&modo==0&&!carrera&&(enHistoria()||tipoJuego=='libre'),escapeP=()=>(11+busca.n*5)*60,zonaP=()=>130+busca.n*45;
+const hayPolicia=()=>enPartida&&modo==0&&(!carrera||carrera.patrullas&&carrera.est=='corre')&&(enHistoria()||tipoJuego=='libre'),escapeP=()=>(11+busca.n*5)*60,zonaP=()=>130+busca.n*45;
 function delito(tipo){if(!hayPolicia()||p.preso||p.fuera||yo.pasivo)return;const [v,n_]=CRIMEN[tipo],a=ultD[tipo];if(a!==undefined&&t>=a&&t-a<(v>2?45:150))return;ultD[tipo]=t;const antes=busca?busca.n:0;if(!busca){busca={v:0,n:0,t0:t};turnoP=t+90}
  busca.v=Math.min(28,busca.v+v);busca.n=UMBRAL_P.filter(q=>busca.v>=q).length;Object.assign(busca,{x:p.x,y:p.y,sin:0,est:'sigue'});if(v>2&&tipo!='patrulla')busca.fuego=true;
  if(busca.n>antes){anunciar('Te busca la policía',n_,busca.n>3?'Van con todo':busca.n>1?'Piérdelos o entrégate':'Quédate quieto si quieres entregarte');sonar('radio');for(const m of motos)if(m.ronda&&Math.hypot(m.x-p.x,m.y-p.y)<420)activarRonda(m)}}
@@ -37,6 +37,8 @@ function entradaP(a,b,delante){const l=[],v=Math.hypot(p.vx,p.vy);for(let i=0;i<
 function refuerzo(){const n=busca.n,[nc,nm]=FUERZA_P[n],lej=q=>Math.hypot(q.x-p.x,q.y-p.y);if(agentes.filter(c_=>vivoA(c_)&&!c_.guardia).length>=3+n*2)return;
  if(enRedCliente()){/* quien entra a la sala de otro no mueve vehículos del mundo: le llegan a pie */const e=entradaP(200,420);if(e)for(let i=0;i<(n>1?2:1);i++)crearAgente(e[0]+i*5,e[1],n);return}
  const act_=motos.filter(m=>m.poli&&m.salud>15&&(choferP(m)||lej(m)<260)),c=act_.filter(m=>m.mo.carro).length,mt=act_.length-c,car=c<nc;if(!car&&mt>=nm||motos.length>108)return;const e=entradaP(300,620,Math.random()<.6?.3:0)||entradaP(260,700);if(!e)return;crearPatrulla(car?n>3&&c<2?'txl':'duster':c%2?'xtz250':'dt175',...e,n,car?n>3?3:2:n>2?2:1);sonar('radio',p.x,p.y)}
+/* Patrulla trancada que nadie está viendo: aparece más adelante en su misma ruta y sigue */
+function adelantarPoli(m,l,i){let s0=0;for(;i<l.length;i++){const a=i>0?l[i-1]:[m.x,m.y],b=l[i],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,r=Math.atan2(b[0]-a[0],b[1]-a[1]);for(let s=4;s<L;s+=6){const x=a[0]+(b[0]-a[0])*s/L,y=a[1]+(b[1]-a[1])*s/L,d=Math.hypot(x-m.x,y-m.y);if(d<16)continue;if((s0+=6)>150)return false;const q={mo:m.mo,x,y,r};if(Math.hypot(x-p.x,y-p.y)<110)return false;if(!libreVeh(q,x,y)||enAgua(x,y)||chocaAuto(x,y,9)||seVeP(q))continue;Object.assign(m,{x,y,px:x,py:y,r,pr:r,vx:Math.sin(r)*.5,vy:Math.cos(r)*.5,w:0,giro:0,alt:pisoEn(x,y)});return true}}return false}
 /* --- Manejo: sigue las calles hasta tenerte a la vista; ahí va por ti --- */
 function conducirPoli(m){const P=m.poli,ch=choferP(m),v=Math.hypot(m.vx,m.vy),gente=tripula(m),bajar=()=>{for(const c_ of gente){bajarComb(c_);c_.pat=m;c_.sube=0}P.ruta=null;P.esp=0;sonar(m.mo.carro?'puerta':'metal',m.x,m.y)};
  if(!ch){if(gente.length&&v<.3)gente[0].asiento=0;return moverMoto(m,0,0,true)}if(m.motor<=0||m.salud<22){if(v<.35)bajar();return moverMoto(m,-1*(v>.1),0,true)}
@@ -51,7 +53,8 @@ function conducirPoli(m){const P=m.poli,ch=choferP(m),v=Math.hypot(m.vx,m.vy),ge
  const dr=lerpAng(0,Math.atan2(X-m.x,Y-m.y)-m.r,1);meta=Math.max(.3,Math.min(m.mo.max*.92,meta))*Math.max(.4,1-Math.max(0,Math.abs(dr)-.3)*.55);
  if(P.re>0){P.re--;moverMoto(m,-1,-volanteA(m,dr),false)}else moverMoto(m,v<meta?1:v>meta+.12?-1:0,volanteA(m,dr),Math.abs(dr)>1.1&&v>.5);
  /* trancada: se mide lo que avanzó de verdad, porque contra un poste las llantas siguen girando */if((t+P.f)%50==0){if(P.ox!==undefined&&Math.hypot(m.x-P.ox,m.y-P.oy)<2.5&&!(P.re>0))P.q=99;P.ox=m.x;P.oy=m.y}
- if((v<.09||P.q>34)&&!(P.re>0)){if(++P.q>34){P.q=0;P.re=46;P.ruta=null;if(++P.mal>2){P.mal=0;if(d<240)bajar();else if(!enCuadroP(m)){P.fuera=true;turnoP=Math.min(turnoP,t+90)}}}}else P.q=Math.max(0,P.q-1);if(v>.6&&t%200==0)P.mal=0;if(t%9==0)humoEscape(m)}
+ if((v<.09||P.q>34)&&!(P.re>0)){if(++P.q>34){P.q=0;const R0=P.ruta;if(!seVeP(m)&&adelantarPoli(m,(R0||{l:calcularRuta(m.x,m.y,busca?busca.x:p.x,busca?busca.y:p.y)}).l,R0?R0.i:1)){P.mal=0;P.ruta=null;P.ox=undefined;return}P.re=46;P.ruta=null;if(++P.mal>2){P.mal=0;if(d<240)bajar();else if(!enCuadroP(m)){P.fuera=true;turnoP=Math.min(turnoP,t+90)}}}}else P.q=Math.max(0,P.q-1);if(v>.6&&t%200==0)P.mal=0;if(t%9==0)humoEscape(m)}
+/* en cuadro y sin una casa de por medio */const seVeP=q=>enCuadroP(q)&&(Math.hypot(q.x-p.x,q.y-p.y)<140||lineaLibre(p.x,p.y,q.x,q.y));
 const _pcP=new THREE.Vector3(),enCuadroP=q=>{_pcP.set(q.x,pisoEn(q.x,q.y)+5,q.y).project(camara());return Math.abs(_pcP.x)<1.1&&Math.abs(_pcP.y)<1.2&&_pcP.z<1&&Math.hypot(q.x-p.x,q.y-p.y)<700};
 /* --- A pie --- */
 function blancosPoli(c_){const l=[];if(busca&&busca.est=='sigue'&&(busca.fuego||busca.n>2)&&!p.preso)l.push(yo);for(const e of z)if(e.h>0&&(e.alerta||c_.guardia)&&Math.abs(e.x-c_.x)<85&&Math.abs(e.y-c_.y)<85)l.push(e);return l}

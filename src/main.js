@@ -3,7 +3,7 @@ terminarLocales();ponerTalleres();ponerCarreras();cargarTerreno();ponerPersonas(
 /* Simulación a paso fijo (60 Hz) y dibujo a la tasa del monitor o al límite elegido. En el título la tarjeta descansa. */
 const porEsculpir=['criollo','gris','negro'].map(id=>[id,6]);let ultEsc=0,antesT=performance.now(),resto_=0,listo=false,ultDib=0;
 /* Avanza la partida el tiempo que pasó. En línea no se detiene con el menú abierto. */
-function simular(dt){const L=enRed();resto_+=dt*(ruedaAbierta&&!L?.14:1)*ritmoV()*60;while(resto_>=1){resto_--;if(congelado>0){congelado--;if(congelado>0){resto_=Math.min(resto_,.99);if(!L)continue}else if(!L)continue}if(pausa&&!enRed()||!enPartida&&L)break;paso();pasoRed()}alfa=congelado>0&&!L?1:Math.min(1,resto_)}
+function simular(dt){const L=enRed();resto_+=dt*(ruedaAbierta&&!L?.14:1)*ritmoV()*ritmoNfs()*60;while(resto_>=1){resto_--;if(congelado>0){congelado--;if(congelado>0){resto_=Math.min(resto_,.99);if(!L)continue}else if(!L)continue}if(pausa&&!enRed()||!enPartida&&L)break;paso();pasoRed()}alfa=congelado>0&&!L?1:Math.min(1,resto_)}
 /* Lo último de la carga, un paso por cuadro para que la rueda no se trabe: primer cuadro, shaders de lo que aún no se ve (cielo, lluvia, muros
    de cerca), un giro completo para subir texturas y mallas a la tarjeta, y los animales que acompañan. Así no hay tirones al empezar. */
 const arranque=(function*(){yield;dibujar(1/60);yield;if(postListo){R.setRenderTarget(rtEscena);R.compile(S,C);yield;const q=C.quaternion.clone();for(let i=0;i<6;i++){C.rotation.set(0,i*1.047,0,'YXZ');C.updateMatrixWorld();R.setRenderTarget(rtEscena);R.render(S,C);yield}C.quaternion.copy(q);C.updateMatrixWorld();R.setRenderTarget(null)}for(const id of mascotasDe(personaje.mascota)){geoAnimal(id,11);yield}})();

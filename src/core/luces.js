@@ -31,7 +31,7 @@ const faro=new THREE.SpotLight('#ffe9c8',0,230,.46,.55,1.1);S.add(faro,faro.targ
 faro.castShadow=true;faro.shadow.mapSize.set(1024,1024);faro.shadow.bias=-.004;faro.shadow.radius=3.5;faro.shadow.camera.near=2;faro.shadow.camera.far=230;
 let linterna=true;
 function destellar(x,y,z_,color='#ffd08a',fuerza=3.2){fogonazo.color.set(color);fogonazo.position.set(x,y,z_);fogonazo.intensity=fuerza}
-function avanzarHora(){if(AJ.tiempo=='real'){hora=horaVilleta();return}hora=(hora+(luzNoche>.5?.72:1.35)/DURACION_DIA)%1}
+function avanzarHora(){if(carrera&&carrera.hora!==undefined){hora=carrera.hora;return}if(AJ.tiempo=='real'){hora=horaVilleta();return}hora=(hora+(luzNoche>.5?.72:1.35)/DURACION_DIA)%1}
 const _fc=new THREE.Color();
 function iluminar(cx,cz){
  let i=0;while(i<claves.length-2&&hora>claves[i+1].h)i++;const a=claves[i],b=claves[i+1],f=Math.max(0,Math.min(1,(hora-a.h)/(b.h-a.h)));

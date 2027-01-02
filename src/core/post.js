@@ -78,8 +78,8 @@ void main(){float z=texture2D(tProf,u).x,d=D(z),k=K(d);vec3 c=texture2D(t,u).rgb
  for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,a=float(i)*2.39996+g;vec2 q=u+vec2(cos(a)/asp,sin(a))*sqrt(f)*k+v*((float(i)+j)/12.-.5);float e=D(texture2D(tProf,q).x),r=K(e),m=e>d-2.?1.:clamp(r/max(k,1e-5),0.,1.);m=max(m,dot(v,v)>1e-6?.6:.02);c+=min(texture2D(t,q).rgb,vec3(9.))*m;s+=m;}
  gl_FragColor=vec4(c/s,1.);}`);
 /* --- Final: bloom, curva fílmica ACES, tinte frío en sombras y viñeta. --- */
-const uFinal={t:{value:null},bloom:{value:null},pt:{value:new THREE.Vector2()},cuadro:uNiebla.cuadro,dolor:{value:0},noche:UNI.noche,conBloom:{value:1},conSuave:{value:1},exposicion:{value:1},visor:{value:0}};
-const matFinal=pase(uFinal,`uniform sampler2D t,bloom;uniform vec2 pt;uniform float cuadro,dolor,noche,conBloom,conSuave,exposicion,visor;
+const uFinal={t:{value:null},bloom:{value:null},pt:{value:new THREE.Vector2()},cuadro:uNiebla.cuadro,dolor:{value:0},noche:UNI.noche,conBloom:{value:1},conSuave:{value:1},exposicion:{value:1},visor:{value:0},estilo:{value:0}};
+const matFinal=pase(uFinal,`uniform sampler2D t,bloom;uniform vec2 pt;uniform float cuadro,dolor,noche,conBloom,conSuave,exposicion,visor,estilo;
 /* FXAA compacto; la luminancia se comprime para que los brillos HDR no rompan la detección de bordes */
 float lu(vec3 c){float l=dot(c,vec3(.299,.587,.114));return l/(1.+l);}
 vec3 suave(){vec3 m=texture2D(t,u).rgb;vec3 a3=texture2D(t,u+vec2(-1.,-1.)*pt).rgb,b3=texture2D(t,u+vec2(1.,-1.)*pt).rgb,c3=texture2D(t,u+vec2(-1.,1.)*pt).rgb,d3=texture2D(t,u+pt).rgb;float a=lu(a3),b=lu(b3),c=lu(c3),d=lu(d3),e=lu(m);
@@ -95,6 +95,8 @@ void main(){vec2 c_=u-.5;vec3 c=conSuave>.5?suave():texture2D(t,u).rgb;
  if(visor>.5){/* térmica: los cuerpos llegan con un brillo imposible para el resto de la escena */vec3 n_=texture2D(t,u).rgb;float k=max(n_.r,max(n_.g,n_.b)),h=clamp((k-12.)/44.,0.,1.),l=pow(clamp(dot(n_,vec3(.33)),0.,1.),.7)*.3*(1.-step(9.,k)),q=max(l,step(9.,k)*(.42+.6*h));q+=(fract(sin(dot(gl_FragCoord.xy+cuadro,vec2(12.9898,78.233)))*43758.5453)-.5)*.03;
   vec3 f=mix(vec3(.02,.01,.07),vec3(.28,.05,.42),smoothstep(0.,.32,q));f=mix(f,vec3(.93,.28,.12),smoothstep(.32,.62,q));f=mix(f,vec3(1.,.78,.2),smoothstep(.6,.82,q));f=mix(f,vec3(1.,.99,.9),smoothstep(.82,1.,q));gl_FragColor=vec4(f,1.);return;}
  float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,mix(1.,.88,noche));c+=vec3(-.012,.004,.014)*(1.-smoothstep(0.,.45,l));c=aces(c);
+ if(estilo<-.01){/* día: dorado, lavado y con contraste */float w=-estilo,g=dot(c,vec3(.299,.587,.114));vec3 d=mix(vec3(g),c,.7)*vec3(1.13,1.03,.79);d=mix(d,d*d*(3.-2.*d),.6);d+=vec3(.05,.03,0.)*smoothstep(.55,1.,g);c=mix(c,d,w*.85);}
+ else if(estilo>.01){/* noche: sombras petróleo y neón encendido */float g=dot(c,vec3(.299,.587,.114));vec3 d=mix(vec3(g),c,1.22);d=mix(d*vec3(.68,.96,1.16)+vec3(0.,.008,.022),d*vec3(1.05,1.,.97),smoothstep(.2,.8,g));d=mix(d,d*d*(3.-2.*d),.38);c=mix(c,max(d,0.),estilo*.9);}
  c*=1.-dot(c_,c_)*mix(.5,.85,noche);/* tramado fijo de un solo nivel de color: evita las franjas del cielo y no se mueve, así nada parece lluvia */c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
  gl_FragColor=vec4(max(c,0.),1.);}`);
 function prepararPost(w,h){if(w==anchoRT&&h==altoRT)return;anchoRT=w;altoRT=h;
@@ -127,7 +129,7 @@ function renderizar(cam){
  R.info.reset();
  uMezcla.conNiebla.value=AJ.niebla=='no'?0:1;uFinal.conBloom.value=AJ.brillo?1:0;uFinal.conSuave.value=AJ.suavizado?1:0;
  if(!postListo){R.shadowMap.needsUpdate=true;R.setRenderTarget(null);R.render(S,cam);return}
- R.getDrawingBufferSize(_tam);prepararPost(_tam.x,_tam.y);
+ R.getDrawingBufferSize(_tam);const Wp=_tam.x,Hp=_tam.y,fE=fraccionFsr(),esc_=fE<.985;prepararPost(esc_?Math.max(2,Math.round(Wp*fE)):Wp,esc_?Math.max(2,Math.round(Hp*fE)):Hp);if(esc_)prepararFsr(anchoRT,altoRT,Wp,Hp);
  R.shadowMap.autoUpdate=false;reflejar(cam);
  /* las sombras se renuevan un fotograma sí y otro no */R.shadowMap.needsUpdate=cuadro%2==0||!sol.shadow.map;
  R.setRenderTarget(rtEscena);R.clear();medirCorte(cam,altoRT);R.render(S,cam);corteP.k=0;
@@ -146,8 +148,8 @@ function renderizar(cam){
  /* lente */const ahora=performance.now(),dtm=Math.max(4,ahora-tAnterior),l=uLente;tAnterior=ahora;/* solo la velocidad de un vehículo arrastra la imagen: a pie todo queda nítido */const vm_=p.moto&&!plano?Math.hypot(p.moto.vx,p.moto.vy):0;l.mov.value=AJ.movimiento&&vm_>.9&&!uFinal.visor.value&&camAnterior===cam&&!pausa?Math.min(1,.4*16.7/dtm)*Math.min(1,(vm_-.9)/1.6):0;l.previa.value.copy(vpAnterior);vpAnterior.copy(_vp);camAnterior=cam;l.asp.value=anchoRT/altoRT;l.radioJ.value=p.moto?p.moto.mo.carro?17:9:6;
  /* el desenfoque es de cine: jugando no se aplica nunca */l.abre.value=AJ.profundidad&&plano&&!orto?.0085:0;l.rango.value=orto?62:5;const fm=_ra.copy(UNI.jugador.value);if(plano)fm.copy(plano.foco);else if(!orto&&apunta&&puntoFoco)fm.copy(puntoFoco);const df=orto?_rb.set(0,0,-1).applyQuaternion(cam.quaternion).dot(fm.sub(n.ojo.value)):fm.distanceTo(n.ojo.value);l.foco.value+=(df-l.foco.value)*(Math.abs(df-l.foco.value)>400?1:.12);if(plano){l.rango.value=plano.charla?2.6:40;if(plano.charla)l.foco.value=df}else if(!orto&&!apunta)l.rango.value=26;
  let img=rtMezcla.texture;if(l.abre.value||l.mov.value){l.t.value=img;pintar(matLente,rtLente);img=rtLente.texture}
- uFinal.exposicion.value=2.75+luzNoche*.25;uFinal.t.value=img;uFinal.bloom.value=o;uFinal.pt.value.set(1/anchoRT,1/altoRT);uFinal.dolor.value=Math.max(dolor/20,sacudida*.5);
- pintar(matFinal,null)}
+ uFinal.exposicion.value=2.75+luzNoche*.25;uFinal.t.value=img;uFinal.bloom.value=o;uFinal.pt.value.set(1/anchoRT,1/altoRT);uFinal.dolor.value=Math.max(dolor/20,sacudida*.5,uFinal.dolorN||0);
+ pintar(matFinal,esc_?rtFinal:null);if(esc_)escalarFsr(anchoRT,altoRT,Wp,Hp)}
 let puntoFoco=null;
 /* Qué no aparece en los reflejos */
 sinReflejo(...bloquesT.flatMap(B=>B.m),manchas,pasto,humos.m,lluviaMalla,...mallasSuelo);

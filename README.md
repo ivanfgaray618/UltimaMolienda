@@ -3,9 +3,21 @@
 Juego de zombies en 3D ambientado en Villeta, Cundinamarca. Se juega en tercera persona con cámara libre y se puede cambiar a isométrica, primera persona y otras. Antes de empezar creas a tu personaje, mujer u hombre. Trae quince armas con balística propia que se personalizan en el taller, una historia de 50 misiones con personajes que conversan, motos, cuatrimotos, patinetas y carros que se roban, se compran y se personalizan, carreras, golf, tenis, senderismo, un celular con juegos, edificios a los que se entra, mascotas, lluvia, objetos que se rompen, ciclo de día y noche y el relieve real del municipio.
 
 ## Ejecutar
-Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Necesita internet para cargar three.js; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
+Abre `index.html` en el navegador, o usa `npm start` (requiere Node.js). Funciona sin internet, salvo el clima real y las partidas en línea; el relieve Copernicus DEM GLO-30 de Villeta está incluido localmente. Si el DEM local no está disponible, el juego sigue en terreno plano y muestra el aviso en pantalla.
 
 La primera carga tarda más porque el navegador compila los sombreadores; las siguientes usan su caché.
+
+## Exportar
+Los instalables se arman con `exportar/exportar.js` y quedan en `exportar/salida/`, que no se sube al repositorio.
+
+```
+node exportar/exportar.js pc    # instalador y portable de Windows (Electron)
+node exportar/exportar.js apk   # APK de Android 8 o superior
+```
+
+- **Windows**: pide la tarjeta gráfica dedicada y abre a pantalla completa. F11 cambia a ventana. No va firmado, así que Windows puede mostrar un aviso la primera vez.
+- **Android**: corre en el WebView del sistema con la GPU del teléfono, en horizontal y a la tasa de refresco más alta de la pantalla. Necesita el SDK de Android y un JDK.
+- **Llave del APK**: la primera vez se crea `exportar/android/villeta.keystore`. Guárdala: sin ella no se puede instalar una versión nueva encima de la anterior. Para publicar, usa una clave propia con `VILLETA_CLAVE`.
 
 ## Publicar con GitHub Pages
 En el repositorio: Settings → Pages → Deploy from a branch → `main` / `(root)`.
@@ -46,6 +58,8 @@ Todas las teclas de acción se pueden cambiar en Configuración › Controles.
 | Nadar rápido / bucear / subir | Shift / C / Espacio |
 | Pitar en vehículo | H |
 | Caballito / cargar adelante (con el freno levanta la llanta trasera) en moto | Shift / Z |
+| Nitro / tiempo lento en carro | Mantener Shift / Z |
+| Derrapar en carro | Espacio en la curva |
 | Tirarse de un vehículo en marcha | E |
 | Cambiar de emisora en vehículo | X |
 | Celular | P |
@@ -67,7 +81,7 @@ Funciona con los mandos que reconoce el navegador. Los de perfil estándar (Xbox
 | Linterna / celular / girar cámara | ↑ / mantener ↑ / ← → | Igual |
 | Mapa / pausa | Vista / Menú | Share / Options |
 
-En moto o carro, RT acelera, LT frena, A es el freno de mano y RB dispara.
+En moto o carro, RT acelera, LT frena, A es el freno de mano y RB dispara. En carro, B es el nitro y X el tiempo lento.
 
 ### Resistencia
 La barra amarilla se gasta al correr, esquivar, barrerse, saltar, trepar y nadar rápido, y se recupera al bajar el ritmo; agachado o quieto, más rápido. Si se vacía, el personaje queda agotado un momento: no corre ni trepa, y si estaba colgado de un muro se cae. Agachado y acostado se dispara con mejor puntería y los infectados tardan más en notarte. Se puede subir a las casas, pero no a la iglesia.
@@ -86,7 +100,7 @@ La cámara se queda donde la dejas y no se mueve sola. Si prefieres que en vehí
 Se abre con ↑ o P y el juego sigue corriendo: se puede caminar mientras se usa. Se maneja con las flechas o la rueda, clic o Enter para entrar y clic derecho o Retroceso para volver. Trae contactos (taxi, mecánico, droguería a domicilio y lugares), mensajes, cámara con selfi, galería de ocho fotos, mapa, radio de cuatro emisoras, banco y cuatro juegos con récord: Culebra cañera, Bloques de panela, Vía La Vega y Rompecocos.
 
 ### Vehículos y pantalla táctil
-Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gastan combustible. También hay dos bicicletas, que no gastan nada ni hacen ruido pero cansan (Shift para pedalear a fondo), y dos patinetas eléctricas.
+Hay cerca de noventa vehículos: carros de calle, deportivos, camionetas, de trabajo y un monoplaza, motos de todo tipo y dos cuatrimotos. En la venta de vehículos están por secciones, con su velocidad, arranque y agarre. Gastan combustible. También hay dos bicicletas, que no gastan nada ni hacen ruido pero cansan (Shift para pedalear a fondo), y dos patinetas eléctricas.
 
 - **Motos:** el personaje pasa la pierna, prende de pedal o de botón y se pone el casco; al bajarse se lo quita. Retrocede empujando con los pies, apoya el pie al parar y se inclina en las curvas. Hay caballitos, frenadas sobre la llanta delantera y vueltas en el aire, y los caballitos y saltos largos salen anunciados. El casco reduce el daño en las caídas.
 - **Manejo:** cada vehículo usa masa, potencia y resistencia al aire parecidas a las reales. El agarre va por eje, así que se puede derrapar, irse de largo en una curva o frenar mal en piso mojado.
@@ -96,6 +110,15 @@ Hay motos de calle, XTZ 125 y 250, DT 125 y 175, dos cuatrimotos y carros. Gasta
 - **Pasajeros:** en supervivencia, battle royale y modo libre, el equipo se sube al mismo vehículo: dos en moto o cuatrimoto y cuatro en carro. Desde los puestos de pasajero se puede disparar, y si el volante queda libre, con E se toma.
 
 En moto o carro, WASD acelera, frena y gira; Espacio es el freno de mano. En celular se camina con el dedo en la mitad izquierda y hay botones para saltar, esquivar, agacharse (mantenido, acostarse), apuntar, disparar y cambiar de arma.
+
+### Carreras
+Cada pista tiene un aro azul en la salida. Son siete: villetódromo, autopista, centro, San Cayetano, Tobia, Payandé y Guaduas.
+
+- **Estilo según la hora**: de mañana la ciudad se ve dorada y la policía te persigue en la carrera; de noche hay luces frías, el carro desliza más y corres con un parcero en tu equipo. Se fija en Configuración › Juego › Conducción de carros, donde también se apaga.
+- **Nitro**: se recarga derrapando, yendo en rebufo y pasando por un pelo junto al tráfico. En el taller se le mete más.
+- **Salida perfecta**: acelera justo antes del «¡Ya!». Si te adelantas mucho, patinas.
+- **Tipos**: carrera, eliminación, radares, peajes, derrape y duelo de cañón.
+- **Lista negra**: diez corredores. Al que le ganes te deja su carro.
 
 ## Modos
 - **Battle royale**: 50 personas en solitario, dúo o trío. El bus de la Flota Águila deja a cada equipo en un punto al azar. Se buscan armas de cinco rarezas, curas y escudo en el suelo y en cofres, y una nube va cerrando el mapa. En dúo y trío quien cae puede ser levantado. No se construye. Los rivales los maneja el juego.
@@ -170,6 +193,8 @@ En Configuración › Juego, el clima y la hora pueden seguir los de Villeta en 
 En primera y tercera persona solo se dibuja lo que está de frente, lo que rodea al jugador y lo que proyecta sombra hacia la vista. Lo que queda lejos y sin verse sale de la memoria de video.
 
 Con el menú o el mapa abiertos el dibujo se detiene (en línea no, porque la partida sigue). Lo inmóvil se junta por cuadrantes de 300 m cuando está lejos, y lo que ocuparía menos de un píxel no se dibuja. En Configuración › Gráficos, «Mostrar FPS» enseña llamadas de dibujo, triángulos, mallas y texturas.
+
+**Escalado FSR 1**: en Configuración › Gráficos. Dibuja a menos resolución y la sube con el reescalado abierto de AMD, que corre en cualquier tarjeta. Va de Ultra calidad a Rendimiento.
 
 El juego elige una calidad según la tarjeta gráfica y baja la resolución por momentos si no alcanza los FPS; si con la resolución al mínimo sigue por debajo de 30, baja un escalón de calidad y avisa. Lo repetido se dibuja con `InstancedMesh` por cuadras y fuera de la vista no se dibuja; edificios y vehículos usan `THREE.LOD`, y personas e infectados cambian a mallas más livianas y se animan con menos frecuencia desde unos 35 y 80 m (más o menos según la calidad). Si va lento, baja la resolución o apaga la niebla volumétrica, los reflejos o la oclusión ambiental en Configuración › Gráficos. El desenfoque de movimiento y la profundidad de campo se activan y desactivan ahí mismo. Ahí también se ve qué tarjeta usa el navegador; en un portátil con dos, se elige en Windows › Pantalla › Gráficos.
 

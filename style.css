@@ -35,6 +35,7 @@ button{font:inherit;background:var(--acento);color:var(--fondo);border:0;border-
 .tienda{position:absolute;inset:0;z-index:15;display:grid;place-items:center;background:#0b0907c9;padding:12px}
 .tienda section{width:min(680px,96vw);max-height:92vh;display:flex;flex-direction:column;background:#1d140c;color:#f6e6c4;border:1px solid #8a5a26;border-radius:8px;overflow:hidden}
 .tienda header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #4a3218}.tienda header strong{display:block;font-size:22px}.tienda header small{color:#7fe08a;font-size:16px}
+.gamas-t{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px 4px}.gamas-t button{min-height:40px;padding:6px 14px}.gamas-t [aria-pressed=true]{background:#ffb52e;color:#1d1206}.datos-t{display:flex;gap:14px;margin-top:5px;font-style:normal;font-size:12px}.datos-t span{flex:1;max-width:110px;opacity:.85}.datos-t u{display:block;height:4px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#ffb52e calc(var(--v)*100%),#ffffff24 0)}
 .tienda .lista{overflow:auto;padding:4px 18px}.tienda article{display:flex;align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid #38260f}.tienda article img{width:104px;height:62px;object-fit:contain}.tienda article div{flex:1}.tienda article small{display:block;opacity:.75}
 .tienda button{margin:0;background:#e0a049;color:#1c1008;white-space:nowrap}.tienda button:disabled{background:#4a3a26;color:#bfa984}.tienda .aviso{margin:0;padding:12px 18px;color:#ffd58a}
 button:focus-visible{outline:3px solid #ffe7ab;outline-offset:2px}
@@ -322,3 +323,13 @@ body:not(.en-modo):not(.tactil) .letrero-barrio.solo small{display:none}
 .sigue-p{animation:balizas .62s steps(1) infinite}
 .capturado{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;color:#fff;background:#0006;transition:background .7s;backdrop-filter:saturate(.25)}.capturado[hidden]{display:none}.capturado.negro{background:#000}.capturado strong{font-size:calc(var(--h)*9);line-height:1;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:#e8edf2;-webkit-text-stroke:calc(var(--h)*.5) #10202e;paint-order:stroke fill}.capturado p{margin:calc(var(--h)*1) 0 0;font-size:calc(var(--h)*2.3)}
 @media (prefers-reduced-motion:reduce){.sigue-p{animation:none;box-shadow:0 0 0 calc(var(--h)*.3) #2a5cffcc}}
+
+/* Carros: nitro, tiempo lento y derrape */
+.barras-n{display:grid;gap:calc(var(--h)*.7);width:calc(var(--h)*14)}.barras-n[hidden]{display:none}.barras-n label{display:grid;gap:3px;color:#fff;font-size:calc(var(--h)*1.15);text-align:right;text-shadow:0 1px 3px #000c}.barras-n i{display:block;height:calc(var(--h)*.75);background:#0d0c0cb0;overflow:hidden}.barras-n b{display:block;height:100%;background:#3f9bff;transform-origin:right}.barras-n .l b{background:#e8c23a}.barras-n i.usa b{background:#cfe6ff}.barras-n .l i.usa b{background:#fff3b8}
+.derrape-n{position:absolute;left:50%;top:24%;transform:translateX(-50%);color:#fff;font-weight:700;font-size:min(5vh,34px);text-shadow:0 2px 8px #000c;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}.derrape-n[hidden]{display:none}
+body:not(.en-carro) .tecla.carro{display:none}.tactil .barras-n{width:150px}
+/* la lista negra lleva la nota debajo del nombre */
+[data-pantalla=listaNegra] .entradas{width:min(calc(var(--u)*64),92vw)}
+/* en pantalla táctil el tablero del carro va arriba, entre el menú y la plata, lejos de los botones */
+.tactil.en-carro .esquina{top:max(8px,env(safe-area-inset-top));right:calc(112px + env(safe-area-inset-right));bottom:auto;display:flex;flex-direction:row-reverse;align-items:center;gap:12px}.tactil.en-carro .velo{width:84px;height:84px}.tactil.en-carro .velo strong{font-size:26px}.tactil.en-carro .velo small{font-size:10px}.tactil .barras-n{width:118px}.tactil .barras-n label{font-size:11px}
+.tactil .esquina .guia{display:none}

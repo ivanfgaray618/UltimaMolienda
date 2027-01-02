@@ -23,6 +23,6 @@ function viajarComb(c,lista){const m=c.enMoto;if(!m){/* ¿alguien del equipo esp
 /* --- Posturas --- */
 /* Puestos en el marco del carro: izquierda es +x */
 function puestoV(m,i){const q=m.g.userData.q,wi=m.id=='willys',y=wi?-.39:q.piso-3.54,z_=wi?-1.2:-.2;if(q.platon&&i>1)return[(i==2?1:-1)*q.w*.42,q.cola-3.2,q.lun[0]-2.6];if(wi&&i>1)return[(i==2?1:-1)*1.55,.25,-4.6];return[(i%2?-1:1)*q.w*.4,y,i>1?z_-Math.min(5.2,(q.ejes[0]-q.ejes[1])*.4):z_]}
-const seVeEn=(m,i)=>!m.mo.carro||m.id=='willys'||!!(m.g.userData.q.platon&&i>1);
+const seVeEn=(m,i)=>!m.mo.carro||m.id=='willys'||m.mo.abierto&&i<2||!!(m.g.userData.q.platon&&i>1);
 function posarPasajero(per,m,i,x,h,y,arma){const u=per.userData,e=u.ext,g=m.g;if(!m.mo.carro){/* detrás de quien maneja */const cu=esCuatri(m),[fx,fz]=adelante(g.rotation.y),b=.95+(cu?.42:m.mo.tipo=='trocha'?.45:0),at=-3.35,s=Math.sin(m.incl);per.rotation.set(m.cab,g.rotation.y,m.incl);per.position.set(x+fx*at+fz*s*b,h+b-.34,y+fz*at-fx*s*b);u.tronco.position.y=CADERA_Y;u.tronco.rotation.set(.08,0,0);u.cabeza.rotation.set(-.05,0,0);for(const [j,l] of[[0,-1],[2,1]]){e[j].rotation.set(-1.32,0,l*.3);e[j].userData.art.rotation.x=1.62}for(const [j,l] of[[1,-1],[3,1]]){e[j].rotation.set(-.95,0,-l*.16);e[j].userData.art.rotation.x=-.7}return}
  posarEnCarro(per,m,i)}

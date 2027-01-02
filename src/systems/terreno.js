@@ -18,7 +18,7 @@ function muestraT(alturasTerreno,x,z){
 }
 /* Altura por la que se camina: incluye el lecho del río, salvo sobre calles y puentes. */
 const nivelPlaza=()=>alturaTerreno(...mundoLocal(110,190));
-function pisoEn(x,z,quien){if(!dentro(x,z))return alturaTerreno(x,z);{const q=plataformaEn(x,z);if(q&&!(quien&&quien.nada))return q.y}const L=localEn(x,z);if(L)return L.pl&&quien?L.y+alturaPlanta(L,x,z,quien):L.y;{const [a,b]=local(x,z);if(Math.abs(a)<50&&Math.abs(b)<100)return nivelPlaza()+2+(b<-58&&Math.abs(a)<24?Math.min(3,Math.ceil((-58-b)/2))*.8:0)}const h=alturaTerreno(x,z);const e=realce(x,z);return e||grid[idx(x,z)]==2?h+e:h-profundidadCauce(x,z)}
+function pisoEn(x,z,quien){if(!dentro(x,z))return alturaTerreno(x,z);{const q=plataformaEn(x,z);if(q&&!(quien&&quien.nada))return q.y}const L=localEn(x,z);if(L)return L.pl&&quien?L.y+alturaPlanta(L,x,z,quien):L.y;{const [a,b]=local(x,z);if(Math.abs(a)<50&&Math.abs(b)<100)return nivelPlaza()+2+(b<-58&&Math.abs(a)<24?Math.min(3,Math.ceil((-58-b)/2))*.8:0)}const h=alturaTerreno(x,z);const e=realce(x,z);return e||grid[idx(x,z)]==2||enLosa(x,z)?h+e:h-profundidadCauce(x,z)}
 /* Lo construido por encima del terreno: andenes, plaza, iglesia, alcaldía y terminal. */
 const LVX=MW/2.5,LVZ=MD/2.5,veredas=new Uint8Array(LVX*LVZ),celdaV=(x,z)=>((z-MZ0)/2.5|0)*LVX+((x-MX0)/2.5|0);
 function pisarVereda(x,z,v){if(dentro(x,z))veredas[celdaV(x,z)]=v}
@@ -27,7 +27,7 @@ function realce(x,z){const v=dentro(x,z)?veredas[celdaV(x,z)]:0,[lx,lz]=local(x,
  const dx=x-AL.x,dz=z-AL.z;if(Math.abs(dx)<115&&Math.abs(dz)<115&&Math.abs(dx*AL.c-dz*AL.s)<80&&Math.abs(dx*AL.s+dz*AL.c)<71)return 1;
  const fx=x-lugares[0][1]-68,fz=z-lugares[0][2]+6;if(Math.abs(fx)<130&&Math.abs(fz)<130){const c_=Math.cos(2.04),s=Math.sin(2.04),a=-(fx*c_-fz*s),b=fx*s+fz*c_;if(a>-30&&a<90&&b>-87&&b<13)return 2.1}
  return v?.85:0}
-const enAgua=(x,z)=>dentro(x,z)&&grid[idx(x,z)]!=2&&profundidadCauce(x,z)>4.8&&!plataformaEn(x,z);
+const enAgua=(x,z)=>dentro(x,z)&&grid[idx(x,z)]!=2&&!enLosa(x,z)&&profundidadCauce(x,z)>4.8&&!plataformaEn(x,z);
 /* Pendiente en una dirección: positiva si se sube. */
 function pendienteEn(x,z,dx,dz){return(alturaTerreno(x+dx*5,z+dz*5)-alturaTerreno(x-dx*5,z-dz*5))/10}
 function apoyarEnTerreno(obj,x,z,y=0){objetosTerreno.push([obj,x,z,y]);obj.position.y=y+alturaTerreno(x,z);return obj}

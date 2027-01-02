@@ -2,3 +2,12 @@ node_modules/
 dist/
 .DS_Store
 *.log
+# lo que generan los exportadores
+exportar/salida/
+exportar/**/juego/
+exportar/pc/node_modules/
+exportar/pc/salida/
+exportar/pc/package-lock.json
+exportar/android/obra/
+*.keystore
+*.jks

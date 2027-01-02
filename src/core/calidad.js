@@ -2,7 +2,7 @@
 const LADO_SOMBRA={baja:1024,media:2048,alta:4096};
 let factorDin=1,nivelPasto=1,alcanceVista=1;
 /* fuera de «nativa» no se pasa de 1,25 puntos por píxel (1 en el teléfono): de ahí en adelante no se nota y sí pesa */const ES_MOVIL=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.maxTouchPoints>2&&/Mac/.test(navigator.platform||'');
-function escalaDeseada(){const base=AJ.resolucion=='nativa'?(ES_MOVIL?Math.min(1.5,devicePixelRatio):devicePixelRatio):Math.min(ES_MOVIL?1:1.25,AJ.resolucion/Math.max(1,c.clientHeight||innerHeight));return Math.max(.35,Math.min(2.5,base*(AJ.dinamica?factorDin:1)))}
+/* la resolución dinámica y el escalado FSR reducen lo que se dibuja por dentro (fraccionFsr), no el lienzo */function escalaDeseada(){const base=AJ.resolucion=='nativa'?(ES_MOVIL?Math.min(1.5,devicePixelRatio):devicePixelRatio):Math.min(ES_MOVIL?AJ.fsr&&AJ.fsr!='no'?1.5:1:1.25,AJ.resolucion/Math.max(1,c.clientHeight||innerHeight));return Math.max(.35,Math.min(2.5,base*(AJ.dinamica&&!postListo?factorDin:1)))}
 function aplicarResolucion(){escalaPixel=escalaDeseada()}
 function aplicarGraficos(){despertarPausa();
  aplicarResolucion();
@@ -24,4 +24,4 @@ function vigilarRitmo(dt){sumaDt+=dt;nDt++;if(sumaDt<1)return;const media=sumaDt
  if(factorDin<=.55&&lentos>4&&media>1/30){const o=['baja','media','alta','ultra'],i=o.indexOf(AJ.calidad);if(i>0){lentos=0;factorDin=1;AJ.calidad=o[i-1];Object.assign(AJ,PRESETS[AJ.calidad]);guardarAjustes();aplicarGraficos();aviso='Gráficos en calidad '+AJ.calidad+' para que corra fluido';avisoT=200;return}}
  if(lentos>1&&factorDin>.55){lentos=0;factorDin=Math.max(.55,factorDin-.12);sube_en=12;aplicarResolucion()}else if(media<meta*1.04&&factorDin<1&&--sube_en<0){factorDin=Math.min(1,factorDin+.08);sube_en=8;aplicarResolucion()}}
 const medidorF=document.createElement('div');medidorF.className='medidor';medidorF.hidden=true;document.getElementById('j').append(medidorF);
-function pintarMedidor(){medidorF.hidden=!AJ.verFps;if(AJ.verFps){const i=R.info,m=i.memory,mil=v=>v>1e6?(v/1e6).toFixed(2)+' M':Math.round(v/1000)+' mil';medidorF.textContent=Math.round(fpsMedido)+' FPS · '+Math.round(c.width)+' × '+c.height+' · '+i.render.calls+' llamadas · '+mil(i.render.triangles)+' de triángulos · '+m.geometries+' mallas · '+m.textures+' texturas'}}
+function pintarMedidor(){medidorF.hidden=!AJ.verFps;if(AJ.verFps){const i=R.info,m=i.memory,mil=v=>v>1e6?(v/1e6).toFixed(2)+' M':Math.round(v/1000)+' mil';medidorF.textContent=Math.round(fpsMedido)+' FPS · '+(postListo&&anchoRT&&anchoRT!=c.width?anchoRT+' × '+altoRT+' → ':'')+Math.round(c.width)+' × '+c.height+' · '+i.render.calls+' llamadas · '+mil(i.render.triangles)+' de triángulos · '+m.geometries+' mallas · '+m.textures+' texturas'}}

@@ -18,12 +18,13 @@ const PIEZAS_V={
  motor:{n:'Motor',para:'x',op:{n1:['Filtro y escape',500,'+5 % de velocidad.'],n2:['Repotenciado',1100,'+10 % de velocidad.'],n3:['De carreras',2200,'+16 % de velocidad y mucha más salida.']}},
  frenos:{n:'Frenos',para:'x',op:{n1:['Ventilados',300,'Frena antes.'],n2:['De competencia',700,'Frena en seco.']}},
  llantas:{n:'Llantas',para:'x',op:{pista:['De pista',420,'Se agarran al asfalto.'],trocha:['De trocha',420,'No pierden fuerza en la tierra.']}},
- blindaje:{n:'Refuerzo',para:'x',op:{n1:['Láminas',600,'Aguanta 25 % más.'],n2:['Blindaje',1500,'Aguanta el doble.']}}},RAN_V=Object.keys(PIEZAS_V);
+ blindaje:{n:'Refuerzo',para:'x',op:{n1:['Láminas',600,'Aguanta 25 % más.'],n2:['Blindaje',1500,'Aguanta el doble.']}},
+ nitro:{n:'Nitro',para:'a',op:{n1:['Una botella',650,'El empujón dura 40 % más.'],n2:['Dos botellas',1300,'Dura casi el doble.'],n3:['De carreras',2400,'Más del doble.']}}},RAN_V=Object.keys(PIEZAS_V);
 const sirveV=(id,r,o)=>{const q=PIEZAS_V[r],c_=!!MODELOS_MOTO[id].carro;return(q.para=='x'||q.para==(c_?'a':'m'))&&!(q.no||[]).includes(id)&&!(o&&!c_&&(q.noMoto||[]).includes(o))};
 const codV=per=>per?RAN_V.map(r=>per[r]?Object.keys(PIEZAS_V[r].op).indexOf(per[r])+1:0).join('').replace(/0+$/,''):'';
 function leeV(id,cod){if(typeof cod!='string'||!/^\d{1,20}$/.test(cod))return undefined;const per={};let hay=false;[...cod].forEach((d,i)=>{const r=RAN_V[i];if(!r||d=='0')return;const o=Object.keys(PIEZAS_V[r].op)[d-1];if(o&&sirveV(id,r,o)){per[r]=o;hay=true}});return hay?per:undefined}
 /* Ficha de manejo con las piezas puestas */
-function moDe(id,per){const b=MODELOS_MOTO[id];if(!per)return b;const n=q=>+(per[q]||'n0').slice(1)||0,m=n('motor');return{...b,max:b.max*(1+[0,.05,.1,.16][m]),acel:b.acel*(1+[0,.12,.24,.42][m]),agarre:b.agarre-(per.llantas=='pista'?.09:per.llantas=='trocha'?.02:0)-(per.aleron=='alto'?.04:per.aleron?.015:0),freno:.036+n('frenos')*.014,todoterreno:b.todoterreno||per.llantas=='trocha',blin:[0,.25,.5][n('blindaje')]+(per.defensa=='tumba'?.08:0)}}
+function moDe(id,per){const b=MODELOS_MOTO[id];if(!per)return b;const n=q=>+(per[q]||'n0').slice(1)||0,m=n('motor');return{...b,max:b.max*(1+[0,.05,.1,.16][m]),acel:b.acel*(1+[0,.12,.24,.42][m]),agarre:b.agarre-(per.llantas=='pista'?.09:per.llantas=='trocha'?.02:0)-(per.aleron=='alto'?.04:per.aleron?.015:0),freno:Math.max(b.freno||0,.036)+n('frenos')*.014,nos:n('nitro'),todoterreno:b.todoterreno||per.llantas=='trocha',blin:[0,.25,.5][n('blindaje')]+(per.defensa=='tumba'?.08:0)}}
 /* --- Forma --- */
 function geoLista(x0,x1,z0,z1,alto,n=16){const P=[],I=[],k_=4;for(let i=0;i<=n;i++)for(let j=0;j<=k_;j++){const x=x0+(x1-x0)*j/k_,z=z0+(z1-z0)*i/n;P.push(x,alto(x,z),z)}for(let i=0;i<n;i++)for(let j=0;j<k_;j++){const a=i*(k_+1)+j,b=a+k_+1;z1<z0===x1>x0?I.push(a,a+1,b,a+1,b+1,b):I.push(a,b,a+1,a+1,b,b+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);g.computeVertexNormals();return g}
 /* Cifras de siete segmentos sobre un disco blanco, para puertas y carenados */
