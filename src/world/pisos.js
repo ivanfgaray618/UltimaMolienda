@@ -2,7 +2,7 @@
    en qué planta va (e.pl) y con eso se sabe contra qué choca y a qué altura camina.
    L.pl[k] = {y: altura del piso sobre L.y, alto, muros, muebles}; L.pl[0] es el primer piso, con los muros y muebles de siempre.
    L.esc = [{k, eje, a0, a1, c0, c1, y0, y1}]: sube de la planta k a la k+1 a lo largo de "eje", de a0 (abajo) a a1 (arriba). */
-const ANCHO_ESC=6.6;let plantaA=0;
+const ANCHO_ESC=8.4,ALTO_PISO=20;/* de piso a piso: 4 m, para que quepan la persona y la cámara */let plantaA=0;
 const muros_=L=>L.pl&&plantaA&&L.pl[plantaA]?L.pl[plantaA].muros:L.muros,muebles_=L=>L.pl&&plantaA&&L.pl[plantaA]?L.pl[plantaA].muebles:L.muebles;
 /* Escalera de la planta en la que se va, si el punto cae en su huella: [escalera, avance 0..1] */
 function enEscalera(L,u,v,pl){for(const s of L.esc){if(pl!=s.k&&pl!=s.k+1)continue;const a=s.eje=='x'?u:v,c_=s.eje=='x'?v:u;if(c_<s.c0||c_>s.c1)continue;const f=(a-s.a0)/(s.a1-s.a0);if(f>=0&&f<=1)return[s,f]}return null}
@@ -19,10 +19,10 @@ function porEscalera(e,X,Z,o){const L=localEn(e.x,e.y);if(!L||!L.pl||L!==localEn
  if(enEscalera(L,u,v,a)||Math.abs(cv-m)<1.6&&Math.abs(cu-ini)<3.4)return en(fin,m);return en(ini,m)}
 /* --- Trazado --- ys: altura de cada piso alto en el molde. lado: de qué costado queda la caja de escaleras (+1 derecha).
    Las que salen de plantas pares van recostadas al muro del fondo y las impares al costado; se turnan para no pisarse. */
-function trazarEscaleras(L,ys,lado,sala=L.sala,zi=-1.6){const [a,b,f]=sala,A=L.piso,xc=lado>0?b:a,varias=ys.length>1,x1=xc-lado*(varias?ANCHO_ESC+4.6:5.2);L.esc=[];L.ladoE=lado;
- ys.forEach((y,k)=>{const y0=k?ys[k-1]:A,sube=y-y0;if(k%2==0){const run=Math.min(sube*1.18,Math.abs(x1-(lado>0?a:b))-5.4);L.esc.push({k,eje:'x',a0:x1-lado*run,a1:x1,c0:f,c1:f+ANCHO_ESC,y0:y0-A,y1:y-A})}
+function trazarEscaleras(L,ys,lado,sala=L.sala,zi=-1.6){const [a,b,f]=sala,A=L.piso,xc=lado>0?b:a,varias=ys.length>1,x1=xc-lado*(varias?ANCHO_ESC+4.6:5.2);L.esc=[];L.ladoE=lado;const alCostado=!varias&&Math.abs(x1-(lado>0?a:b))-5.4<(ys[0]-A)*.95&&zi-4.9-f-1>(ys[0]-A)*.95;L.escLado=alCostado;
+ ys.forEach((y,k)=>{const y0=k?ys[k-1]:A,sube=y-y0;if(alCostado){const z0=f+6.6,z1=Math.min(z0+sube*1.18,zi-4.9);L.esc.push({k,eje:'z',a0:z1,a1:z0,c0:Math.min(xc,xc-lado*ANCHO_ESC),c1:Math.max(xc,xc-lado*ANCHO_ESC),y0:y0-A,y1:y-A})}else if(k%2==0){const run=Math.min(sube*1.18,Math.abs(x1-(lado>0?a:b))-5.4);L.esc.push({k,eje:'x',a0:x1-lado*run,a1:x1,c0:f,c1:f+ANCHO_ESC,y0:y0-A,y1:y-A})}
   else{const z0=f+ANCHO_ESC+.3,z1=Math.min(z0+sube*1.18,zi-4.9);L.esc.push({k,eje:'z',a0:z0,a1:z1,c0:Math.min(xc,xc-lado*ANCHO_ESC),c1:Math.max(xc,xc-lado*ANCHO_ESC),y0:y0-A,y1:y-A})}});
- L.util=[a+(varias&&lado<0?ANCHO_ESC+.8:0),b-(varias&&lado>0?ANCHO_ESC+.8:0),f+ANCHO_ESC+.8,zi];L.pl=[{y:0,alto:L.techo-A}];L.libres=[zonaEsc(L.esc[0],false,lado)];return L}
+ const ll=varias||alCostado;L.util=[a+(ll&&lado<0?ANCHO_ESC+.8:0),b-(ll&&lado>0?ANCHO_ESC+.8:0),f+(alCostado?0:ANCHO_ESC+.8),zi];L.pl=[{y:0,alto:L.techo-A}];L.libres=[zonaEsc(L.esc[0],false,lado)];return L}
 /* Lo que hay que dejar libre para llegar al extremo de una escalera */
 function zonaEsc(s,arriba,lado){const d=Math.sign(s.a1-s.a0),e=arriba?s.a1:s.a0,q=arriba?e+d*6.4:e-d*6.4,l=[Math.min(e,q),Math.max(e,q)];return s.eje=='x'?[...l,s.c0,s.c1+8]:[lado>0?s.c0-8:s.c0,lado>0?s.c1:s.c1+8,...l]}
 const huellaEsc=s=>s.eje=='x'?[Math.min(s.a0,s.a1),Math.max(s.a0,s.a1),s.c0,s.c1]:[s.c0,s.c1,Math.min(s.a0,s.a1),Math.max(s.a0,s.a1)];
@@ -38,7 +38,7 @@ function barandaHueco(m,s,Y,hierro='#2a2c30'){for(const [x,z,w,d] of barandasEsc
 function plantaAlta(m,L,k,{Y,cielo,cieloAbajo,dentro='#d8cfbc',suelo='#8a6f58',uso='vivienda',n=0,sala=L.sala,zi=-1.6,muros=[],amueblar=true,mu=m}){const [a,b,f]=sala,A=L.piso,s=L.esc[k-1],q=huellaEsc(s);losaHueca(m,suelo,a,b,f,zi,Y-.5,Y,q);losaHueca(m,'#cfc6b4',a,b,f,zi,cieloAbajo-.3,Y-.5,q);
  pintarEscalera(m,s,A);barandaHueco(m,s,Y);const z_=oscurecer(dentro,.62);m.bloque(z_,.3,1.4,zi-f,a+.2,Y+.7,(zi+f)/2).bloque(z_,.3,1.4,zi-f,b-.2,Y+.7,(zi+f)/2);
  const W2=L.w/2,D=L.d,P={y:Y-A,alto:cielo-Y,muebles:[],muros:[[(-W2+a)/2,-D/2,a+W2,D],[(b+W2)/2,-D/2,W2-b,D],[(a+b)/2,(f-D)/2,b-a,f+D],[(a+b)/2,zi/2,b-a,-zi],...barandasEsc(s,true),...(L.esc[k]?barandasEsc(L.esc[k],false):[]),...muros]};
- if(amueblar){const U=L.util,T={...L,huecoP:q,salaC:[a,b,f,zi],huecoArriba:L.esc[k]?huellaEsc(L.esc[k]):null,escZ:L.esc[k]?huellaEsc(L.esc[k]):null,libres:[zonaEsc(s,true,L.ladoE),...(L.esc[k]?[zonaEsc(L.esc[k],false,L.ladoE)]:[])],piso:Y,techo:cielo,muros:[],muebles:[],pl:null,esc:null,util:U,sala:[U[0],U[1],U[2],zi],puertas:[{x:(a+b)/2,z:-1,w:2}]};amoblar(mu,T,uso,n);P.muebles=T.muebles;P.muros.push(...T.muros);P.registro=T.registro}
+ if(amueblar){const U=L.util,T={...L,huecoP:q,salaC:[a,b,f,zi],huecoArriba:L.esc[k]?huellaEsc(L.esc[k]):null,escZ:L.esc[k]?huellaEsc(L.esc[k]):null,libres:[zonaEsc(s,true,L.ladoE),...(L.esc[k]?[zonaEsc(L.esc[k],false,L.ladoE)]:[])],piso:Y,techo:cielo,muros:[],muebles:[],pl:null,esc:null,util:U,sala:[U[0],U[1],U[2],zi],puertas:[{x:(a+b)/2,z:-1,w:2}]};amoblar(mu,T,uso,n);P.muebles=T.muebles;P.muros.push(...T.muros);P.registro=T.registro;P.obj=T.obj}
  L.pl[k]=P;return P}
 /* Barandas del primer piso: se suman a los muros de siempre */
 const cerrarEscalera=L=>{if(L.esc&&L.esc[0])L.muros.push(...barandasEsc(L.esc[0],false))};

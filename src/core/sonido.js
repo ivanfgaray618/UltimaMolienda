@@ -1,4 +1,4 @@
-/* Sonido sintetizado: no hay archivos de audio todavía. Se activa con el primer gesto del jugador. */
+/* Efectos generados por código; las motos usan grabaciones (motores.js) y la música va en musica.js. Se activa con el primer gesto del jugador. */
 let viento_=null,lluviaG=null,ac=null,maestro=null,ruidoBuf=null,motorOsc=null,conSonido=true;const ultimoSon={};
 function iniciarSonido(){if(ac){if(ac.state=='suspended')ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
  try{ac=new A();maestro=ac.createGain();maestro.gain.value=AJ.volumen/100*.45;const cmp=ac.createDynamicsCompressor();maestro.connect(cmp);cmp.connect(ac.destination);
@@ -20,5 +20,5 @@ const sonidos={
 function sonar(n,x,z_){if(!ac||!conSonido||!sonidos[n])return;const a=performance.now(),espera={casquillo:60,carne:40,grunido:500}[n]||20;if(a-(ultimoSon[n]||0)<espera)return;ultimoSon[n]=a;
  const v=x===undefined?1:Math.max(0,1-Math.hypot(x-p.x,z_-p.y)/380);if(v>.02)sonidos[n](v*v)}
 function ajustarAmbiente(){if(!ac||!lluviaG)return;const n=ac.currentTime,a=pausa?0:AJ.ambiente/100;lluviaG.gain.setTargetAtTime(clima.lluvia*.16*a,n,.4);viento_.gain.setTargetAtTime(AJ.ambiente/100*.12*(.5+clima.viento*.5),n,.6)}
-function sonarMotor(rev,carro){if(!motorOsc)return;const n=ac.currentTime,a=rev===null?0:.09+rev*.07;motorOsc.mg.gain.setTargetAtTime(conSonido?a:0,n,.08);if(rev===null)return;motorOsc.o.frequency.setTargetAtTime((carro?30:38)+rev*(carro?85:120),n,.05);motorOsc.o2.frequency.setTargetAtTime((carro?15:19)+rev*(carro?42:60),n,.05);motorOsc.mf.frequency.setTargetAtTime(320+rev*1200,n,.05)}
+function sonarMotor(rev,carro){if(!motorOsc)return;/* las motos suenan con grabaciones (motores.js); mientras cargan, con el motor generado */{const m=p.moto;if(rev!==null&&m&&!carro&&!esBici(m)&&!m.mo.patineta){if(motorMio(m,rev))rev=null}else callarMio()}const n=ac.currentTime,a=rev===null?0:.09+rev*.07;motorOsc.mg.gain.setTargetAtTime(conSonido?a:0,n,.08);if(rev===null)return;motorOsc.o.frequency.setTargetAtTime((carro?30:38)+rev*(carro?85:120),n,.05);motorOsc.o2.frequency.setTargetAtTime((carro?15:19)+rev*(carro?42:60),n,.05);motorOsc.mf.frequency.setTargetAtTime(320+rev*1200,n,.05)}
 for(const q of['pointerdown','keydown'])addEventListener(q,iniciarSonido);

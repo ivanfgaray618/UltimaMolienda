@@ -10,7 +10,7 @@ const TARJETA=(()=>{try{const cv=document.createElement('canvas'),g=cv.getContex
 const tarjetaCorta=()=>{const m=TARJETA.match(/ANGLE \([^,]*, (.*?)(?: \(0x[0-9a-f]+\))?(?: Direct3D| OpenGL| Vulkan|,|\))/i);return(m?m[1]:TARJETA)||'desconocida'};
 const SIN_GPU=/swiftshader|basic render|llvmpipe|software/i.test(TARJETA),INTEGRADA=/intel|uhd|iris|radeon\(tm\) graphics|vega \d|adreno|mali|powervr/i.test(TARJETA)&&!/arc|nvidia|geforce|rtx|gtx|radeon rx/i.test(TARJETA);
 const calidadSugerida=SIN_GPU?'baja':INTEGRADA?'media':'alta';
-const AJ={calidad:calidadSugerida,...PRESETS[calidadSugerida],tiempo:'real',clima:'real',dinamica:true,botones:'auto',fps:0,verFps:false,volumen:80,ambiente:60,ayuda:0,cine:true,voces:'murmullo',sacudida:true,golpe:true,vista:'tercera',porMira:true,centrar:false,nfs:'auto',sensMouse:1,sensMando:1,asistencia:'media',invertirY:false,vibracion:true,zona:.18,teclas:{},mandos:{},...ALMACEN.leer('ajustes',{})};
+const AJ={calidad:calidadSugerida,...PRESETS[calidadSugerida],tiempo:'real',clima:'real',dinamica:true,botones:'auto',fps:0,verFps:false,volumen:80,musica:70,radio:70,emisora:'molienda',ambiente:60,ayuda:0,cine:true,voces:'murmullo',sacudida:true,golpe:true,vista:'tercera',porMira:true,centrar:false,nfs:'auto',sensMouse:1,sensMando:1,asistencia:'media',invertirY:false,vibracion:true,zona:.18,teclas:{},mandos:{},...ALMACEN.leer('ajustes',{})};
 /* quien venía de la versión isométrica empieza una vez en la cámara libre */if(!AJ.camLibre){AJ.camLibre=1;AJ.vista='tercera';AJ.botones='auto'}
 const guardarAjustes=()=>{if(typeof despertarPausa!='undefined')despertarPausa();return ALMACEN.poner('ajustes',AJ)};
 /* Teclas: cada acción tiene una tecla de fábrica, que es la que entiende el resto del código. */

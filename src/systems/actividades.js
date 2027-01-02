@@ -3,9 +3,9 @@
 let act=null;const panelAct=nodo('div','');panelAct.className='panel-carrera panel-act';panelAct.hidden=true;
 function empezarAct(a){if(act)acabarAct();act={t0:t,...a};if(act.ini)act.ini();return act}
 function acabarAct(txt){const a=act;act=null;panelAct.hidden=true;if(a&&a.fin)a.fin();if(txt){aviso=txt;avisoT=200}}
-function pasoActividad(){if(typeof avanzarSaltos=='function')avanzarSaltos();if(act&&(!conTiendas()||p.fuera||p.h<=0))return acabarAct();if(act&&act.paso)act.paso()}
+function pasoActividad(){pasoObjetos();if(typeof avanzarSaltos=='function')avanzarSaltos();if(act&&(!conTiendas()||p.fuera||p.h<=0))return acabarAct();if(act&&act.paso)act.paso()}
 function pintarAct(html){if(panelAct.ult!==html){panelAct.ult=html;panelAct.innerHTML=html}panelAct.hidden=false}
-function dibujarActividad(dt){dibujarDiscos(dt);dibujarEncargados(dt);if(act&&act.dibujar)act.dibujar(dt);if(!act||pausa)panelAct.hidden=true}
+function dibujarActividad(dt){dibujarObjetos(dt);dibujarDiscos(dt);dibujarEncargados(dt);if(act&&act.dibujar)act.dibujar(dt);if(!act||pausa)panelAct.hidden=true}
 const objetivoActividad=()=>act&&act.objetivo?act.objetivo():null;
 function interaccionActividad(){if(!conTiendas()||incapaz()||carrera)return null;if(act&&act.tecla){const q=act.tecla();if(q!==undefined)return q}if(p.moto||p.nada)return null;const dz_=discoCerca();if(dz_)return dz_;const q=encargadoCerca();return q?{txt:q.txt()+' (E)',f:()=>{if(document.exitPointerLock)document.exitPointerLock();q.f(q)}}:null}
 /* --- Encargados --- {id, n, op (cuerpo), en:()=>[x,y], r, txt, f, pose?(cuerpo, encargado, dt), ve?} */

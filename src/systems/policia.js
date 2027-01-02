@@ -2,7 +2,7 @@
    busca: {v puntos, n estrellas, est 'sigue'|'busca', x, y último sitio donde te vieron, sin: ticks sin verte, fuego: ya disparan} */
 const agentes=[];let busca=null,nAg=0,turnoP=0,detP=0,heliP=null,reten=null,retenT=0,relevoG=0,sirenaT=0;const ultD={};
 /* puntos que suma cada delito y desde cuántos puntos hay 1, 2, 3, 4 y 5 estrellas */
-const CRIMEN={carrera:[3,'Carrera ilegal'],robo:[1,'Robo de vehículo'],asalto:[1,'Asalto a un conductor'],choque:[1,'Choque con heridos'],homicidio:[3,'Homicidio'],explosivos:[3,'Explosivos en la calle'],agresion:[3,'Agresión a la autoridad'],oficial:[4,'Ataque a un agente'],patrulla:[3,'Robo de una patrulla']},UMBRAL_P=[1,3,7,13,21];
+const CRIMEN={carrera:[3,'Carrera ilegal'],robo:[1,'Robo de vehículo'],caja:[1,'Robo de una caja registradora'],asalto:[1,'Asalto a un conductor'],choque:[1,'Choque con heridos'],homicidio:[3,'Homicidio'],explosivos:[3,'Explosivos en la calle'],agresion:[3,'Agresión a la autoridad'],oficial:[4,'Ataque a un agente'],patrulla:[3,'Robo de una patrulla']},UMBRAL_P=[1,3,7,13,21];
 /* patrullas, motos y espera entre refuerzos según las estrellas */
 const FUERZA_P=[null,[1,0,300],[1,1,260],[2,1,210],[3,1,170],[3,2,130]],ARMAS_P=[null,['pistola'],['pistola'],['pistola','subfusil','escopeta'],['subfusil','fusil','escopeta'],['fusil','subfusil','fusil']];
 const hayPolicia=()=>enPartida&&modo==0&&(!carrera||carrera.patrullas&&carrera.est=='corre')&&(enHistoria()||tipoJuego=='libre'),escapeP=()=>(11+busca.n*5)*60,zonaP=()=>130+busca.n*45;
