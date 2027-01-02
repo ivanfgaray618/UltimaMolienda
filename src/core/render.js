@@ -1,7 +1,7 @@
 /* Dibujo de cada fotograma: cámaras, poses y luces móviles. */
 let giroIso=Math.PI/4,giroMeta=Math.PI/4,zoomIso=42,zoomMeta=42,heroeR=0,ocl=0;const focoIso=new THREE.Vector3(),INCL_ISO=Math.atan(1/Math.SQRT2);let focoListo=false;
 const lerpAng=(a,b,f)=>a+((((b-a+Math.PI)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Math.PI)*f;
-function girarIso(d){giroMeta+=d*Math.PI/4}
+function girarIso(d){if(act&&act.boton)return;giroMeta+=d*Math.PI/4}
 /* ¿Algo tapa al jugador? Se recorre la línea hacia la cámara y se compara con las alturas de los edificios. */
 function tapado(x,y,h){const s=Math.sin(giroIso),q=Math.cos(giroIso),lejos=Math.hypot(x-CI[0],y-CI[1])<380?230:95,tan=Math.tan(inclIso);
  for(let a=5;a<lejos;a+=4){const X=x+s*a,Y=y+q*a;if(dentro(X,Y)&&h+a*tan<alturaTerreno(X,Y)+(lejos>100?205:62)&&(choca(X,Y,true)||localEn(X,Y)))return 1}
@@ -72,7 +72,7 @@ function dibujar(dt=1/60){const w=c.clientWidth||1,h=c.clientHeight||1;ajustarLi
  /* rifle del campanario */
  alzar=modo==2?Math.max(0,Math.min(1,alzar+(apunta?.07:-.09)*dt*60)):0;const suave=alzar*alzar*(3-2*alzar),golpe=Math.max(0,(recarga-30)/15),cerrojo=recarga>6&&recarga<30?Math.sin((30-recarga)/24*Math.PI):0;rifle.visible=modo==2&&suave<.93;const tele=modo==0&&!iso&&!plano&&!p.moto&&a.tele&&ads>.92;mirilla.style.display=modo==2&&suave>=.93?'block':'none';mirilla.style.transform='translateY('+-golpe*30+'px)';if(tele)heroe.visible=false;
  rifle.position.set(2.4*(1-suave),-2.2+1.15*suave-golpe*.2,-6.5+1.8*suave+golpe);rifle.rotation.set(golpe*.18,.13*(1-suave),-.25*cerrojo);manija.position.z=.6+cerrojo*.9;
- dibujarNfs(dt);C.near=enPrimera()&&!p.moto&&!enVictoria?.4:1;C.fov=enVictoria?46:modo==2?55-39*suave:modo==1?55:campoVisual();C.updateProjectionMatrix();C.updateMatrixWorld();dibujarVisor(dt);
+ dibujarNfs(dt);C.near=enPrimera()&&!p.moto&&!enVictoria?.4:1;C.fov=enVictoria?46:modo==2?55-39*suave:modo==1?55:act&&act.fov?act.fov:campoVisual();C.updateProjectionMatrix();C.updateMatrixWorld();dibujarVisor(dt);
  const q=modo==0||modo==2?interaccion():null;pintarInteraccion(q);
  /* oclusión: solo se transparenta cuando algo tapa de verdad al personaje */
  UNI.jugador.value.set(hx,hy+4.5,hz);UNI.radioOcl.value=p.moto?p.moto.mo.carro?42:32:25;ocl+=((iso&&tapado(hx,hz,hy+3)?1:0)-ocl)*(1-Math.exp(-dt*7));UNI.oclusion.value=ocl<.02?0:ocl;

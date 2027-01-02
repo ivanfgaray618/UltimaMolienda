@@ -1,7 +1,7 @@
 /* Amigos: cada navegador guarda un código propio que no cambia. Con él se agregan personas, se ve en qué andan, se las invita y se arma un grupo
    que entra junto a las partidas. No hay cuentas ni servidor propio: los dos equipos hablan directo y PeerJS solo los presenta.
    Quién llama lo dice conn.peer (lo pone el servidor de encuentro), nunca el mensaje. Todo lo que llega se valida antes de usarse. */
-const PREF_A='villeta-um1-a-',RE_COD=/^[A-Z0-9]{8}$/,RE_SALA=/^(s-[A-Z0-9]{6}|p-(libre|super|royale)[1-3]?-\d{1,2})$/;
+const PREF_A='villeta-um1-a-',RE_COD=/^[A-Z0-9]{8}$/,RE_SALA=/^(s-[A-Z0-9]{6}|p-(libre|super|royale)[1-5]?-\d{1,2})$/;
 const am={peer:null,abriendo:false,con:new Map(),est:new Map(),lista:[],visible:ALMACEN.leer('amigosVisible',true)!==false,lider:'',grupo:new Set(),ult:'',error:'',ver:'',t:0,codigo:''};
 {const v=ALMACEN.leer('codigoAmigo','');am.codigo=typeof v=='string'&&RE_COD.test(v)?v:codigoNuevo()+codigoNuevo().slice(0,2);if(v!==am.codigo)ALMACEN.poner('codigoAmigo',am.codigo);
  const l=ALMACEN.leer('amigos',[]);am.lista=(Array.isArray(l)?l:[]).filter(a=>a&&RE_COD.test(a.c)&&['amigo','enviada','recibida'].includes(a.e)).slice(0,60).map(a=>({c:a.c,n:nombreR(a.n),e:a.e}))}

@@ -20,8 +20,8 @@ const firmeza=()=>1-.26*agachadoN()-.26*tendidoP();
 /* Cuánto se le ve y se le oye */
 const sigilo=()=>1-.36*agachadoN()-.26*tendidoP();
 const puedePostura=()=>!pausa&&!incapaz()&&modo==0&&!plano&&!p.moto&&!p.entra&&!p.nada&&!p.agarre&&!(p.tumbado>0)&&!p.trepa&&!p.salva&&!voltereta;
-function agachar(){if(!puedePostura())return;if(p.barre){/* cortar la barrida y seguir de pie */p.barre=null;p.post=0;return}if(p.post==1){p.post=0;return}if(!p.post&&k.shift&&Math.hypot(p.vx,p.vy)>.8&&p.firme!==false&&gastar(9,9)){const l=Math.hypot(p.vx,p.vy);p.barre={n:0,x:p.vx/l,y:p.vy/l,v:Math.max(1.42,l*1.32)};p.tac=0;sonar('machete');polvareda(p.x,p.y,8,1)}p.post=1}
-function acostar(){if(!puedePostura()||p.firme===false)return;p.post=p.post==2?0:2;p.barre=null;if(p.post==2&&Math.hypot(p.vx,p.vy)>.6)polvareda(p.x,p.y,6,.8)}
+function agachar(){if(act&&act.boton)return;if(!puedePostura())return;if(p.barre){/* cortar la barrida y seguir de pie */p.barre=null;p.post=0;return}if(p.post==1){p.post=0;return}if(!p.post&&k.shift&&Math.hypot(p.vx,p.vy)>.8&&p.firme!==false&&gastar(9,9)){const l=Math.hypot(p.vx,p.vy);p.barre={n:0,x:p.vx/l,y:p.vy/l,v:Math.max(1.42,l*1.32)};p.tac=0;sonar('machete');polvareda(p.x,p.y,8,1)}p.post=1}
+function acostar(){if(act&&act.boton)return;if(!puedePostura()||p.firme===false)return;p.post=p.post==2?0:2;p.barre=null;if(p.post==2&&Math.hypot(p.vx,p.vy)>.6)polvareda(p.x,p.y,6,.8)}
 /* El esfuerzo y el sol del mediodía hacen sudar; el agua lo lava */
 function sudar(){const s=UNI.sudor,m=p.nada?0:Math.min(1,(1-resistencia()/100)*1.1+(hora>.4&&hora<.68?.18:0));s.value+=(m-s.value)*(p.nada?.03:m>s.value?.006:.0015)}
 function avanzarPostura(){sudar();if(p.nada||p.moto||p.agarre||p.trepa||p.salva||p.tumbado>0){p.post=0;p.barre=null}const m=p.post||0,b=p.bajo||0;p.bajo=b<m?Math.min(m,b+(b>=1?.055:.1)):Math.max(m,b-(b>1?.05:.09))}
@@ -62,7 +62,7 @@ function avanzarTrepa(){const g=p.trepa,[,,av,lat]=direccionPedida(),sube_=av>.1
 /* --- Esquivar --- Corriendo o caminando rueda sobre el hombro; apuntando da un paso lateral; quieto salta atrás; tendido gira sobre el suelo. */
 const T_ESQ={rueda:34,paso:20,giro:26};
 const esquivando=()=>{if(!voltereta||!p.esq)return false;const f=1-voltereta/p.esq.T;return f>.06&&f<(p.esq.tipo=='rueda'?.76:.7)};
-function esquivar(){if(incapaz()||!pausa&&forcejear())return;if(p.trepa){soltarPared(true);return}if(pausa||modo!=0||p.moto||p.entra||p.nada||p.salva||voltereta>0||enfriaV>0||p.firme===false||p.tumbado>0)return;
+function esquivar(){if(act&&act.boton)return;if(incapaz()||!pausa&&forcejear())return;if(p.trepa){soltarPared(true);return}if(pausa||modo!=0||p.moto||p.entra||p.nada||p.salva||voltereta>0||enfriaV>0||p.firme===false||p.tumbado>0)return;
  if(p.cansa||!gastar(p.post==2?10:16,6)){aviso='Estás sin aliento';avisoT=50;return}
  const [dx,dy]=direccionPedida(),l=Math.hypot(dx,dy),a0=enIso()?heroeR:th,quieto=l<.1,tipo=(p.bajo||0)>1.5?'giro':quieto||apunta?'paso':'rueda';p.vdx=quieto?-Math.sin(a0):dx/l;p.vdy=quieto?-Math.cos(a0):dy/l;let lado=Math.sign(p.vdx*-Math.cos(th)+p.vdy*Math.sin(th))||1;
  if(tipo=='giro'){p.vdx=-Math.cos(th)*lado;p.vdy=Math.sin(th)*lado}const T=T_ESQ[tipo];p.esq={tipo,T,lado,ang:Math.atan2(p.vdx,p.vdy),post:p.post||0};voltereta=T;enfriaV=T+14;p.barre=null;if(tipo=='rueda')p.post=0;

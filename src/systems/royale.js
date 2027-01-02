@@ -1,6 +1,6 @@
 /* Battle royale: 50 personas, solo, dúo o trío. El bus de la Flota Águila deja a cada equipo en un punto al azar,
    se busca botín en el suelo y en cofres, y la nube violeta cierra el mapa hasta que queda un equipo. No se construye. */
-const TOTAL_R=50,EQUIPOS_R={1:'Solitario',2:'Dúo',3:'Trío'};
+const TOTAL_R=50,EQUIPOS_R={1:'Solitario',2:'Dúo',3:'Trío',4:'Escuadrón de 4',5:'Escuadrón de 5'};
 /* [radio, espera en s, cierre en s, daño por segundo] */
 const FASES_R=[[2300,75,55,1],[1350,55,45,1],[760,45,40,2],[400,35,32,4],[190,28,28,7],[70,22,24,9],[0,18,40,11]];
 const zona={x:0,y:0,r:0,x0:0,y0:0,r0:0,x1:0,y1:0,r1:0,fase:0,t:0,cierra:false};

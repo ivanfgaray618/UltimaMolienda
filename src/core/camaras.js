@@ -7,7 +7,7 @@ let ladoHombro=1,inclIso=Math.atan(1/Math.SQRT2);const camP={a:30,l:8,h:14,libre
 const vistaReal=()=>p.moto?(vista=='primera'?'capo':vista=='hombro'?'tercera':vista):vista=='capo'||vista=='cine'?'tercera':vista;
 function ponerVista(v){const antes=enIso();vista=v;AJ.vista=v;guardarAjustes();focoListo=false;camP.lista=false;cineT=0;if(enIso()){if(document.exitPointerLock)document.exitPointerLock();zoomMeta=Math.max(38,zoomMeta)}else if(antes){incl=-.07;capturar()}aviso='Cámara: '+NOMBRE_V[v];avisoT=90}
 function cambiarVista(d=1){if(plano)return;const l=p.moto?VISTAS_V:VISTAS,i=Math.max(0,l.indexOf(vistaReal()));ponerVista(l[(i+d+l.length)%l.length])}
-function cambiarHombro(){ladoHombro*=-1}
+function cambiarHombro(){if(act&&act.boton)return;ladoHombro*=-1}
 let ladeo=0;
 /* Avance libre de una cámara desde la cabeza hacia atrás */
 function tramoLibre(hx,hz,dx,dz,l,alt=-1e9){const ve=s=>cabeP(hx+dx*s,hz+dz*s,1.6,s>8,alt);for(let s=4;s<=l;s+=2)if(!ve(s)){/* punto exacto: si se queda en saltos de dos en dos, la cámara tiembla junto a los muros */let a=s-2,b=s;for(let i=0;i<4;i++){const m=(a+b)/2;ve(m)?a=m:b=m}return Math.max(3,a-1.4)}return l}
